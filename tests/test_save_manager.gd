@@ -1,7 +1,30 @@
 extends GdUnitTestSuite
 ## Saves and loads real files under user://, never the real save path.
+## Every git worktree of this project has the same project name, so they all share one
+## user:// folder. Each run of this suite works in its own folder there, so suites running
+## at the same time (or files left by a crashed run) never see each other's saves.
 
-const TEST_PATH := "user://test_save_manager.json"
+## Parent of every per-run test folder.
+const TEST_ROOT := "user://test_saves"
+
+## Folder for this run, unique per process and run. Set in before().
+var _dir: String = ""
+## The save file the tests use, inside _dir. Set in before().
+var _save_path: String = ""
+
+
+func before() -> void:
+	var run_id: String = "%d_%d_%d" % [OS.get_process_id(), Time.get_ticks_usec(), randi()]
+	_dir = TEST_ROOT.path_join("save_manager_" + run_id)
+	DirAccess.make_dir_recursive_absolute(_dir)
+	_save_path = _dir.path_join("test_save.json")
+
+
+func after() -> void:
+	_cleanup()
+	DirAccess.remove_absolute(_dir)
+	# Removes the shared parent only when no other run is using it.
+	DirAccess.remove_absolute(TEST_ROOT)
 
 
 func before_test() -> void:
@@ -14,22 +37,23 @@ func after_test() -> void:
 	GameState.new_game()
 
 
+## Empties this run's folder: the save, its temp and backup files, and kept ".bad" copies.
 func _cleanup() -> void:
 	SaveManager.bad_save_dir = ""
-	SaveManager.delete_save(TEST_PATH)
-	for bad_path: String in _bad_files():
-		DirAccess.remove_absolute(bad_path)
-	if DirAccess.dir_exists_absolute(TEST_PATH + SaveManager.TMP_SUFFIX):
-		DirAccess.remove_absolute(TEST_PATH + SaveManager.TMP_SUFFIX)
+	SaveManager.delete_save(_save_path)
+	for file_name: String in DirAccess.get_files_at(_dir):
+		DirAccess.remove_absolute(_dir.path_join(file_name))
+	for dir_name: String in DirAccess.get_directories_at(_dir):
+		DirAccess.remove_absolute(_dir.path_join(dir_name))
 
 
 ## Every kept ".bad" copy of the test save.
 func _bad_files() -> Array[String]:
 	var out: Array[String] = []
-	var prefix: String = TEST_PATH.get_file() + SaveManager.BAD_SUFFIX
-	for file_name: String in DirAccess.get_files_at(TEST_PATH.get_base_dir()):
+	var prefix: String = _save_path.get_file() + SaveManager.BAD_SUFFIX
+	for file_name: String in DirAccess.get_files_at(_dir):
 		if file_name.begins_with(prefix):
-			out.append(TEST_PATH.get_base_dir().path_join(file_name))
+			out.append(_dir.path_join(file_name))
 	return out
 
 
@@ -62,10 +86,10 @@ func test_autosave_is_off_during_tests() -> void:
 
 
 func test_save_writes_versioned_json() -> void:
-	assert_bool(SaveManager.save_game(TEST_PATH)).is_true()
-	assert_bool(FileAccess.file_exists(TEST_PATH)).is_true()
-	assert_bool(FileAccess.file_exists(TEST_PATH + SaveManager.TMP_SUFFIX)).is_false()
-	var data: Dictionary = _read_json(TEST_PATH)
+	assert_bool(SaveManager.save_game(_save_path)).is_true()
+	assert_bool(FileAccess.file_exists(_save_path)).is_true()
+	assert_bool(FileAccess.file_exists(_save_path + SaveManager.TMP_SUFFIX)).is_false()
+	var data: Dictionary = _read_json(_save_path)
 	assert_int(int(data.get("version", -1))).is_equal(SaveManager.SAVE_VERSION)
 	assert_bool(data.has("saved_at")).is_true()
 	assert_bool(data.get("state") is Dictionary).is_true()
@@ -74,11 +98,11 @@ func test_save_writes_versioned_json() -> void:
 func test_save_and_load_round_trip() -> void:
 	_make_progress()
 	var before: Dictionary = GameState.to_dict()
-	assert_bool(SaveManager.save_game(TEST_PATH)).is_true()
+	assert_bool(SaveManager.save_game(_save_path)).is_true()
 	GameState.new_game()
 	assert_bool(GameState.is_unlocked(&"fernfox")).is_false()
 
-	assert_bool(SaveManager.load_game(TEST_PATH)).is_true()
+	assert_bool(SaveManager.load_game(_save_path)).is_true()
 	assert_dict(GameState.to_dict()).is_equal(before)
 	assert_bool(GameState.is_rainbow(&"fernfox")).is_true()
 	assert_int(GameState.level_of(&"mossling")).is_equal(2)
@@ -91,9 +115,9 @@ func test_save_and_load_round_trip() -> void:
 
 func test_loaded_values_have_game_types() -> void:
 	_make_progress()
-	SaveManager.save_game(TEST_PATH)
+	SaveManager.save_game(_save_path)
 	GameState.new_game()
-	SaveManager.load_game(TEST_PATH)
+	SaveManager.load_game(_save_path)
 	# JSON has no ints or StringNames; GameState must get its own types back.
 	assert_int(typeof(GameState.creatures[&"mossling"].level)).is_equal(TYPE_INT)
 	assert_int(typeof(GameState.materials.keys()[0])).is_equal(TYPE_STRING_NAME)
@@ -102,60 +126,60 @@ func test_loaded_values_have_game_types() -> void:
 
 
 func test_save_overwrites_existing_file() -> void:
-	SaveManager.save_game(TEST_PATH)
+	SaveManager.save_game(_save_path)
 	GameState.add_material(&"amber_sap", 3)
-	assert_bool(SaveManager.save_game(TEST_PATH)).is_true()
+	assert_bool(SaveManager.save_game(_save_path)).is_true()
 	GameState.new_game()
-	SaveManager.load_game(TEST_PATH)
+	SaveManager.load_game(_save_path)
 	assert_int(GameState.material_count(&"amber_sap")).is_equal(3)
 
 
 func test_load_emits_game_loaded() -> void:
-	SaveManager.save_game(TEST_PATH)
+	SaveManager.save_game(_save_path)
 	var calls: Array[int] = [0]
 	var on_loaded: Callable = func() -> void: calls[0] += 1
 	EventBus.game_loaded.connect(on_loaded)
-	SaveManager.load_game(TEST_PATH)
+	SaveManager.load_game(_save_path)
 	EventBus.game_loaded.disconnect(on_loaded)
 	assert_int(calls[0]).is_equal(1)
 
 
 func test_load_without_file_keeps_new_game() -> void:
 	var before: Dictionary = GameState.to_dict()
-	assert_bool(SaveManager.load_game(TEST_PATH)).is_false()
+	assert_bool(SaveManager.load_game(_save_path)).is_false()
 	assert_dict(GameState.to_dict()).is_equal(before)
 
 
 func test_corrupt_file_is_kept_and_state_untouched() -> void:
 	GameState.add_material(&"amber_sap", 4)
 	var before: Dictionary = GameState.to_dict()
-	_write_text(TEST_PATH, "{ this is not json")
-	assert_bool(SaveManager.load_game(TEST_PATH)).is_false()
+	_write_text(_save_path, "{ this is not json")
+	assert_bool(SaveManager.load_game(_save_path)).is_false()
 	assert_dict(GameState.to_dict()).is_equal(before)
-	assert_bool(FileAccess.file_exists(TEST_PATH)).is_false()
+	assert_bool(FileAccess.file_exists(_save_path)).is_false()
 	assert_int(_bad_files().size()).is_equal(1)
 
 
 func test_save_from_newer_version_is_kept_and_never_overwritten() -> void:
 	var text: String = JSON.stringify({"version": SaveManager.SAVE_VERSION + 1, "state": {"team_slots": 6}})
-	_write_text(TEST_PATH, text)
-	assert_bool(SaveManager.load_game(TEST_PATH)).is_false()
+	_write_text(_save_path, text)
+	assert_bool(SaveManager.load_game(_save_path)).is_false()
 	assert_int(GameState.team_slots).is_equal(1)
 	assert_bool(SaveManager.enabled).is_false()
 	# Left in place, not moved to .bad, and saving over it is refused.
 	assert_int(_bad_files().size()).is_equal(0)
-	assert_bool(SaveManager.save_game(TEST_PATH)).is_false()
-	assert_str(FileAccess.get_file_as_string(TEST_PATH)).is_equal(text)
+	assert_bool(SaveManager.save_game(_save_path)).is_false()
+	assert_str(FileAccess.get_file_as_string(_save_path)).is_equal(text)
 	# Deleting the save on purpose lifts the lock.
-	SaveManager.delete_save(TEST_PATH)
-	assert_bool(SaveManager.save_game(TEST_PATH)).is_true()
+	SaveManager.delete_save(_save_path)
+	assert_bool(SaveManager.save_game(_save_path)).is_true()
 
 
 func test_bad_saves_never_overwrite_each_other() -> void:
-	_write_text(TEST_PATH, "first broken save")
-	SaveManager.load_game(TEST_PATH)
-	_write_text(TEST_PATH, "second broken save")
-	SaveManager.load_game(TEST_PATH)
+	_write_text(_save_path, "first broken save")
+	SaveManager.load_game(_save_path)
+	_write_text(_save_path, "second broken save")
+	SaveManager.load_game(_save_path)
 	var kept: Array[String] = _bad_files()
 	assert_int(kept.size()).is_equal(2)
 	var texts: Array[String] = []
@@ -202,16 +226,16 @@ func _without(key: String) -> String:
 func _assert_rejected(cases: Array[String]) -> void:
 	var before: Dictionary = GameState.to_dict()
 	for text: String in cases:
-		_write_text(TEST_PATH, text)
-		assert_bool(SaveManager.load_game(TEST_PATH)).override_failure_message(text).is_false()
+		_write_text(_save_path, text)
+		assert_bool(SaveManager.load_game(_save_path)).override_failure_message(text).is_false()
 		assert_dict(GameState.to_dict()).override_failure_message(text).is_equal(before)
-		assert_bool(FileAccess.file_exists(TEST_PATH)).override_failure_message(text).is_false()
+		assert_bool(FileAccess.file_exists(_save_path)).override_failure_message(text).is_false()
 	assert_int(_bad_files().size()).is_equal(cases.size())
 
 
 func test_valid_base_state_loads() -> void:
-	_write_text(TEST_PATH, JSON.stringify({"version": 1, "state": _valid_state()}))
-	assert_bool(SaveManager.load_game(TEST_PATH)).is_true()
+	_write_text(_save_path, JSON.stringify({"version": 1, "state": _valid_state()}))
+	assert_bool(SaveManager.load_game(_save_path)).is_true()
 	assert_array(GameState.team_members()).contains_exactly([&"mossling", &"fernfox"])
 
 
@@ -272,92 +296,92 @@ func test_numbers_must_be_in_safe_range() -> void:
 		_state_with("skills", {"quick_study": 1e20}),
 	])
 	# The top of the range still loads.
-	_write_text(TEST_PATH, _creature_with("level", StatMath.MAX_LEVEL))
-	assert_bool(SaveManager.load_game(TEST_PATH)).is_true()
+	_write_text(_save_path, _creature_with("level", StatMath.MAX_LEVEL))
+	assert_bool(SaveManager.load_game(_save_path)).is_true()
 	assert_int(GameState.level_of(&"mossling")).is_equal(StatMath.MAX_LEVEL)
 
 
 func test_broken_save_falls_back_to_previous_save() -> void:
 	GameState.add_material(&"amber_sap", 4)
-	SaveManager.save_game(TEST_PATH)
+	SaveManager.save_game(_save_path)
 	GameState.add_material(&"amber_sap", 1)
-	SaveManager.save_game(TEST_PATH)
+	SaveManager.save_game(_save_path)
 	# Power cut after the rename: the new save is empty, the previous one is the .bak.
-	_write_text(TEST_PATH, "")
+	_write_text(_save_path, "")
 	GameState.new_game()
-	assert_bool(SaveManager.load_game(TEST_PATH)).is_true()
+	assert_bool(SaveManager.load_game(_save_path)).is_true()
 	assert_int(GameState.material_count(&"amber_sap")).is_equal(4)
 	assert_int(_bad_files().size()).is_equal(1)
-	assert_bool(SaveManager.state_problem(_read_json(TEST_PATH).get("state", {})) == "").is_true()
+	assert_bool(SaveManager.state_problem(_read_json(_save_path).get("state", {})) == "").is_true()
 
 
 func test_broken_save_falls_back_to_temp_file() -> void:
 	GameState.add_material(&"amber_sap", 9)
-	SaveManager.save_game(TEST_PATH)
-	DirAccess.rename_absolute(TEST_PATH, TEST_PATH + SaveManager.TMP_SUFFIX)
-	_write_text(TEST_PATH, "{ broken")
+	SaveManager.save_game(_save_path)
+	DirAccess.rename_absolute(_save_path, _save_path + SaveManager.TMP_SUFFIX)
+	_write_text(_save_path, "{ broken")
 	GameState.new_game()
-	assert_bool(SaveManager.load_game(TEST_PATH)).is_true()
+	assert_bool(SaveManager.load_game(_save_path)).is_true()
 	assert_int(GameState.material_count(&"amber_sap")).is_equal(9)
 	assert_int(_bad_files().size()).is_equal(1)
-	assert_bool(FileAccess.file_exists(TEST_PATH + SaveManager.TMP_SUFFIX)).is_false()
+	assert_bool(FileAccess.file_exists(_save_path + SaveManager.TMP_SUFFIX)).is_false()
 
 
 func test_unkeepable_broken_save_locks_saving() -> void:
 	# A missing folder makes both the move and the copy to ".bad" fail.
-	SaveManager.bad_save_dir = "user://no_such_folder_for_test"
-	_write_text(TEST_PATH, "{ broken")
-	assert_bool(SaveManager.load_game(TEST_PATH)).is_false()
+	SaveManager.bad_save_dir = _dir.path_join("no_such_folder")
+	_write_text(_save_path, "{ broken")
+	assert_bool(SaveManager.load_game(_save_path)).is_false()
 	assert_bool(SaveManager.enabled).is_false()
-	assert_bool(SaveManager.save_game(TEST_PATH)).is_false()
-	assert_str(FileAccess.get_file_as_string(TEST_PATH)).is_equal("{ broken")
+	assert_bool(SaveManager.save_game(_save_path)).is_false()
+	assert_str(FileAccess.get_file_as_string(_save_path)).is_equal("{ broken")
 
 
 func test_write_failure_keeps_old_save() -> void:
 	GameState.add_material(&"amber_sap", 2)
-	SaveManager.save_game(TEST_PATH)
-	var good: String = FileAccess.get_file_as_string(TEST_PATH)
+	SaveManager.save_game(_save_path)
+	var good: String = FileAccess.get_file_as_string(_save_path)
 	# A folder where the temp file should go makes the write fail.
-	DirAccess.make_dir_absolute(TEST_PATH + SaveManager.TMP_SUFFIX)
+	DirAccess.make_dir_absolute(_save_path + SaveManager.TMP_SUFFIX)
 	GameState.add_material(&"amber_sap", 5)
-	assert_bool(SaveManager.save_game(TEST_PATH)).is_false()
-	assert_str(FileAccess.get_file_as_string(TEST_PATH)).is_equal(good)
+	assert_bool(SaveManager.save_game(_save_path)).is_false()
+	assert_str(FileAccess.get_file_as_string(_save_path)).is_equal(good)
 
 
 func test_save_keeps_previous_save_as_backup() -> void:
 	GameState.add_material(&"amber_sap", 1)
-	SaveManager.save_game(TEST_PATH)
-	assert_bool(FileAccess.file_exists(TEST_PATH + SaveManager.BACKUP_SUFFIX)).is_false()
+	SaveManager.save_game(_save_path)
+	assert_bool(FileAccess.file_exists(_save_path + SaveManager.BACKUP_SUFFIX)).is_false()
 	GameState.add_material(&"amber_sap", 1)
-	assert_bool(SaveManager.save_game(TEST_PATH)).is_true()
-	assert_bool(FileAccess.file_exists(TEST_PATH + SaveManager.TMP_SUFFIX)).is_false()
-	var backup: Dictionary = _read_json(TEST_PATH + SaveManager.BACKUP_SUFFIX)
+	assert_bool(SaveManager.save_game(_save_path)).is_true()
+	assert_bool(FileAccess.file_exists(_save_path + SaveManager.TMP_SUFFIX)).is_false()
+	var backup: Dictionary = _read_json(_save_path + SaveManager.BACKUP_SUFFIX)
 	assert_int(int(backup.state.materials.amber_sap)).is_equal(1)
-	assert_int(int(_read_json(TEST_PATH).state.materials.amber_sap)).is_equal(2)
-	SaveManager.delete_save(TEST_PATH)
-	assert_bool(FileAccess.file_exists(TEST_PATH + SaveManager.BACKUP_SUFFIX)).is_false()
+	assert_int(int(_read_json(_save_path).state.materials.amber_sap)).is_equal(2)
+	SaveManager.delete_save(_save_path)
+	assert_bool(FileAccess.file_exists(_save_path + SaveManager.BACKUP_SUFFIX)).is_false()
 
 
 func test_recovers_from_temp_file_when_save_is_missing() -> void:
 	GameState.add_material(&"amber_sap", 6)
-	SaveManager.save_game(TEST_PATH)
-	DirAccess.rename_absolute(TEST_PATH, TEST_PATH + SaveManager.TMP_SUFFIX)
+	SaveManager.save_game(_save_path)
+	DirAccess.rename_absolute(_save_path, _save_path + SaveManager.TMP_SUFFIX)
 	GameState.new_game()
-	assert_bool(SaveManager.load_game(TEST_PATH)).is_true()
+	assert_bool(SaveManager.load_game(_save_path)).is_true()
 	assert_int(GameState.material_count(&"amber_sap")).is_equal(6)
-	assert_bool(FileAccess.file_exists(TEST_PATH)).is_true()
-	assert_bool(FileAccess.file_exists(TEST_PATH + SaveManager.TMP_SUFFIX)).is_false()
+	assert_bool(FileAccess.file_exists(_save_path)).is_true()
+	assert_bool(FileAccess.file_exists(_save_path + SaveManager.TMP_SUFFIX)).is_false()
 
 
 func test_recovers_from_backup_when_temp_is_truncated() -> void:
 	GameState.add_material(&"amber_sap", 8)
-	SaveManager.save_game(TEST_PATH)
-	DirAccess.rename_absolute(TEST_PATH, TEST_PATH + SaveManager.BACKUP_SUFFIX)
-	_write_text(TEST_PATH + SaveManager.TMP_SUFFIX, '{"version": 1, "sta')
+	SaveManager.save_game(_save_path)
+	DirAccess.rename_absolute(_save_path, _save_path + SaveManager.BACKUP_SUFFIX)
+	_write_text(_save_path + SaveManager.TMP_SUFFIX, '{"version": 1, "sta')
 	GameState.new_game()
-	assert_bool(SaveManager.load_game(TEST_PATH)).is_true()
+	assert_bool(SaveManager.load_game(_save_path)).is_true()
 	assert_int(GameState.material_count(&"amber_sap")).is_equal(8)
-	assert_bool(FileAccess.file_exists(TEST_PATH)).is_true()
+	assert_bool(FileAccess.file_exists(_save_path)).is_true()
 
 
 func test_migrate_brings_save_to_current_version() -> void:
@@ -372,8 +396,8 @@ func test_load_old_save_without_version() -> void:
 		"team_slots": 1,
 		"materials": {"leaf_fiber": 12},
 	}
-	_write_text(TEST_PATH, JSON.stringify({"state": state}))
-	assert_bool(SaveManager.load_game(TEST_PATH)).is_true()
+	_write_text(_save_path, JSON.stringify({"state": state}))
+	assert_bool(SaveManager.load_game(_save_path)).is_true()
 	assert_int(GameState.level_of(&"mossling")).is_equal(3)
 	assert_bool(GameState.is_rainbow(&"mossling")).is_true()
 	assert_int(GameState.material_count(&"leaf_fiber")).is_equal(12)

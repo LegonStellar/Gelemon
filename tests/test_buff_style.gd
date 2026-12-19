@@ -208,7 +208,8 @@ func test_squad_refreshes_attackers_when_buff_changes() -> void:
 
 
 func test_buffs_are_saved_as_data_in_tres() -> void:
-	var path := "user://test_buff_def.tres"
+	# user:// is shared by every worktree of this project, so the name is unique per run.
+	var path := "user://test_buff_def_%d_%d.tres" % [OS.get_process_id(), Time.get_ticks_usec()]
 	assert_int(ResourceSaver.save(Content.creature(BUFF_A), path)).is_equal(OK)
 	var loaded: CreatureDef = ResourceLoader.load(path, "", ResourceLoader.CACHE_MODE_IGNORE)
 	assert_int(loaded.attack_style).is_equal(CreatureDef.AttackStyle.BUFF)

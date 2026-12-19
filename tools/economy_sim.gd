@@ -24,11 +24,13 @@ const REFERENCE_MOVE_SPEED := 120.0
 const MAX_AVERAGE_KILL_SECONDS := 6.0
 const DEFAULT_MINUTES := 180.0
 const DEFAULT_SEED := 1
+## Purchases closer together than this count as one upgrade moment in the pacing checks.
+const SAME_MOMENT_SECONDS := 0.001
 
 ## Design targets (docs/DESIGN.md), used only to label the report.
 const TARGET_EARLY_GAP_MIN := 20.0
 const TARGET_EARLY_GAP_MAX := 60.0
-const EARLY_PURCHASES := 10
+const EARLY_MOMENTS := 10
 const TARGET_MAX_GAP := 180.0
 const TARGET_RIFT_TO_100_MIN := 3600.0
 const TARGET_RIFT_TO_100_MAX := 7200.0
@@ -249,17 +251,63 @@ func _choose_team() -> void:
 	_area_dirty = true
 
 
-## The highest unlocked area where an average enemy dies fast enough; else the first area.
+## Where the bot plays. Among unlocked areas where an average enemy dies within
+## MAX_AVERAGE_KILL_SECONDS, it picks the highest one that drops the material of the cheapest
+## skill it still wants, so it goes back for lower-area materials. If none drops it, it picks the
+## highest fast-enough area; if no area is fast enough, the first unlocked area.
 func best_area() -> StringName:
-	var choice: StringName = &""
+	var first: StringName = &""
+	var fast: Array[AreaDef] = []
 	for area in Content.areas_in_order():
 		if not GameState.unlocked_areas.has(area.id):
 			continue
-		if choice == &"":
-			choice = area.id
+		if first == &"":
+			first = area.id
 		if average_kill_seconds(area.id) <= MAX_AVERAGE_KILL_SECONDS:
-			choice = area.id
-	return choice if choice != &"" else GameState.current_area
+			fast.append(area)
+	if fast.is_empty():
+		return first if first != &"" else GameState.current_area
+	var wanted := wanted_material()
+	if wanted != &"":
+		for i in range(fast.size() - 1, -1, -1):
+			if area_drops(fast[i].id, wanted):
+				return fast[i].id
+	return fast.back().id
+
+
+## Cost material of the cheapest skill rank the bot can work towards (not at max rank,
+## prerequisites owned). Ties go to the lower skill id. Empty when nothing is left.
+func wanted_material() -> StringName:
+	var ids: Array = Content.skills.keys()
+	ids.sort()
+	var best_material: StringName = &""
+	var best_cost := 0
+	for id: StringName in ids:
+		var def := Content.skill(id)
+		var rank := GameState.skill_rank(id)
+		if rank >= def.max_rank:
+			continue
+		var ready := true
+		for pre in def.prerequisites:
+			if GameState.skill_rank(pre) < 1:
+				ready = false
+		if not ready:
+			continue
+		var cost := def.cost_at(rank)
+		if best_material == &"" or cost < best_cost:
+			best_material = def.cost_material
+			best_cost = cost
+	return best_material
+
+
+## True if some creature that spawns in `area_id` drops `material_id`
+## (a defeat drops the material of the creature's own area and tier).
+func area_drops(area_id: StringName, material_id: StringName) -> bool:
+	for def in Content.spawn_pool(area_id):
+		var home := Content.area(def.area_id)
+		if home and def.tier < home.material_ids.size() and home.material_ids[def.tier] == material_id:
+			return true
+	return false
 
 
 func _choose_area() -> void:
@@ -359,15 +407,25 @@ func _reset() -> void:
 
 # --- Report --------------------------------------------------------------------
 
-## Seconds between purchases: the first gap starts at 0. If skills are left to buy at the end,
-## the time since the last purchase is added as an open gap.
-static func purchase_gaps(purchase_times: Array[float], end_time: float, skills_left: bool) -> Array[float]:
+## Purchase times with purchases made at the same moment merged into one "upgrade moment":
+## the bot buys everything affordable at once, and that counts as one upgrade for pacing.
+static func upgrade_moments(purchase_times: Array[float]) -> Array[float]:
+	var moments: Array[float] = []
+	for t in purchase_times:
+		if moments.is_empty() or t - moments.back() > SAME_MOMENT_SECONDS:
+			moments.append(t)
+	return moments
+
+
+## Seconds between upgrade moments: the first gap starts at 0. If `open_end` (skills are left to
+## buy at the end), the time since the last moment is added as an open gap.
+static func purchase_gaps(moment_times: Array[float], end_time: float, open_end: bool) -> Array[float]:
 	var gaps: Array[float] = []
 	var last := 0.0
-	for t in purchase_times:
+	for t in moment_times:
 		gaps.append(t - last)
 		last = t
-	if skills_left:
+	if open_end:
 		gaps.append(end_time - last)
 	return gaps
 
@@ -393,6 +451,7 @@ func to_dict() -> Dictionary:
 	var times: Array[float] = []
 	for p in purchases:
 		times.append(p.time)
+	var moments := upgrade_moments(times)
 	return {
 		"seed": seed_value,
 		"minutes": minutes_played,
@@ -402,7 +461,8 @@ func to_dict() -> Dictionary:
 		"completed_at": completed_at,
 		"rift_reached_at": rift_reached_at,
 		"purchases": purchases.duplicate(true),
-		"purchase_gaps": purchase_gaps(times, time, skills_left()),
+		"upgrade_moments": moments,
+		"purchase_gaps": purchase_gaps(moments, time, skills_left()),
 		"area_unlocks": area_unlocks.duplicate(true),
 		"area_visits": area_visits.duplicate(true),
 		"creature_unlocks": creature_unlocks.duplicate(true),
@@ -424,15 +484,17 @@ func format_report() -> String:
 	lines.append("")
 	lines.append("Skill purchases")
 	lines.append("  %-9s %-7s %-20s %-5s %s" % ["time", "gap", "skill", "rank", "cost"])
-	var gaps: Array[float] = d.purchase_gaps
-	for i in purchases.size():
-		var p: Dictionary = purchases[i]
-		lines.append("  %-9s %-7s %-20s %-5d %d %s" % [clock(p.time), clock(gaps[i]), p.skill, p.rank, p.cost, p.material])
+	var previous := 0.0
+	for p in purchases:
+		lines.append("  %-9s %-7s %-20s %-5d %d %s" % [clock(p.time), clock(p.time - previous), p.skill, p.rank, p.cost, p.material])
+		previous = p.time
 	if purchases.is_empty():
 		lines.append("  (none)")
 	lines.append("")
-	lines.append("Pacing (targets from docs/DESIGN.md)")
-	var early: Array[float] = gaps.slice(0, mini(EARLY_PURCHASES, purchases.size()))
+	var gaps: Array[float] = d.purchase_gaps
+	var moment_count: int = d.upgrade_moments.size()
+	lines.append("Pacing (targets from docs/DESIGN.md; purchases at the same moment count as one upgrade)")
+	var early: Array[float] = gaps.slice(0, mini(EARLY_MOMENTS, moment_count))
 	if early.is_empty():
 		lines.append("  Early upgrades: none bought  MISS")
 	else:
@@ -444,7 +506,7 @@ func format_report() -> String:
 			if g >= TARGET_EARLY_GAP_MIN and g <= TARGET_EARLY_GAP_MAX:
 				in_range += 1
 		var ok: bool = median >= TARGET_EARLY_GAP_MIN and median <= TARGET_EARLY_GAP_MAX
-		lines.append("  First %d upgrades: median gap %s, %d of %d within %s-%s  %s" % [
+		lines.append("  First %d upgrade moments: median gap %s, %d of %d within %s-%s  %s" % [
 			early.size(), clock(median), in_range, early.size(),
 			clock(TARGET_EARLY_GAP_MIN), clock(TARGET_EARLY_GAP_MAX), "OK" if ok else "MISS"])
 	var longest := 0.0

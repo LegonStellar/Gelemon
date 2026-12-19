@@ -43,6 +43,12 @@ Status: `done` (in the starter project), `partial` (started in the starter, fini
 Task notes:
 
 - **P2-8:** add `BUFF` to `CreatureDef.AttackStyle` and a per-creature list of buffed stats with their multipliers, as data in the `.tres`. The team's buff multiplier lives in `Stats`, combined into the final team stat, and is refreshed when the team changes or a BUFF creature levels up or turns rainbow. The level and rainbow growth of the bonus is a `StatMath` function with `BUFF_LEVEL_STEP` as a new constant; start it at 0.01 (1 % of the base bonus per level), to be tuned in P4-7. BUFF units follow the cursor but never target or fire. Don't change any existing creature's style; test with a BUFF creature defined in the test suite. Which creatures become BUFF is a later content decision.
+- **P2-5:** also fix these issues from the P2-3 + P2-4 integration test:
+  - Enemies draw on top of team units and projectiles: the Arena root has no y-sort and `Spawner` is its last child (`scenes/arena/arena.tscn`). Make enemies and team units sort by height together, so whoever is lower on screen draws in front.
+  - `scripts/enemy.gd` adds itself to the group with the literal `&"enemies"`; use `Arena.ENEMY_GROUP` (same in `tests/test_spawner.gd`).
+  - `scenes/arena/arena.tscn` says `load_steps=4` but has 4 ext_resources plus the scene (should be 5).
+  - On `game_loaded` with an unchanged area, `Arena.sync_to_current_area` skips `build()`, so in-flight projectiles and pulse rings are not cleared (the Spawner does clear its enemies). Clear the team effects then too.
+  - No test puts a real `Enemy` together with a `TeamUnit`; `test_team_units` only uses `FakeEnemy`. Add one that runs through to defeat.
 - **P2-3:** take the spawn timing from `Stats.spawn_interval()` (added in P3-2). Do not add a spawn interval constant of your own. It already applies the SPAWN_RATE skill effects, both global and for the current area, and the minimum interval.
 
 ## Phase 3: Meta screens

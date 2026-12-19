@@ -11,6 +11,13 @@ var _buffs_dirty: bool = true
 
 
 func _ready() -> void:
+	# SIGNAL ORDER: these handlers only mark the team's BUFF cache stale; the next read
+	# recomputes it. That is correct only because Stats is an autoload, so it connects to
+	# these signals before any scene node does, and Godot calls handlers in connection order.
+	# Anything new that reads team stats in response to team_changed, game_loaded,
+	# creature_leveled or creature_became_rainbow must connect AFTER Stats (any scene node
+	# does). An autoload placed before Stats in project.godot that reads team stats from these
+	# signals would get the old buffs.
 	EventBus.team_changed.connect(mark_buffs_dirty)
 	EventBus.game_loaded.connect(mark_buffs_dirty)
 	EventBus.creature_leveled.connect(_on_creature_changed)
@@ -24,17 +31,23 @@ func team_stat(creature_id: StringName, stat: StringName) -> float:
 	var def := Content.creature(creature_id)
 	if def == null or not stat in TEAM_STATS:
 		return 0.0
-	var base: float = def.get(stat)
 	var buff := 1.0
 	if not def.is_buff() and GameState.is_on_team(creature_id):
 		buff = team_buff_multiplier(stat)
-	return StatMath.team_stat(
-		base,
-		GameState.level_of(creature_id),
-		GameState.is_rainbow(creature_id),
-		multiplier(SkillEffect.Kind.STAT_MULT, def, stat),
-		buff,
-	)
+	return _final_team_stat(def, stat, buff)
+
+
+## Final stat `creature_id` would have if the team were `members` (the creature's own level,
+## rainbow and skills, plus the BUFF multiplier of `members` if it is one of them and attacks).
+## For planning (the economy simulator); the game reads team_stat().
+func team_stat_with(creature_id: StringName, stat: StringName, members: Array[StringName]) -> float:
+	var def := Content.creature(creature_id)
+	if def == null or not stat in TEAM_STATS:
+		return 0.0
+	var buff := 1.0
+	if not def.is_buff() and members.has(creature_id):
+		buff = buff_multiplier_of(members, stat)
+	return _final_team_stat(def, stat, buff)
 
 
 ## Multiplier the BUFF creatures on the team give every attacking member for `stat`.
@@ -45,27 +58,50 @@ func team_buff_multiplier(stat: StringName) -> float:
 	return _buff_mults.get(stat, 1.0)
 
 
+## Multiplier the BUFF creatures among `members` give for `stat` (product, x1 when none).
+## Uses each creature's current level and rainbow from GameState.
+func buff_multiplier_of(members: Array[StringName], stat: StringName) -> float:
+	var mult := 1.0
+	for id in members:
+		var def := Content.creature(id)
+		if def == null or not def.is_buff() or not def.buffs.has(stat):
+			continue
+		mult *= StatMath.buff_multiplier(def.buffs[stat], GameState.level_of(id), GameState.is_rainbow(id))
+	return mult
+
+
 ## Recomputes the team's BUFF multipliers now. Runs on its own the next time one is read
 ## after the team changes or a BUFF member levels up or turns rainbow; call it directly
 ## after changing Content or GameState without a signal (tests).
 func refresh_buffs() -> void:
 	_buffs_dirty = false
 	_buff_mults.clear()
-	for id in GameState.team_members():
+	var members := GameState.team_members()
+	for id in members:
 		var def := Content.creature(id)
 		if def == null or not def.is_buff():
 			continue
 		for stat in def.buffs:
 			if not stat in TEAM_STATS:
 				push_warning("Creature %s buffs unknown stat %s" % [id, stat])
-				continue
-			_buff_mults[stat] = _buff_mults.get(stat, 1.0) * StatMath.buff_multiplier(
-					def.buffs[stat], GameState.level_of(id), GameState.is_rainbow(id))
+	for stat in TEAM_STATS:
+		_buff_mults[stat] = buff_multiplier_of(members, stat)
 
 
 ## Makes the next read recompute the team's BUFF multipliers.
 func mark_buffs_dirty() -> void:
 	_buffs_dirty = true
+
+
+func _final_team_stat(def: CreatureDef, stat: StringName, buff: float) -> float:
+	var base: float = def.get(stat)
+	return StatMath.team_stat(
+		base,
+		GameState.level_of(def.id),
+		GameState.is_rainbow(def.id),
+		multiplier(SkillEffect.Kind.STAT_MULT, def, stat),
+		buff,
+	)
 
 
 func _on_creature_changed(creature_id: StringName, _level: int = 0) -> void:

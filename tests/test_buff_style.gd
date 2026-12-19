@@ -218,7 +218,38 @@ func test_buffs_are_saved_as_data_in_tres() -> void:
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
 
 
-func test_shipped_creatures_keep_their_style() -> void:
-	for id in [&"mossling", &"sproutkin", &"glowcap"]:
-		assert_bool(Content.creature(id).is_buff()).is_false()
+func test_fernfox_is_the_area_1_buff_creature() -> void:
+	var fox := Content.creature(&"fernfox")
+	assert_bool(fox.is_buff()).is_true()
+	assert_float(fox.buffs[&"fire_rate"]).is_equal_approx(1.15, 0.0001)
+	assert_float(fox.buffs[&"move_speed"]).is_equal_approx(1.1, 0.0001)
+	for stat in fox.buffs:
+		assert_array(Stats.TEAM_STATS).contains([stat])
+
+
+func test_other_shipped_creatures_still_attack() -> void:
+	# The starter must deal damage at the start of a new game.
+	assert_bool(Content.creature(GameState.STARTER_CREATURE).is_buff()).is_false()
+	for id in Content.creatures:
+		if id == &"fernfox" or id == BUFF_A or id == BUFF_B:
+			continue
+		assert_bool(Content.creature(id).is_buff()).override_failure_message(String(id)).is_false()
 		assert_dict(Content.creature(id).buffs).is_empty()
+
+
+func test_fernfox_on_team_speeds_up_mossling() -> void:
+	_join(&"fernfox")
+	assert_float(Stats.team_stat(&"mossling", &"fire_rate")).is_equal_approx(_plain(&"fire_rate") * 1.15, 0.0001)
+	assert_float(Stats.team_stat(&"mossling", &"move_speed")).is_equal_approx(_plain(&"move_speed") * 1.1, 0.0001)
+	assert_float(Stats.team_stat(&"mossling", &"damage")).is_equal_approx(_plain(&"damage"), 0.0001)
+
+
+func test_team_stat_with_matches_team_stat_for_current_team() -> void:
+	_join(BUFF_A)
+	GameState.make_rainbow(BUFF_A)
+	var members := GameState.team_members()
+	for stat in Stats.TEAM_STATS:
+		assert_float(Stats.team_stat_with(&"mossling", stat, members)) \
+				.is_equal_approx(Stats.team_stat(&"mossling", stat), 0.0001)
+	var alone: Array[StringName] = [&"mossling"]
+	assert_float(Stats.team_stat_with(&"mossling", &"damage", alone)).is_equal_approx(_plain(&"damage"), 0.0001)

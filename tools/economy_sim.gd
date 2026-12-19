@@ -104,8 +104,8 @@ func run(minutes: float = DEFAULT_MINUTES) -> Dictionary:
 
 # --- Combat model ------------------------------------------------------------
 
-## Damage per second of the whole team: sum of damage x fire rate of every attacking member
-## (BUFF members deal no damage; their boost is already in the others' stats).
+## Damage per second of the whole team: sum of damage x fire rate of every attacking member.
+## Stats.team_stat already includes the team's BUFF multipliers; BUFF members deal no damage.
 func team_dps() -> float:
 	var total := 0.0
 	for id in GameState.team_members():
@@ -113,6 +113,17 @@ func team_dps() -> float:
 		if def != null and def.is_buff():
 			continue
 		total += Stats.team_stat(id, &"damage") * Stats.team_stat(id, &"fire_rate")
+	return total
+
+
+## team_dps() for a team that would be `members` (through Stats.team_stat_with, same formulas).
+func team_dps_of(members: Array[StringName]) -> float:
+	var total := 0.0
+	for id in members:
+		var def := Content.creature(id)
+		if def == null or def.is_buff():
+			continue
+		total += Stats.team_stat_with(id, &"damage", members) * Stats.team_stat_with(id, &"fire_rate", members)
 	return total
 
 
@@ -230,17 +241,12 @@ func _spend() -> void:
 		_area_dirty = true
 
 
-## Fills the team with the unlocked creatures that deal the most damage per second.
+## Fills the team greedily: each slot gets the unlocked creature that raises team_dps_of() the
+## most, so a BUFF creature is worth what its multipliers add to the attackers already picked
+## (nothing while no attacker is picked). Ties go to the first id in sort order.
 func _choose_team() -> void:
 	_team_dirty = false
-	var ids: Array = GameState.creatures.keys()
-	ids.sort()
-	var score := func(id: StringName) -> float:
-		return Stats.team_stat(id, &"damage") * Stats.team_stat(id, &"fire_rate")
-	ids.sort_custom(func(a: StringName, b: StringName) -> bool: return score.call(a) > score.call(b))
-	var best: Array[StringName] = []
-	for i in mini(GameState.team_slots, ids.size()):
-		best.append(ids[i])
+	var best := best_team()
 	var current := GameState.team_members()
 	var same := current.size() == best.size()
 	for id in best:
@@ -251,6 +257,27 @@ func _choose_team() -> void:
 	for i in GameState.team_slots:
 		GameState.set_team_slot(i, best[i] if i < best.size() else &"")
 	_area_dirty = true
+
+
+## The team _choose_team() would pick for the current slots (see there).
+func best_team() -> Array[StringName]:
+	var pool: Array[StringName] = []
+	pool.assign(GameState.creatures.keys())
+	pool.sort()
+	var best: Array[StringName] = []
+	while best.size() < GameState.team_slots and not pool.is_empty():
+		var pick := 0
+		var pick_dps := -INF
+		for i in pool.size():
+			var trial := best.duplicate()
+			trial.append(pool[i])
+			var dps := team_dps_of(trial)
+			if dps > pick_dps:
+				pick = i
+				pick_dps = dps
+		best.append(pool[pick])
+		pool.remove_at(pick)
+	return best
 
 
 ## Where the bot plays. Among unlocked areas where an average enemy dies within

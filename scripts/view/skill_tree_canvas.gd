@@ -31,16 +31,30 @@ var _dragging: bool = false
 var _press_pos: Vector2 = Vector2.ZERO
 var _moved: bool = false
 var _time: float = 0.0
+## True once the user has panned or zoomed; until then the tree stays centred on resize.
+var _view_moved: bool = false
 
 
 func _ready() -> void:
 	clip_contents = true
 	focus_mode = Control.FOCUS_NONE
-	origin = size / 2.0
+	_centre_if_untouched()
 	EventBus.skill_bought.connect(func(_id: StringName, _rank: int) -> void: queue_redraw())
 	EventBus.material_gained.connect(func(_id: StringName, _amount: int) -> void: queue_redraw())
 	EventBus.game_loaded.connect(queue_redraw)
-	resized.connect(queue_redraw)
+	resized.connect(_on_resized)
+
+
+func _on_resized() -> void:
+	_centre_if_untouched()
+	queue_redraw()
+
+
+## Puts tree unit (0, 0) in the middle, unless the canvas has no size yet or the user moved the view.
+func _centre_if_untouched() -> void:
+	if _view_moved or size == Vector2.ZERO:
+		return
+	origin = size / 2.0
 
 
 func _process(delta: float) -> void:
@@ -87,10 +101,14 @@ func _gui_input(event: InputEvent) -> void:
 		match button.button_index:
 			MOUSE_BUTTON_WHEEL_UP:
 				if button.pressed:
+					_view_moved = true
 					zoom_at(button.position, ZOOM_STEP)
+					_update_hover(button.position)
 			MOUSE_BUTTON_WHEEL_DOWN:
 				if button.pressed:
+					_view_moved = true
 					zoom_at(button.position, 1.0 / ZOOM_STEP)
+					_update_hover(button.position)
 			MOUSE_BUTTON_LEFT, MOUSE_BUTTON_MIDDLE:
 				if button.pressed:
 					_dragging = true
@@ -106,12 +124,18 @@ func _gui_input(event: InputEvent) -> void:
 		if _dragging:
 			if not _moved and motion.position.distance_to(_press_pos) > DRAG_THRESHOLD:
 				_moved = true
+				_view_moved = true
 			if _moved:
 				origin += motion.relative
-		var under := node_at(motion.position)
-		if under != hovered:
-			hovered = under
-			node_hovered.emit(hovered)
+		_update_hover(motion.position)
+
+
+## Recomputes the node under `point` and emits node_hovered if it changed.
+func _update_hover(point: Vector2) -> void:
+	var under := node_at(point)
+	if under != hovered:
+		hovered = under
+		node_hovered.emit(hovered)
 
 
 func _notification(what: int) -> void:

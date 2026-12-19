@@ -53,10 +53,11 @@ func _ready() -> void:
 	box.add_child(_buy_title)
 	box.add_child(_buy_info)
 	box.add_child(_buy_button)
-	_buy_panel.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
 	_buy_panel.grow_horizontal = Control.GROW_DIRECTION_BEGIN
 	_buy_panel.grow_vertical = Control.GROW_DIRECTION_BEGIN
-	_buy_panel.position -= Vector2(PANEL_MARGIN, PANEL_MARGIN)
+	_place_buy_panel()
+	# The tooltip must draw above the buy panel.
+	_tooltip.move_to_front()
 
 	for sig in [EventBus.skill_bought, EventBus.material_gained]:
 		sig.connect(func(_a: Variant, _b: Variant) -> void: _refresh())
@@ -93,6 +94,11 @@ func _make_panel(min_width: float) -> PanelContainer:
 	panel.add_child(VBoxContainer.new())
 	add_child(panel)
 	return panel
+
+
+## Pins the buy panel to the bottom-right corner at its minimum size.
+func _place_buy_panel() -> void:
+	_buy_panel.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT, Control.PRESET_MODE_MINSIZE, int(PANEL_MARGIN))
 
 
 func _on_hovered(id: StringName) -> void:
@@ -139,6 +145,6 @@ func _refresh() -> void:
 	var maxed := GameState.skill_rank(def.id) >= def.max_rank
 	_buy_button.text = "Maxed" if maxed else "Buy"
 	_buy_button.disabled = not GameState.can_buy_skill(def.id)
-	_buy_panel.reset_size()
+	_place_buy_panel()
 	if _tooltip.visible:
 		_on_hovered(_canvas.hovered)

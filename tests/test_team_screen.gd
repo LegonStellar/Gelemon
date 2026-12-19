@@ -81,7 +81,9 @@ func test_card_drag_data_and_drop_rules() -> void:
 	assert_bool(slot._can_drop_data(Vector2.ZERO, data)).is_true()
 	assert_bool(slot._can_drop_data(Vector2.ZERO, "junk")).is_false()
 	var grid_card: TeamCard = _screen._cards[&"mossling"]
-	assert_bool(grid_card._can_drop_data(Vector2.ZERO, data)).is_false()
+	# A collection card takes slot drags (to remove) but not collection drags.
+	assert_bool(grid_card._can_drop_data(Vector2.ZERO, data)).is_true()
+	assert_bool(grid_card._can_drop_data(Vector2.ZERO, {"creature_id": &"mossling", "from_slot": -1})).is_false()
 	var locked: TeamCard = _screen._slots[3]
 	assert_bool(locked._can_drop_data(Vector2.ZERO, data)).is_false()
 	assert_object(locked.drag_data()).is_null()
@@ -100,3 +102,41 @@ func test_ui_cancel_closes() -> void:
 	ev.pressed = true
 	_screen._unhandled_input(ev)
 	assert_int(closed.size()).is_equal(1)
+
+
+func test_drop_on_collection_card_removes_member() -> void:
+	_unlock_all()
+	GameState.add_team_slot()
+	_screen.place_in_slot(&"fernfox", -1, 1)
+	_screen._cards[&"glowcap"]._drop_data(Vector2.ZERO, {"creature_id": &"fernfox", "from_slot": 1})
+	assert_bool(GameState.is_on_team(&"fernfox")).is_false()
+	assert_bool(GameState.is_on_team(&"mossling")).is_true()
+
+
+func test_collection_drag_of_team_member_swaps() -> void:
+	_unlock_all()
+	GameState.add_team_slot()
+	_screen.place_in_slot(&"fernfox", -1, 1)
+	_screen.place_in_slot(&"fernfox", -1, 0)
+	assert_str(String(GameState.team[0])).is_equal("fernfox")
+	assert_str(String(GameState.team[1])).is_equal("mossling")
+
+
+func test_hover_highlight_clears_when_cursor_leaves() -> void:
+	var slot: TeamCard = _screen._slots[0]
+	slot._can_drop_data(Vector2.ZERO, slot.drag_data())
+	assert_bool(slot._hover_drop).is_true()
+	# The headless test cursor is not over the card at (-1000, -1000).
+	slot.global_position = Vector2(-1000, -1000)
+	slot._process(0.0)
+	assert_bool(slot._hover_drop).is_false()
+
+
+func test_collection_follows_area_order() -> void:
+	var order := _screen.collection_order()
+	var last := -1
+	for id in order:
+		var area := Content.area(Content.creature(id).area_id)
+		if area != null:
+			assert_int(area.order).is_greater_equal(last)
+			last = area.order

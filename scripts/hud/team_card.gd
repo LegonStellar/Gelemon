@@ -34,6 +34,7 @@ var _top: Control
 func _init() -> void:
 	custom_minimum_size = Vector2(SIZE, SIZE)
 	size = custom_minimum_size
+	set_process(false)
 	_slot_view = PartySlot.new()
 	add_child(_slot_view)
 	_top = Control.new()
@@ -92,15 +93,20 @@ func _get_drag_data(_at: Vector2) -> Variant:
 
 
 func _can_drop_data(_at: Vector2, data: Variant) -> bool:
-	var ok := kind == Kind.SLOT and not locked_slot and is_valid_drag(data)
+	if not is_valid_drag(data):
+		return false
+	# Collection cards accept only drags from a slot (they remove the member from the team).
+	if kind == Kind.COLLECTION:
+		return data.from_slot >= 0
+	var ok := not locked_slot
 	_hover_drop = ok
+	set_process(ok)
 	_top.queue_redraw()
 	return ok
 
 
 func _drop_data(_at: Vector2, data: Variant) -> void:
-	_hover_drop = false
-	_top.queue_redraw()
+	_clear_hover()
 	creature_dropped.emit(data.creature_id, data.from_slot)
 
 
@@ -111,9 +117,21 @@ static func is_valid_drag(data: Variant) -> bool:
 
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_DRAG_END or what == NOTIFICATION_MOUSE_EXIT:
-		if _hover_drop:
-			_hover_drop = false
-			_top.queue_redraw()
+		_clear_hover()
+
+
+## The highlight can outlive the cursor (no exit event during a held drag), so while it
+## shows, check every frame that the cursor is still over this card.
+func _process(_delta: float) -> void:
+	if _hover_drop and not get_global_rect().has_point(get_global_mouse_position()):
+		_clear_hover()
+
+
+func _clear_hover() -> void:
+	set_process(false)
+	if _hover_drop:
+		_hover_drop = false
+		_top.queue_redraw()
 
 
 func _draw() -> void:

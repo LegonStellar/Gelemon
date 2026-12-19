@@ -5,7 +5,7 @@ extends Control
 ## (opening from the skill tree, reloading the arena on close) is P3-5; this screen only emits
 ## close_requested.
 
-## The player pressed Back or the ui_cancel action.
+## The player pressed the X button or the ui_cancel action.
 signal close_requested
 
 const MARGIN := 24
@@ -44,7 +44,8 @@ func _ready() -> void:
 	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	header.add_child(title)
 	var back := Button.new()
-	back.text = "Back"
+	back.text = "X"
+	back.tooltip_text = "Close (Esc)"
 	back.pressed.connect(func() -> void: close_requested.emit())
 	header.add_child(back)
 
@@ -101,6 +102,10 @@ func collection_order() -> Array[StringName]:
 	defs.assign(Content.creatures.values())
 	defs.sort_custom(func(a: CreatureDef, b: CreatureDef) -> bool:
 		if a.area_id != b.area_id:
+			var area_a := Content.area(a.area_id)
+			var area_b := Content.area(b.area_id)
+			if area_a != null and area_b != null and area_a.order != area_b.order:
+				return area_a.order < area_b.order
 			return String(a.area_id) < String(b.area_id)
 		if a.tier != b.tier:
 			return a.tier < b.tier
@@ -134,6 +139,9 @@ func refresh() -> void:
 func place_in_slot(creature_id: StringName, from_slot: int, target: int) -> bool:
 	if target < 0 or target >= GameState.team_slots or not GameState.is_unlocked(creature_id):
 		return false
+	if from_slot < 0:
+		# Already on the team: treat it as a drag from its current slot, so the occupant swaps in.
+		from_slot = GameState.team.find(creature_id)
 	var displaced: StringName = GameState.team[target]
 	if displaced == creature_id:
 		return false
@@ -157,6 +165,10 @@ func _on_dropped(creature_id: StringName, from_slot: int, target: int) -> void:
 	place_in_slot(creature_id, from_slot, target)
 
 
+func _on_collection_dropped(_creature_id: StringName, from_slot: int) -> void:
+	remove_from_slot(from_slot)
+
+
 func _can_remove(_at: Vector2, data: Variant) -> bool:
 	return TeamCard.is_valid_drag(data) and data.from_slot >= 0
 
@@ -169,6 +181,7 @@ func _build_collection() -> void:
 	for id in collection_order():
 		var card := TeamCard.new()
 		card.kind = TeamCard.Kind.COLLECTION
+		card.creature_dropped.connect(_on_collection_dropped)
 		_grid.add_child(card)
 		_cards[id] = card
 

@@ -3,7 +3,8 @@ extends Node2D
 ## One team creature in the arena. Walks toward `goal` (set by TeamSquad), picks the
 ## nearest enemy in range and attacks it automatically with its creature's attack style:
 ## SINGLE (one shot), SPREAD (a fan of StatMath.SPREAD_SHOTS shots sharing the damage) or
-## PULSE (hits every enemy in range at once). Stats come from Stats.team_stat; call refresh()
+## PULSE (hits every enemy in range at once). A BUFF unit only follows the goal: it never
+## targets or attacks (its boost is in Stats.team_stat). Stats come from Stats.team_stat; call refresh()
 ## when they change. The view is never mirrored, so the light stays top left (ART.md).
 
 ## Most attacks one unit makes in a single tick, so a long frame cannot cause a burst.
@@ -65,7 +66,7 @@ func walk(delta: float) -> void:
 ## one tick (at most MAX_ATTACKS_PER_TICK). With no target the timer waits at 0.
 ## Returns the first target attacked this tick, or null.
 func tick(delta: float, candidates: Array[Node2D]) -> Node2D:
-	if def == null:
+	if def == null or def.is_buff():
 		return null
 	_cooldown -= delta
 	var first: Node2D = null
@@ -85,8 +86,10 @@ func tick(delta: float, candidates: Array[Node2D]) -> Node2D:
 
 
 ## Attacks `target` once with this creature's style. `candidates` are the enemies a pulse
-## can reach.
+## can reach. Does nothing for a BUFF creature.
 func attack(target: Node2D, candidates: Array[Node2D]) -> void:
+	if def.is_buff():
+		return
 	match def.attack_style:
 		CreatureDef.AttackStyle.SINGLE:
 			_shoot(target.global_position - global_position, [0.0], damage)

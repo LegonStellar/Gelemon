@@ -8,7 +8,7 @@ description: Add a new Gelemon creature as data (CreatureDef .tres with a code-d
 1. Pick an id: lowercase, one word or snake_case, unique (`grep -r 'id = &"<id>"' data/creatures`).
 2. Create `data/creatures/<id>.tres`. Copy the structure of `data/creatures/mossling.tres` exactly (an `ext_resource` for each script, one `sub_resource` for the `CreatureRecipe`, then `[resource]`). Change the `ext_resource` ids if you like but keep them consistent inside the file.
 3. Fill the fields:
-   - `area_id`: the area's id. `tier`: 0 common, 1 uncommon, 2 rare. `attack_style`: 0 SINGLE, 1 SPREAD, 2 PULSE.
+   - `area_id`: the area's id. `tier`: 0 common, 1 uncommon, 2 rare. `attack_style`: 0 SINGLE, 1 SPREAD, 2 PULSE, 3 BUFF. A BUFF creature also sets `buffs` (stat -> base multiplier, e.g. `buffs = Dictionary[StringName, float]({&"damage": 1.2})`; stats from `Stats.TEAM_STATS`).
    - Base stats, scaled from the area-1 numbers (common hp 9 to 16, uncommon 30 to 40, rare about 120; damage 0.7 to 2.0; fire_rate 0.7 to 1.5; attack_range 120 to 190; move_speed 95 to 150). Do not multiply by area difficulty; `AreaDef.difficulty` does that.
    - Recipe: `body_shape` (0 BLOB, 1 DROP, 2 ORB, 3 SPIKY, 4 LONG), `size` 0.8 to 1.3 (rares bigger), `ramp` from `Palette.RAMPS` (usually the area ramp), `eye_count` 1 to 3, at most 2 `accessories` that `creature_view.gd` knows (leaf, horns, flame, crystal, mushroom_cap, wings).
    - Make it look different from every creature in the same area: vary shape, size, eyes or accessories.

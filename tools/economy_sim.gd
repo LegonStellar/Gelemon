@@ -104,10 +104,14 @@ func run(minutes: float = DEFAULT_MINUTES) -> Dictionary:
 
 # --- Combat model ------------------------------------------------------------
 
-## Damage per second of the whole team: sum of damage x fire rate of every member.
+## Damage per second of the whole team: sum of damage x fire rate of every attacking member
+## (BUFF members deal no damage; their boost is already in the others' stats).
 func team_dps() -> float:
 	var total := 0.0
 	for id in GameState.team_members():
+		var def := Content.creature(id)
+		if def != null and def.is_buff():
+			continue
 		total += Stats.team_stat(id, &"damage") * Stats.team_stat(id, &"fire_rate")
 	return total
 

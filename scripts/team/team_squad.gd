@@ -147,9 +147,15 @@ func _update_unit_goals() -> void:
 		list[i].goal = clamp_to_board(goal + formation_offset(i, list.size()))
 
 
+## A BUFF member's level or rainbow changes every attacking member's stats, so all refresh.
 func _on_creature_changed(creature_id: StringName, _level: int = 0) -> void:
 	var unit := unit_for(creature_id)
-	if unit != null:
+	if unit == null:
+		return
+	if unit.def != null and unit.def.is_buff():
+		for other in _units.values():
+			other.refresh()
+	else:
 		unit.refresh()
 
 

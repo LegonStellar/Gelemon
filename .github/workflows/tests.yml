@@ -11,7 +11,7 @@ jobs:
     env:
       GODOT_VERSION: "4.8-stable"
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - name: Download Godot
         run: |
           curl -sSL -o godot.zip "https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}/Godot_v${GODOT_VERSION}_linux.x86_64.zip"
@@ -21,7 +21,7 @@ jobs:
         run: tools/run_tests.sh
       - name: Upload report
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v5
         with:
           name: gdunit4-report
           path: reports/

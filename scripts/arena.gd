@@ -12,10 +12,9 @@ var area_id: StringName
 
 func _ready() -> void:
 	EventBus.area_changed.connect(_on_area_changed)
-	# Loading a save and GameState.new_game() change current_area without area_changed.
-	# game_loaded covers loads; new_game() only emits team_changed, so that is used too.
+	# Loading a save changes current_area without area_changed; game_loaded covers it.
+	# GameState.new_game() emits area_changed itself.
 	EventBus.game_loaded.connect(sync_to_current_area)
-	EventBus.team_changed.connect(sync_to_current_area)
 	build(GameState.current_area)
 
 

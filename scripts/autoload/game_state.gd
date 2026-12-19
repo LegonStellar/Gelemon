@@ -37,6 +37,8 @@ func new_game() -> void:
 	completed = false
 	unlock_creature(STARTER_CREATURE)
 	set_team_slot(0, STARTER_CREATURE)
+	# Last, so listeners see the whole new game (the arena rebuilds its ground here).
+	EventBus.area_changed.emit(current_area)
 
 
 # --- Creatures -------------------------------------------------------------

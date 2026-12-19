@@ -73,8 +73,8 @@ func run(minutes: float = DEFAULT_MINUTES) -> Dictionary:
 	minutes_played = minutes
 	seed(seed_value)
 	_connect_signals()
+	# new_game() emits area_changed, which runs _on_area_changed for the starter area.
 	GameState.new_game()
-	_on_area_changed(GameState.current_area)
 	_choose_team()
 	_choose_area()
 	var end_time := minutes * 60.0

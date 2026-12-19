@@ -296,6 +296,9 @@ func test_arena_rebuilds_on_new_game() -> void:
 	var arena := _spawn_arena()
 	GameState.unlock_area(&"rift")
 	GameState.travel_to(&"rift")
+	# Disconnect game_loaded so only area_changed can cause the rebuild.
+	EventBus.game_loaded.disconnect(arena.sync_to_current_area)
+	assert_bool(EventBus.team_changed.is_connected(arena.sync_to_current_area)).is_false()
 	GameState.new_game()
 	assert_str(String(arena.area_id)).is_equal(String(GameState.STARTER_AREA))
 	arena.free()

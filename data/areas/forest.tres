@@ -8,3 +8,11 @@ id = &"forest"
 display_name = "Whisperwood"
 creature_ids = Array[StringName]([&"mossling", &"sproutkin", &"barkbeetle", &"fernfox", &"glowcap", &"thornback", &"elderwisp"])
 material_ids = Array[StringName]([&"leaf_fiber", &"amber_sap", &"heartwood"])
+decorations = {
+"bush": 4,
+"flower": 8,
+"grass": 10,
+"path": 1,
+"rock": 3,
+"tree": 6
+}

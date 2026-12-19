@@ -1,8 +1,20 @@
 @tool
 class_name CreatureView
 extends Node2D
-## Draws a CreatureDef from its recipe, in code. Starting point for task P2-2:
-## extend it, but keep every colour in Palette and every rule in ART.md.
+## Draws a CreatureDef from its recipe, in code. Every colour comes from Palette (ART.md).
+## Rainbow and the hit flash are one shared shader. Call play_hit() and play_defeat().
+
+## Emitted when the defeat pop has finished; the view is then invisible.
+signal defeat_finished
+
+const RAINBOW_SHADER := preload("res://scripts/view/rainbow.gdshader")
+const HIT_FLASH_TIME := 0.12
+## ART.md: nothing flashes more than 3 times per second.
+const HIT_FLASH_COOLDOWN := 0.34
+const HIT_SQUASH := 0.18
+const DEFEAT_GROW := 1.25
+const DEFEAT_GROW_TIME := 0.1
+const DEFEAT_SHRINK_TIME := 0.2
 
 const BASE_RADIUS := 22.0
 const POINTS := 48
@@ -11,11 +23,112 @@ const POINTS := 48
 	set(value):
 		creature = value
 		queue_redraw()
-@export var rainbow: bool = false
+@export var rainbow: bool = false:
+	set(value):
+		rainbow = value
+		_apply_material()
 ## Squash-and-stretch wobble speed; 0 turns it off.
 @export var wobble_speed: float = 3.0
 
 var _time := randf() * 10.0
+var _material: ShaderMaterial
+var _flash_tween: Tween
+var _pop_tween: Tween
+var _hit_squash: float = 0.0
+var _last_flash_msec: int = -100000
+var _defeated: bool = false
+var _rest_scale: Vector2 = Vector2.ONE
+
+
+func _ready() -> void:
+	_ensure_material()
+
+
+## White flash and a quick squash. Ignored when called again within HIT_FLASH_COOLDOWN.
+func play_hit() -> void:
+	if _defeated or not is_inside_tree():
+		return
+	var now := Time.get_ticks_msec()
+	if now - _last_flash_msec < int(HIT_FLASH_COOLDOWN * 1000.0):
+		return
+	_last_flash_msec = now
+	if _flash_tween != null:
+		_flash_tween.kill()
+	_set_flash(1.0)
+	_flash_tween = create_tween()
+	_flash_tween.set_parallel(true)
+	_flash_tween.tween_method(_set_flash, 1.0, 0.0, HIT_FLASH_TIME)
+	_flash_tween.tween_property(self, "_hit_squash", 0.0, HIT_FLASH_TIME * 2.0).from(HIT_SQUASH)
+
+
+## Pop and vanish. Emits defeat_finished at the end; the caller frees or reuses the view.
+func play_defeat() -> void:
+	if _defeated:
+		return
+	if not is_inside_tree():
+		# No tree, no tweens: finish at once so callers are never left waiting.
+		_defeated = true
+		visible = false
+		defeat_finished.emit()
+		return
+	_defeated = true
+	_hit_squash = 0.0
+	if _flash_tween != null:
+		_flash_tween.kill()
+	_set_flash(1.0)
+	var rest := scale
+	_rest_scale = rest
+	_pop_tween = create_tween()
+	_pop_tween.tween_property(self, "scale", rest * DEFEAT_GROW, DEFEAT_GROW_TIME)
+	_pop_tween.set_parallel(true)
+	_pop_tween.tween_property(self, "scale", Vector2.ZERO, DEFEAT_SHRINK_TIME).set_delay(DEFEAT_GROW_TIME)
+	_pop_tween.tween_property(self, "modulate:a", 0.0, DEFEAT_SHRINK_TIME).set_delay(DEFEAT_GROW_TIME)
+	_pop_tween.chain().tween_callback(_on_defeat_done.bind(rest))
+
+
+## Bring a defeated view back (for pooling).
+func reset() -> void:
+	if _pop_tween != null:
+		_pop_tween.kill()
+	if _flash_tween != null:
+		_flash_tween.kill()
+	if _defeated:
+		scale = _rest_scale
+	_defeated = false
+	_hit_squash = 0.0
+	visible = true
+	modulate = Color.WHITE
+	_set_flash(0.0)
+	queue_redraw()
+
+
+func is_defeated() -> bool:
+	return _defeated
+
+
+func _on_defeat_done(rest: Vector2) -> void:
+	visible = false
+	scale = rest
+	defeat_finished.emit()
+
+
+func _set_flash(amount: float) -> void:
+	_ensure_material()
+	_material.set_shader_parameter("flash", amount)
+
+
+func _apply_material() -> void:
+	_ensure_material()
+	_material.set_shader_parameter("rainbow_on", rainbow)
+
+
+func _ensure_material() -> void:
+	if _material != null:
+		return
+	_material = ShaderMaterial.new()
+	_material.shader = RAINBOW_SHADER
+	material = _material
+	_material.set_shader_parameter("rainbow_on", rainbow)
 
 
 func _process(delta: float) -> void:
@@ -28,12 +141,10 @@ func _draw() -> void:
 		return
 	var recipe := creature.recipe
 	var r := BASE_RADIUS * recipe.size
-	var squash := 1.0 + 0.06 * sin(_time * wobble_speed)
+	var squash := 1.0 + 0.06 * sin(_time * wobble_speed) + _hit_squash
 	var scale_v := Vector2(1.0 / squash, squash)
 	var ramp := recipe.ramp
 	var base := Palette.shade(ramp, 1)
-	if rainbow:
-		base = Color.from_hsv(fmod(_time * 0.25, 1.0), 0.55, 0.95)
 
 	# Ground shadow.
 	draw_set_transform(Vector2(0, r * 0.95), 0.0, Vector2(1.0, 0.3))
@@ -42,19 +153,32 @@ func _draw() -> void:
 
 	var body := _body_points(recipe.body_shape, r)
 	_draw_accessories_back(recipe, r)
-	draw_colored_polygon(body, base)
 	# One shadow and one highlight per shape, light from the top left.
-	var shadow := PackedVector2Array()
-	for p in body:
-		shadow.append(p * 0.92 + Vector2(r * 0.1, r * 0.12))
-	draw_colored_polygon(_clip_lower(shadow, r * 0.15), Palette.shade(ramp, 0).lerp(base, 0.35))
-	draw_circle(Vector2(-r * 0.35, -r * 0.4), r * 0.22, Palette.shade(ramp, 3))
+	# Whole body in the shadow colour, then the lit part on top. Intersection does not
+	# depend on polygon winding, unlike drawing a clipped crescent.
+	draw_colored_polygon(body, Palette.shade(ramp, 0).lerp(base, 0.35))
+	for piece in lit_pieces(body, r):
+		draw_colored_polygon(piece, base)
+	draw_circle(Palette.LIGHT_DIR * r * 0.5, r * 0.2, Palette.shade(ramp, 3))
+	draw_circle(Palette.LIGHT_DIR * r * 0.5 + Vector2(r * 0.22, r * 0.14), r * 0.08, Palette.shade(ramp, 3))
 	var outline := body.duplicate()
 	outline.append(body[0])
 	draw_polyline(outline, Palette.OUTLINE, Palette.OUTLINE_WIDTH, true)
 	_draw_eyes(recipe.eye_count, r)
 	_draw_accessories_front(recipe, r)
 	draw_set_transform(Vector2.ZERO)
+
+
+## The part of the body that faces the light: the body cut by a copy shifted toward the light.
+## Everything else is shadow. Public so tests can check each shape has both.
+func lit_pieces(body: PackedVector2Array, r: float) -> Array[PackedVector2Array]:
+	var inner := PackedVector2Array()
+	for p in body:
+		inner.append(p * 0.9 + Palette.LIGHT_DIR * r * 0.2)
+	var out: Array[PackedVector2Array] = []
+	for piece in Geometry2D.intersect_polygons(body, inner):
+		out.append(piece)
+	return out
 
 
 func _body_points(shape: CreatureRecipe.BodyShape, r: float) -> PackedVector2Array:
@@ -81,13 +205,6 @@ func _body_points(shape: CreatureRecipe.BodyShape, r: float) -> PackedVector2Arr
 			p.y = minf(p.y, r * 0.8)  # flat bottom, sits on the tile
 		pts.append(p)
 	return pts
-
-
-func _clip_lower(pts: PackedVector2Array, min_y: float) -> PackedVector2Array:
-	var out := PackedVector2Array()
-	for p in pts:
-		out.append(Vector2(p.x, maxf(p.y, min_y)))
-	return out
 
 
 func _draw_eyes(count: int, r: float) -> void:

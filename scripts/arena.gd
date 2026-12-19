@@ -1,9 +1,13 @@
 class_name Arena
 extends Node2D
-## Arena screen: the current area's isometric ground and the camera.
+## Arena screen: the current area's isometric ground, the player's team and the camera.
 ## Spawner (P2-3) and team units (P2-4) add their nodes here and use the tile helpers below.
 
+## Group every enemy node joins. Team units target nodes in it (see TeamTargets).
+const ENEMY_GROUP := &"enemies"
+
 @onready var ground: TileMapLayer = $Ground
+@onready var team: TeamSquad = $Team
 @onready var camera: ArenaCamera = $Camera
 
 ## Id of the area the ground was built for.
@@ -36,6 +40,9 @@ func build(id: StringName) -> void:
 			ground.set_cell(Vector2i(x, y), IsoTiles.SOURCE_ID, IsoTiles.atlas_coords(variant))
 	camera.bounds = world_bounds()
 	camera.reset_view()
+	team.clear_effects()
+	team.board = board_polygon()
+	team.place_at(camera.bounds.get_center())
 
 
 ## Rebuilds the ground if GameState.current_area is not the area it was built for.
@@ -57,6 +64,25 @@ func cell_to_world(cell: Vector2i) -> Vector2:
 ## Cell under a world position.
 func world_to_cell(world_pos: Vector2) -> Vector2i:
 	return ground.local_to_map(ground.to_local(world_pos))
+
+
+## Outline of the board's top faces in world space: the convex hull of the corner cells'
+## diamonds. Unlike world_bounds() it leaves out the empty corners around the diamond.
+func board_polygon() -> PackedVector2Array:
+	var cells := tile_cells()
+	if cells.is_empty():
+		return PackedVector2Array()
+	var half := Vector2(IsoTiles.TILE_SIZE) / 2.0
+	var corners := PackedVector2Array()
+	for cell in cells:
+		var center := cell_to_world(cell)
+		corners.append_array([center + Vector2(half.x, 0.0), center - Vector2(half.x, 0.0),
+				center + Vector2(0.0, half.y), center - Vector2(0.0, half.y)])
+	var hull := Geometry2D.convex_hull(corners)
+	# convex_hull repeats the first point at the end.
+	if hull.size() > 1 and hull[0] == hull[hull.size() - 1]:
+		hull.remove_at(hull.size() - 1)
+	return hull
 
 
 ## World rectangle covering every ground tile (top faces).

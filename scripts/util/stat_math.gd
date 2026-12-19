@@ -19,6 +19,20 @@ const AREA_DIFFICULTY_STEP := 2.2
 const BASE_SPAWN_INTERVAL := 1.5
 ## The spawner never goes faster than this, however many SPAWN_RATE ranks are bought.
 const MIN_SPAWN_INTERVAL := 0.2
+
+## Team attacks. A SINGLE shot or a PULSE deals the unit's damage; a SPREAD volley splits it.
+## Projectile flight speed in pixels per second.
+const PROJECTILE_SPEED := 420.0
+## A projectile hits the first enemy whose centre is this close (pixels).
+const PROJECTILE_HIT_RADIUS := 20.0
+## A projectile flies this many times the unit's attack range, then fades out.
+const PROJECTILE_RANGE_MULT := 1.25
+## SPREAD fires this many shots in a fan.
+const SPREAD_SHOTS := 3
+## Angle between the outermost shots of a SPREAD fan (radians).
+const SPREAD_ARC := PI / 6.0
+## Lowest fire rate used for timing, so a 0 never means "wait forever".
+const MIN_FIRE_RATE := 0.01
 ## Chance weight of each tier (common, uncommon, rare) when the spawner picks an enemy.
 ## Tiers with no creature in the area's pool are skipped. Tuned in task P4-7.
 const SPAWN_TIER_WEIGHTS: Array[float] = [80.0, 17.0, 3.0]
@@ -66,6 +80,27 @@ static func rainbow_chance(skill_mult: float = 1.0) -> float:
 ## Seconds between spawns; a skill multiplier of 2.0 halves the base interval.
 static func spawn_interval(skill_mult: float = 1.0) -> float:
 	return maxf(BASE_SPAWN_INTERVAL / maxf(skill_mult, 0.01), MIN_SPAWN_INTERVAL)
+
+
+## Seconds between two attacks at `fire_rate` shots per second.
+static func shot_interval(fire_rate: float) -> float:
+	return 1.0 / maxf(fire_rate, MIN_FIRE_RATE)
+
+
+## Damage of each SPREAD shot: one volley of `count` shots deals `damage` in total.
+static func spread_shot_damage(damage: float, count: int = SPREAD_SHOTS) -> float:
+	return damage / maxi(count, 1)
+
+
+## Angle offsets (radians) of `count` shots spread evenly over `arc`, centred on 0.
+static func spread_angles(count: int = SPREAD_SHOTS, arc: float = SPREAD_ARC) -> Array[float]:
+	var out: Array[float] = []
+	if count <= 1:
+		out.append(0.0)
+		return out
+	for i in count:
+		out.append(-arc / 2.0 + arc * i / (count - 1))
+	return out
 
 
 ## Picks a tier index from `roll` (0 to 1) using SPAWN_TIER_WEIGHTS.

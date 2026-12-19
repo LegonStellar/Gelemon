@@ -5,7 +5,9 @@ shader_type canvas_item;
 uniform bool rainbow_on = false;
 uniform float hue_speed = 0.25;
 uniform float flash : hint_range(0.0, 1.0) = 0.0;
-uniform float rainbow_boost : hint_range(0.0, 1.0) = 0.35;
+uniform float rainbow_boost : hint_range(0.0, 1.0) = 0.15;
+// Pixels darker than this (the outline) keep their colour.
+uniform float outline_value = 0.3;
 
 vec3 rgb2hsv(vec3 c) {
 	vec4 K = vec4(0.0, -1.0 / 3.0, 2.0 / 3.0, -1.0);
@@ -23,13 +25,14 @@ vec3 hsv2rgb(vec3 c) {
 }
 
 void fragment() {
-	vec4 col = texture(TEXTURE, UV) * COLOR;
+	// COLOR already holds vertex colour * texture; do not multiply by the texture again.
+	vec4 col = COLOR;
 	if (rainbow_on) {
 		vec3 hsv = rgb2hsv(col.rgb);
-		// Colours are mapped by position too, so the body shows a band of hues.
-		float shift = TIME * hue_speed + UV.x * 0.5;
-		hsv.x = fract(hsv.x + shift);
-		hsv.y = clamp(hsv.y + rainbow_boost * step(0.2, hsv.y), 0.0, 1.0);
+		// Only shift the palette body colours: the near-black outline and pupils stay untouched.
+		float body = step(outline_value, hsv.z);
+		hsv.x = fract(hsv.x + TIME * hue_speed * body);
+		hsv.y = clamp(hsv.y + rainbow_boost * step(0.2, hsv.y) * body, 0.0, 1.0);
 		col.rgb = hsv2rgb(hsv);
 	}
 	col.rgb = mix(col.rgb, vec3(1.0), flash * col.a);

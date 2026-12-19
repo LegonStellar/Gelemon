@@ -55,3 +55,10 @@ func test_all_body_shapes_draw_without_error() -> void:
 		view.queue_redraw()
 		await get_tree().process_frame
 		assert_int(view._body_points(shape, 22.0).size()).is_greater(10)
+
+
+func test_rainbow_shader_does_not_double_apply_colour() -> void:
+	# Regression: COLOR already includes the texture; multiplying again darkened and over-saturated the creature.
+	var code: String = CreatureView.RAINBOW_SHADER.code
+	assert_bool(code.contains("texture(TEXTURE, UV) * COLOR")).is_false()
+	assert_bool(code.contains("outline_value")).is_true()

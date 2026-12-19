@@ -2,8 +2,11 @@ class_name Arena
 extends Node2D
 ## Arena screen: the current area's isometric ground, the player's team and the camera.
 ## Spawner (P2-3) and team units (P2-4) add their nodes here and use the tile helpers below.
-## The root is y-sorted, and so are Team and Spawner, so enemies and team units sort by
-## height together: whoever is lower on screen draws in front. Ground sits below them
+## The root is y-sorted, and so are Props, Team and Spawner, so enemies, team units and tall
+## props sort by height together: whoever touches the ground lower on screen draws in front.
+## Each sorts by the bottom of its shadow (P2-13): a creature's view hangs under a Footing node
+## there (CreatureView.anchor_on_ground) while the creature's position stays its body centre,
+## and a DecorProp sits there itself (ArenaDecor.ground_offset). Ground sits below them
 ## (z_index -1); projectiles, pulse rings and drops above them (z_index 1).
 
 ## Group every enemy node joins. Team units target nodes in it (see TeamTargets).

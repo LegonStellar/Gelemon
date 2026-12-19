@@ -30,6 +30,10 @@ const EXTENT_DOWN := 1.25
 const SHADOW_OFFSET := 0.95
 const SHADOW_RADIUS := 0.9
 const SHADOW_SQUASH := 0.3
+## Corners used to approximate the shadow ellipse in shadow_outline().
+const SHADOW_POINTS := 24
+## Name of the node anchor_on_ground() puts between a creature node and its view.
+const FOOTING_NAME := &"Footing"
 
 @export var creature: CreatureDef:
 	set(value):
@@ -54,6 +58,58 @@ var _rest_scale: Vector2 = Vector2.ONE
 
 func _ready() -> void:
 	_ensure_material()
+
+
+## Body radius in pixels (BASE_RADIUS * recipe.size; 1 when the recipe is missing).
+static func body_radius(def: CreatureDef) -> float:
+	return BASE_RADIUS * (def.recipe.size if def != null and def.recipe != null else 1.0)
+
+
+## Centre of the ground shadow, relative to the body centre (the creature node's position).
+static func shadow_center(def: CreatureDef) -> Vector2:
+	return Vector2(0.0, body_radius(def) * SHADOW_OFFSET)
+
+
+## Lowest point of the ground shadow, relative to the body centre: where the creature touches
+## the ground. Creatures and tall props y-sort by this point (anchor_on_ground).
+static func ground_offset(def: CreatureDef) -> Vector2:
+	var r := body_radius(def)
+	return Vector2(0.0, r * (SHADOW_OFFSET + SHADOW_RADIUS * SHADOW_SQUASH))
+
+
+## Outline of the ground shadow relative to the body centre (the ellipse _draw() fills, as a
+## polygon). The board clamp and the spawner keep it on the tiles.
+static func shadow_outline(def: CreatureDef) -> PackedVector2Array:
+	var r := body_radius(def)
+	var centre := shadow_center(def)
+	var out := PackedVector2Array()
+	for i in SHADOW_POINTS:
+		var a: float = TAU * i / SHADOW_POINTS
+		out.append(centre + Vector2(cos(a) * r * SHADOW_RADIUS, sin(a) * r * SHADOW_RADIUS * SHADOW_SQUASH))
+	return out
+
+
+## Makes `holder` (an arena creature node whose position is the body centre) y-sort by its
+## ground point instead of its position: `view` goes under a "Footing" child placed at
+## ground_offset(), and the view is moved back up by the same amount, so it still draws around
+## the holder's position. `holder` becomes y-sorted, so the Footing sorts against the other
+## y-sorted arena nodes (other creatures, tall props). Call again after changing view.creature.
+## Returns the Footing (the node whose global y is the sort key).
+static func anchor_on_ground(holder: Node2D, view: CreatureView) -> Node2D:
+	holder.y_sort_enabled = true
+	var footing := holder.get_node_or_null(NodePath(String(FOOTING_NAME))) as Node2D
+	if footing == null:
+		footing = Node2D.new()
+		footing.name = FOOTING_NAME
+		holder.add_child(footing)
+	if view.get_parent() != footing:
+		if view.get_parent() != null:
+			view.get_parent().remove_child(view)
+		footing.add_child(view)
+	var ground := ground_offset(view.creature)
+	footing.position = ground
+	view.position = -ground
+	return footing
 
 
 ## White flash and a quick squash. Ignored when called again within HIT_FLASH_COOLDOWN.

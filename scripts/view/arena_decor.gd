@@ -208,6 +208,18 @@ static func footprint(kind: Kind, variant: int) -> Dictionary:
 			return {"offset": Vector2.ZERO, "radii": FLOWER_RADII}
 
 
+## Lowest point of a prop's ground shadow (its footprint ellipse), relative to its base point.
+## A tall prop's DecorProp node sits there, so it y-sorts by the same ground point as the
+## creatures (CreatureView.ground_offset).
+static func ground_offset(kind: Kind, variant: int) -> Vector2:
+	var fp := footprint(kind, variant)
+	var radii: Vector2 = fp.radii
+	var angle: float = fp.get("angle", 0.0)
+	# Lowest point of a rotated ellipse: sqrt((rx sin a)^2 + (ry cos a)^2) below its centre.
+	var reach := Vector2(radii.x * sin(angle), radii.y * cos(angle)).length()
+	return Vector2(0.0, (fp.offset as Vector2).y + reach)
+
+
 ## True when the whole footprint of a prop at `pos` lies inside `board` (an empty board
 ## accepts everything).
 static func footprint_inside(kind: Kind, pos: Vector2, variant: int,
@@ -333,7 +345,9 @@ func rebuild(def: AreaDef, cell_to_world: Callable, board: PackedVector2Array = 
 			if is_tall(prop.kind, prop.variant):
 				var node := DecorProp.new()
 				node.setup(self, prop.kind, prop.variant)
-				node.position = tall_parent.to_local(to_global(prop.pos))
+				# The node sits on the bottom of the prop's shadow and draws back up from it.
+				node.position = tall_parent.to_local(to_global(
+						(prop.pos as Vector2) + ground_offset(prop.kind, prop.variant)))
 				tall_parent.add_child(node)
 	queue_redraw()
 

@@ -62,8 +62,11 @@ func spawn() -> Enemy:
 	if arena == null:
 		return null
 	var def := pick_creature(GameState.current_area)
-	var cell_opt := pick_free_cell(arena)
-	if def == null or cell_opt.is_empty():
+	if def == null:
+		return null
+	# Only cells where this creature's shadow, centred on the tile, fits the board.
+	var cell_opt := pick_free_cell(arena, def)
+	if cell_opt.is_empty():
 		return null
 	var rainbow := rng.randf() < Stats.rainbow_chance(def, GameState.current_area)
 	return add_enemy(def, rainbow, cell_opt[0])
@@ -71,18 +74,37 @@ func spawn() -> Enemy:
 
 ## Places one enemy of `def` on `cell` with its HP from Stats, and wires its defeat flow.
 ## spawn() uses it after its rolls; tests call it to place a known creature.
-## Does not check the cap or whether the cell is free.
+## Does not check the cap, whether the cell is free, or whether the shadow fits (pick_free_cell does).
 func add_enemy(def: CreatureDef, rainbow: bool, cell: Vector2i) -> Enemy:
 	var arena := get_parent() as Arena
 	var enemy := Enemy.new()
 	enemy.setup(def, rainbow, Stats.enemy_hp(def.id, GameState.current_area, rainbow), cell)
 	if arena != null:
-		enemy.position = to_local(arena.cell_to_world(cell))
+		enemy.position = to_local(spawn_position(def, arena.cell_to_world(cell)))
 	add_child(enemy)
 	_enemies.append(enemy)
 	enemy.tree_exiting.connect(_on_enemy_exiting.bind(enemy))
 	enemy.defeated.connect(_on_enemy_defeated)
 	return enemy
+
+
+## Where an enemy of `def` stands on a cell whose centre is `cell_center` (world space):
+## its ground shadow is centred on the cell, so the body sits SHADOW_OFFSET radii higher.
+## The enemy is never nudged off its cell: spawn() only picks cells where shadow_fits().
+static func spawn_position(def: CreatureDef, cell_center: Vector2) -> Vector2:
+	return cell_center - CreatureView.shadow_center(def)
+
+
+## True when the whole shadow of `def`, centred on `cell_center`, lies inside `board`
+## (Arena.board_polygon()). An empty board accepts everything.
+static func shadow_fits(def: CreatureDef, cell_center: Vector2, board: PackedVector2Array) -> bool:
+	if board.size() < 3:
+		return true
+	var pos := spawn_position(def, cell_center)
+	for point in CreatureView.shadow_outline(def):
+		if not Geometry2D.is_point_in_polygon(pos + point, board):
+			return false
+	return true
 
 
 ## Picks a creature of the area: a tier by weight, then uniformly within that tier.
@@ -104,16 +126,23 @@ func pick_creature(area_id: StringName) -> CreatureDef:
 	return candidates[rng.randi_range(0, candidates.size() - 1)]
 
 
-## A random ground cell with no enemy and no solid decoration on it, as a one-element array (empty if none is free).
-func pick_free_cell(arena: Arena) -> Array[Vector2i]:
+## A random ground cell with no enemy and no solid decoration on it, as a one-element array
+## (empty if none is free). With `def`, only cells where that creature's whole shadow fits the
+## board (shadow_fits): a big creature skips edge cells it would hang off, so every enemy stands
+## on the one cell it is recorded on.
+func pick_free_cell(arena: Arena, def: CreatureDef = null) -> Array[Vector2i]:
 	var taken: Dictionary = arena.blocked_cells().duplicate()
 	for enemy in _enemies:
 		if is_instance_valid(enemy):
 			taken[enemy.cell] = true
 	var free: Array[Vector2i] = []
+	var board := arena.board_polygon() if def != null else PackedVector2Array()
 	for cell in arena.tile_cells():
-		if not taken.has(cell):
-			free.append(cell)
+		if taken.has(cell):
+			continue
+		if def != null and not shadow_fits(def, arena.cell_to_world(cell), board):
+			continue
+		free.append(cell)
 	var result: Array[Vector2i] = []
 	if not free.is_empty():
 		result.append(free[rng.randi_range(0, free.size() - 1)])

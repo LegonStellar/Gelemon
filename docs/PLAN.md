@@ -24,7 +24,7 @@ Status: `done` (in the starter project), `partial` (started in the starter, fini
 | P1-1 | `EventBus` and `GameState` with tests | P0-3 | 4 | done |
 | P1-4 | `NumberFormat` with tests | P0-1 | 4 | done |
 | P1-2 | `StatMath` + `Stats` (level, rainbow, skill modifiers) with tests | P1-1 | 5 | done |
-| P1-3 | `SaveManager`: autosave, versioned JSON, migration; add tests that save and load a file | P1-1 | 5 | partial |
+| P1-3 | `SaveManager`: autosave, versioned JSON, migration; add tests that save and load a file | P1-1 | 5 | done |
 | P1-5 | Headless economy simulator (`tools/simulate.gd`): plays N minutes with a simple bot, reports time between upgrades and time to 100 % | P1-2 | 6 | done |
 
 ## Phase 2: Arena vertical slice (area 1)

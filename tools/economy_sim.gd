@@ -5,14 +5,12 @@ extends RefCounted
 ## Run it with tools/simulate.gd (see that file for the command line).
 ##
 ## The arena (spawner P2-3, team P2-4) does not exist yet, so combat is a small model:
-## enemies spawn every SPAWN_INTERVAL seconds up to SPAWN_CAP, the whole team focuses one
+## enemies spawn every Stats.spawn_interval() seconds up to SPAWN_CAP, the whole team focuses one
 ## target, and a kill takes "seek time + enemy HP / team damage per second". Every game number
 ## (stats, levels, XP, HP, drops, costs, skill bonuses) comes from StatMath, Stats and the data,
 ## so the simulator follows balance changes without edits. Only the model constants below are
 ## the simulator's own; align them with the spawner once P2-3 lands.
 
-## Seconds between spawns before SPAWN_RATE skills. Model assumption.
-const SPAWN_INTERVAL := 1.5
 ## Most enemies on the field at once. Model assumption.
 const SPAWN_CAP := 10
 ## Relative spawn weight of each tier (common, uncommon, rare), shared by the creatures of that tier.
@@ -147,7 +145,7 @@ func average_kill_seconds(area_id: StringName) -> float:
 
 
 func _spawn_interval() -> float:
-	return SPAWN_INTERVAL / Stats.multiplier(SkillEffect.Kind.SPAWN_RATE)
+	return Stats.spawn_interval()
 
 
 func _advance(seconds: float) -> void:
@@ -479,7 +477,7 @@ func format_report() -> String:
 		seed_value, clock(minutes_played * 60.0), clock(time),
 		" (100 % reached)" if completed_at >= 0.0 else ""])
 	lines.append("Model: spawn every %.2f s, cap %d, tier weights %s, seek %.1f s. Kills: %d. Completion: %.1f %%." % [
-		SPAWN_INTERVAL, SPAWN_CAP, "/".join(PackedStringArray(TIER_WEIGHTS.map(func(w: float) -> String: return str(int(w))))),
+		StatMath.BASE_SPAWN_INTERVAL, SPAWN_CAP, "/".join(PackedStringArray(TIER_WEIGHTS.map(func(w: float) -> String: return str(int(w))))),
 		SEEK_SECONDS, kills, d.completion * 100.0])
 	lines.append("")
 	lines.append("Skill purchases")

@@ -48,7 +48,7 @@ Task notes:
 | ID | Task | Depends on | Wave | Status |
 | --- | --- | --- | --- | --- |
 | P3-1 | Skill tree view: pan and zoom canvas, links, tooltips, buy button, affordable glow | P1-1 | 5 | done |
-| P3-2 | Apply remaining `SkillEffect` kinds (SPAWN_RATE in spawner, MATERIAL_YIELD checks) with tests | P1-2 | 6 | todo |
+| P3-2 | Apply remaining `SkillEffect` kinds (SPAWN_RATE in spawner, MATERIAL_YIELD checks) with tests | P1-2 | 6 | done |
 | P3-3 | Team screen: collection grid with levels and rainbow badge, slots, drag and drop | P1-1, P2-2 | 5 | todo |
 | P3-4 | Area select screen with lock state and difficulty | P1-1 | 5 | todo |
 | P3-5 | Start screen with game menu (New game, Continue/Load from the save) that opens the arena; screen switching (replace `scenes/main`), settings (volume) | P3-1, P3-3, P3-4 | 7 | todo |

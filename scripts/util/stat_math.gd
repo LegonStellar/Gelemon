@@ -15,6 +15,10 @@ const RAINBOW_ENEMY_HP_MULT := 3.0
 const BASE_RAINBOW_CHANCE := 1.0 / 200.0
 ## Enemy HP grows by this factor per area.
 const AREA_DIFFICULTY_STEP := 2.2
+## Seconds between enemy spawns before SPAWN_RATE skills.
+const BASE_SPAWN_INTERVAL := 1.5
+## The spawner never goes faster than this, however many SPAWN_RATE ranks are bought.
+const MIN_SPAWN_INTERVAL := 0.2
 
 
 static func level_multiplier(level: int) -> float:
@@ -52,3 +56,8 @@ static func default_area_difficulty(order: int) -> float:
 
 static func rainbow_chance(skill_mult: float = 1.0) -> float:
 	return clampf(BASE_RAINBOW_CHANCE * skill_mult, 0.0, 1.0)
+
+
+## Seconds between spawns; a skill multiplier of 2.0 halves the base interval.
+static func spawn_interval(skill_mult: float = 1.0) -> float:
+	return maxf(BASE_SPAWN_INTERVAL / maxf(skill_mult, 0.01), MIN_SPAWN_INTERVAL)

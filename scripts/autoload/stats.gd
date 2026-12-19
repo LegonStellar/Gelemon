@@ -31,6 +31,12 @@ func rainbow_chance(creature: CreatureDef = null) -> float:
 	return StatMath.rainbow_chance(multiplier(SkillEffect.Kind.RAINBOW_CHANCE, creature))
 
 
+## Seconds between enemy spawns. The spawner (P2-3) asks here. SPAWN_RATE effects count when
+## their scope is ALL (spawning is not tied to one creature).
+func spawn_interval() -> float:
+	return StatMath.spawn_interval(multiplier(SkillEffect.Kind.SPAWN_RATE))
+
+
 ## Whole materials per drop; a yield of 1.4 gives 1, plus 1 more 40 % of the time.
 func roll_material_amount(creature: CreatureDef) -> int:
 	var yield_amount := multiplier(SkillEffect.Kind.MATERIAL_YIELD, creature)

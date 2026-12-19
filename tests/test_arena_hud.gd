@@ -46,6 +46,46 @@ func test_counter_moves_only_when_the_drop_lands() -> void:
 	assert_int(arena.hud.counter_value(mat)).is_equal(GameState.material_count(mat))
 
 
+func test_drop_ends_at_its_counter_with_camera_panned_and_zoomed() -> void:
+	var arena := _arena()
+	await get_tree().process_frame
+	await get_tree().process_frame
+	var mat := _material_of(&"glowcap")
+	var enemy := _enemy(arena, &"glowcap")
+	enemy.take_hit(enemy.max_hp)
+	var drop: MaterialDrop = arena.spawner.drops()[0]
+	var end := {"pos": Vector2.ZERO, "counter_at_end": -1}
+	drop.collected.connect(func(_id: StringName, _amount: int) -> void:
+		end.pos = drop.global_position
+		end.counter_at_end = arena.hud.counter_value(mat))
+	await get_tree().create_timer(MaterialDrop.HOP_TIME + MaterialDrop.SETTLE_TIME + 0.05).timeout
+	# Counter is still at 0 mid-flight, even though the camera now moves.
+	arena.camera.zoom = Vector2.ONE * 1.7
+	arena.camera.position += Vector2(60.0, -40.0)
+	await get_tree().create_timer(MaterialDrop.LINGER_TIME + MaterialDrop.FLY_TIME * 0.5).timeout
+	assert_int(arena.hud.counter_value(mat)).is_equal(0)
+	arena.camera.zoom = Vector2.ONE * 0.8
+	await get_tree().create_timer(MaterialDrop.FLY_TIME).timeout
+	var screen := arena.hud.counter_screen_position(mat)
+	var expected := arena.get_canvas_transform().affine_inverse() * screen
+	assert_vector(end.pos).is_equal_approx(expected, Vector2(1.0, 1.0))
+	# The counter went up on arrival (the signal fires before the HUD sees it, so check after).
+	assert_int(arena.hud.counter_value(mat)).is_equal(GameState.material_count(mat))
+
+
+func test_counter_position_is_inside_the_screen_and_falls_back_to_the_corner() -> void:
+	var arena := _arena()
+	await get_tree().process_frame
+	await get_tree().process_frame
+	var mat := _material_of(&"glowcap")
+	var screen := arena.hud.counter_screen_position(mat)
+	var size := arena.get_viewport().get_visible_rect().size
+	assert_bool(Rect2(Vector2.ZERO, size).has_point(screen)).is_true()
+	assert_float(screen.x).is_greater(size.x * 0.5)
+	assert_vector(arena.hud.counter_screen_position(&"no_such_material")) \
+			.is_equal(Vector2(size.x - ArenaHud.MARGIN, ArenaHud.MARGIN))
+
+
 func test_counters_resync_on_game_loaded_and_never_drift() -> void:
 	var arena := _arena()
 	var mat := _material_of(&"glowcap")

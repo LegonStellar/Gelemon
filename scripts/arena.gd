@@ -31,10 +31,10 @@ func _ready() -> void:
 	# Loading a save changes current_area without area_changed; game_loaded covers it.
 	# GameState.new_game() emits area_changed itself.
 	EventBus.game_loaded.connect(sync_to_current_area)
-	# Material drops fly to the middle of the team.
-	spawner.pickup_target = func() -> Vector2: return team.goal
 	build(GameState.current_area)
 	hud.attach(self)
+	# Material drops fly to their counter in the HUD (world position, so the camera can move).
+	spawner.pickup_target = hud.counter_world_position
 
 
 ## Rebuilds the ground for an area: its tile ramp, grid size and decorations.

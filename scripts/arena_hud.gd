@@ -3,7 +3,8 @@ extends CanvasLayer
 ## Arena HUD (P2-6): material counters at the top right, damage numbers over enemies,
 ## and toasts for new creatures and rainbow creatures. Child of the Arena; the Arena calls
 ## attach() once its own nodes exist.
-## Counters move when a drop reaches the team (Spawner.drop_collected), and are set straight
+## Counters move when a drop reaches its counter (P2-12: drops fly to counter_world_position),
+## and are set straight
 ## from GameState on attach, area change and game_loaded so they never drift.
 
 const MARGIN := 16
@@ -28,6 +29,7 @@ var displayed: Dictionary = {}
 
 var _counter_box: VBoxContainer
 var _counter_labels: Dictionary = {}
+var _counter_icons: Dictionary = {}
 var _toast_box: VBoxContainer
 var _number_layer: Node2D
 var _rng := RandomNumberGenerator.new()
@@ -68,6 +70,7 @@ func refresh_counters(area_id: StringName = &"") -> void:
 		_counter_box.remove_child(child)
 		child.queue_free()
 	_counter_labels.clear()
+	_counter_icons.clear()
 	displayed.clear()
 	var area := Content.area(area_id)
 	if area == null:
@@ -75,6 +78,24 @@ func refresh_counters(area_id: StringName = &"") -> void:
 	for material_id in area.material_ids:
 		_add_counter(material_id)
 		_set_displayed(material_id, GameState.material_count(material_id))
+
+
+## Screen position (viewport pixels) of a material's counter icon. A material with no
+## counter yet flies to the top right corner of the screen, where the counters start.
+func counter_screen_position(material_id: StringName) -> Vector2:
+	var icon: Control = _counter_icons.get(material_id)
+	if icon != null and is_instance_valid(icon):
+		return icon.get_global_rect().get_center()
+	return Vector2(get_viewport().get_visible_rect().size.x - MARGIN, MARGIN)
+
+
+## World position of a material's counter, for drops to fly to. Follows the camera, so
+## ask again every frame.
+func counter_world_position(material_id: StringName) -> Vector2:
+	var screen := counter_screen_position(material_id)
+	if arena == null:
+		return screen
+	return arena.get_canvas_transform().affine_inverse() * screen
 
 
 ## The number a material's counter shows.
@@ -185,6 +206,7 @@ func _add_counter(material_id: StringName) -> void:
 	icon.position = holder.custom_minimum_size / 2.0
 	holder.add_child(icon)
 	row.add_child(holder)
+	_counter_icons[material_id] = holder
 	_counter_box.add_child(row)
 	_counter_labels[material_id] = label
 

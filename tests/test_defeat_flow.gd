@@ -94,7 +94,7 @@ func test_defeat_spawns_a_drop_of_the_gained_material() -> void:
 	assert_bool(drops[0].get_parent().z_index > 0).is_true()
 
 
-func test_drop_flies_to_the_team_and_is_collected() -> void:
+func test_drop_flies_to_its_counter_and_is_collected() -> void:
 	var arena := _arena()
 	arena.team.place_at(arena.world_bounds().get_center())
 	var enemy := _enemy(arena, &"mossling")
@@ -108,7 +108,7 @@ func test_drop_flies_to_the_team_and_is_collected() -> void:
 	await _wait(MaterialDrop.total_time() + 0.2)
 	assert_str(String(got.id)).is_equal(String(_drop_material(&"mossling")))
 	assert_int(got.amount).is_equal(1)
-	assert_vector(got.pos).is_equal_approx(arena.team.goal, Vector2(1.0, 1.0))
+	assert_vector(got.pos).is_equal_approx(arena.hud.counter_world_position(got.id), Vector2(1.0, 1.0))
 	assert_bool(is_instance_valid(drop)).is_false()
 	assert_int(arena.spawner.drops().size()).is_equal(0)
 

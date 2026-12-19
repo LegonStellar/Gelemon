@@ -93,9 +93,10 @@ func effects_layer() -> Node2D:
 	return _effects_layer
 
 
-## Points the cluster at a world position (clamped to the board).
+## Points the cluster at a world position. The goal may be a little past the board edge (by
+## the largest shadow reach) so that units, each clamped by its own shadow, can get right up to it.
 func set_goal(world_pos: Vector2) -> void:
-	goal = clamp_to_board(world_pos)
+	goal = _clamp_to(world_pos, _goal_area())
 	_update_unit_goals()
 
 
@@ -108,12 +109,55 @@ func place_at(world_pos: Vector2) -> void:
 
 ## Keeps a world position on the board: unchanged inside it, else the closest point of its edge.
 func clamp_to_board(pos: Vector2) -> Vector2:
-	if board.size() < 3 or Geometry2D.is_point_in_polygon(pos, board):
+	return _clamp_to(pos, board)
+
+
+## Keeps a unit's position far enough inside the board that its whole ground shadow
+## (`TeamUnit.shadow_outline()`, relative to the position) lies over tiles.
+func clamp_unit_to_board(pos: Vector2, shadow: PackedVector2Array) -> Vector2:
+	return _clamp_to(pos, inset_board(board, shadow))
+
+
+## The positions from which a convex footprint (relative to the position) lies entirely inside
+## `outline`: the intersection of the outline shifted by minus each footprint point.
+## Falls back to `outline` itself when the footprint does not fit at all.
+static func inset_board(outline: PackedVector2Array, footprint: PackedVector2Array) -> PackedVector2Array:
+	if outline.size() < 3:
+		return outline
+	var result := PackedVector2Array()
+	for corner in footprint:
+		var shifted := PackedVector2Array()
+		for point in outline:
+			shifted.append(point - corner)
+		if result.is_empty():
+			result = shifted
+			continue
+		var parts := Geometry2D.intersect_polygons(result, shifted)
+		if parts.is_empty():
+			return outline
+		result = parts[0]
+	return outline if result.is_empty() else result
+
+
+## The board grown by the farthest point any unit's shadow reaches from its position.
+func _goal_area() -> PackedVector2Array:
+	var reach := 0.0
+	for unit in _units.values():
+		for point in unit.shadow_outline():
+			reach = maxf(reach, point.length())
+	if board.size() < 3 or reach <= 0.0:
+		return board
+	var grown := Geometry2D.offset_polygon(board, reach, Geometry2D.JOIN_MITER)
+	return grown[0] if not grown.is_empty() else board
+
+
+static func _clamp_to(pos: Vector2, area: PackedVector2Array) -> Vector2:
+	if area.size() < 3 or Geometry2D.is_point_in_polygon(pos, area):
 		return pos
 	var best := pos
 	var best_dist := INF
-	for i in board.size():
-		var p := Geometry2D.get_closest_point_to_segment(pos, board[i], board[(i + 1) % board.size()])
+	for i in area.size():
+		var p := Geometry2D.get_closest_point_to_segment(pos, area[i], area[(i + 1) % area.size()])
 		var dist := p.distance_squared_to(pos)
 		if dist < best_dist:
 			best = p
@@ -146,7 +190,7 @@ func _make_unit(id: StringName) -> TeamUnit:
 func _update_unit_goals() -> void:
 	var list := units()
 	for i in list.size():
-		list[i].goal = clamp_to_board(goal + formation_offset(i, list.size()))
+		list[i].goal = clamp_unit_to_board(goal + formation_offset(i, list.size()), list[i].shadow_outline())
 
 
 ## A BUFF member's level or rainbow changes every attacking member's stats, so all refresh.

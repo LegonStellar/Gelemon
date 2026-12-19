@@ -29,6 +29,10 @@ const UI_TEXT_DIM := Color("a39db3")
 const UI_ACCENT := Color("ffcf5c")
 const UI_GOOD := Color("7bd389")
 const UI_BAD := Color("ef6f6c")
+## Party HUD (P2-9): XP bar fill, the full-level bar, and the bar's empty trough.
+const UI_XP_FILL := Color("5fc46a")
+const UI_XP_MAX := Color("ffd23f")
+const UI_XP_TROUGH := Color("1b1726")
 
 
 static func ramp(name: StringName) -> Array:

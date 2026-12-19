@@ -21,7 +21,17 @@ Confirmed with the designer on 2026-12-19. Agents follow this; change it only wh
 - 5 main areas x 7 creatures = 35 creatures. Per area: 4 common, 2 uncommon, 1 rare.
 - Starter: one common creature of area 1 (`mossling`).
 - Level 1 to 100. Each level adds 4 % of base damage, fire rate, range and speed (`StatMath.LEVEL_STEP`).
-- 3 attack styles: SINGLE (one shot), SPREAD (fan of shots), PULSE (area burst). No type chart in v1.
+- 4 attack styles: SINGLE (one shot), SPREAD (fan of shots), PULSE (area burst), BUFF (support). No type chart in v1.
+- BUFF creatures (added 2026-12-19):
+  - They never attack and deal no damage. While on the team, they constantly boost every attacking creature on the team (every team creature whose style is not BUFF).
+  - Each BUFF creature has its own list of stats it boosts, some or all of damage, fire rate, range and speed, with a multiplier for each (for example damage x1.2, range x1.1). The list and values are data in its `CreatureDef`.
+  - Several BUFF creatures on the team stack: their multipliers for the same stat multiply together.
+  - The boost multiplies the creature's final stat, after level, rainbow and skill boosts.
+  - Levels and rainbow make the boost slowly stronger, so upgrading a BUFF creature pays off. They grow only the bonus part of each multiplier (the part above x1), so a boost never drops below x1:
+    - Each level adds a small share of the base bonus (`StatMath.BUFF_LEVEL_STEP`, smaller than `LEVEL_STEP`).
+    - Rainbow multiplies the bonus by the rainbow factor (1.5x).
+    - Example: a base damage x1.20 has a bonus of 0.20. With a 1 % step at level 50 that is 0.20 x 1.49 = 0.298, so x1.298; rainbow makes it x1.447.
+  - A BUFF creature takes a team slot and follows the cursor with the team.
 - Rainbow: base chance 1 in 200 per spawn. Rainbow enemies have 3x HP. A rainbow team creature has 1.5x stats and keeps its level.
 
 ## Areas

@@ -2,7 +2,7 @@
 
 Full plan with reasoning: the "Gelemon execution plan" doc. This file is the working copy agents read.
 
-**How to run tasks:** at most 4 agents at a time, one task each, each on its own branch (`task/<ID>-short-name`) and git worktree. A task can start when everything in "Depends on" is merged. Tasks with the same wave can run together; when more than 4 are ready, take them in ID order. Update the Status column in the same pull request.
+**How to run tasks:** at most 2 agents at a time, one task each, each on its own branch (`task/<ID>-short-name`) and git worktree. A task can start when everything in "Depends on" is merged. Tasks with the same wave can run together; when more than 2 are ready, take them in ID order. Update the Status column in the same pull request.
 
 Status: `done` (in the starter project), `partial` (started in the starter, finish it), `todo`.
 
@@ -38,9 +38,11 @@ Status: `done` (in the starter project), `partial` (started in the starter, fini
 | P2-7 | Area 1 content (7 creatures, 3 materials) | P0-4, P2-2 | 5 | done |
 | P2-5 | Defeat flow: call `GameState.on_enemy_defeated`, drop pickup animation, enemy removal | P2-3, P2-4 | 7 | todo |
 | P2-6 | Arena HUD: material counters, damage numbers, unlock and rainbow toasts | P1-4, P2-5 | 8 | todo |
+| P2-8 | BUFF attack style: support creatures that multiply the team's stats (see DESIGN.md, Creatures) | P1-2, P2-4 | 7 | todo |
 
 Task notes:
 
+- **P2-8:** add `BUFF` to `CreatureDef.AttackStyle` and a per-creature list of buffed stats with their multipliers, as data in the `.tres`. The team's buff multiplier lives in `Stats`, combined into the final team stat, and is refreshed when the team changes or a BUFF creature levels up or turns rainbow. The level and rainbow growth of the bonus is a `StatMath` function with `BUFF_LEVEL_STEP` as a new constant; start it at 0.01 (1 % of the base bonus per level), to be tuned in P4-7. BUFF units follow the cursor but never target or fire. Don't change any existing creature's style; test with a BUFF creature defined in the test suite. Which creatures become BUFF is a later content decision.
 - **P2-3:** take the spawn timing from `Stats.spawn_interval()` (added in P3-2). Do not add a spawn interval constant of your own. It already applies the SPAWN_RATE skill effects, both global and for the current area, and the minimum interval.
 
 ## Phase 3: Meta screens

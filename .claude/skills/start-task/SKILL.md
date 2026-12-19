@@ -33,7 +33,7 @@ For each chosen task, check:
 - No `task/<ID>-*` branch already exists. If one does, the task is already running or waiting for a merge, so skip it.
 - **P0-6** needs a GitHub remote. If `git remote` prints nothing, skip it and say why.
 
-Cap: at most **4** tasks in flight, counting the unmerged `task/*` branches from step 1. Start only as many as fit, in ID order, and list the rest as "next".
+Cap: at most **2** tasks in flight, counting the unmerged `task/*` branches from step 1. Start only as many as fit, in ID order, and list the rest as "next".
 
 ## 3. Choose the model
 

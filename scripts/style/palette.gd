@@ -37,6 +37,11 @@ const UI_XP_TROUGH := Color("1b1726")
 const RARITY_COMMON := Color("f2eee6")
 const RARITY_UNCOMMON := Color("7bd389")
 const RARITY_RARE := Color("ef6f6c")
+## Rainbow badge on collection cards (P3-3): the arcs, outermost first.
+const RAINBOW_BADGE := [Color("ef6f6c"), Color("ffcf5c"), Color("7bd389"), Color("6f8fc4")]
+## Team screen (P3-3): a drop target being hovered, and a slot that is not bought yet.
+const UI_DROP_HIGHLIGHT := Color("ffcf5c")
+const UI_LOCKED := Color("322d45")
 ## Dark backing for HUD counters and toasts.
 const UI_PANEL_ALPHA := Color(0.14, 0.125, 0.2, 0.8)
 

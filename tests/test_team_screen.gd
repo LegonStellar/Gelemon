@@ -1,0 +1,102 @@
+extends GdUnitTestSuite
+
+var _screen: TeamScreen
+
+
+func before_test() -> void:
+	GameState.new_game()
+	_screen = auto_free(load("res://scenes/team/team.tscn").instantiate())
+	_screen.size = Vector2(1000, 700)
+	add_child(_screen)
+
+
+func _unlock_all() -> void:
+	for id in Content.creatures:
+		GameState.unlock_creature(id)
+
+
+func test_collection_lists_every_creature_and_locks_undiscovered() -> void:
+	assert_int(_screen.collection_order().size()).is_equal(Content.creatures.size())
+	var card: TeamCard = _screen._cards[&"mossling"]
+	assert_bool(card.is_draggable()).is_true()
+	for id in Content.creatures:
+		if id != &"mossling":
+			assert_bool(_screen._cards[id].is_draggable()).is_false()
+			assert_str(_screen._cards[id].tooltip_for()).contains("Not discovered")
+
+
+func test_unlock_and_rainbow_refresh_cards() -> void:
+	GameState.unlock_creature(&"fernfox")
+	assert_bool(_screen._cards[&"fernfox"].is_draggable()).is_true()
+	GameState.make_rainbow(&"fernfox")
+	assert_str(_screen._cards[&"fernfox"].tooltip_for()).contains("Rainbow")
+	assert_str(_screen._cards[&"fernfox"].tooltip_for()).contains("Lv 1")
+
+
+func test_locked_slots_follow_team_slots() -> void:
+	assert_bool(_screen._slots[0].locked_slot).is_false()
+	assert_bool(_screen._slots[1].locked_slot).is_true()
+	GameState.add_team_slot()
+	assert_bool(_screen._slots[1].locked_slot).is_false()
+
+
+func test_drop_on_empty_slot_and_locked_slot() -> void:
+	_unlock_all()
+	GameState.add_team_slot()
+	assert_bool(_screen.place_in_slot(&"fernfox", -1, 1)).is_true()
+	assert_str(String(GameState.team[1])).is_equal("fernfox")
+	assert_bool(_screen.place_in_slot(&"fernfox", -1, 2)).is_false()
+
+
+func test_drop_from_collection_replaces_occupant() -> void:
+	_unlock_all()
+	_screen.place_in_slot(&"fernfox", -1, 0)
+	assert_str(String(GameState.team[0])).is_equal("fernfox")
+	assert_bool(GameState.is_on_team(&"mossling")).is_false()
+
+
+func test_drag_between_slots_swaps() -> void:
+	_unlock_all()
+	GameState.add_team_slot()
+	_screen.place_in_slot(&"fernfox", -1, 1)
+	_screen.place_in_slot(&"fernfox", 1, 0)
+	assert_str(String(GameState.team[0])).is_equal("fernfox")
+	assert_str(String(GameState.team[1])).is_equal("mossling")
+
+
+func test_remove_keeps_last_member() -> void:
+	_unlock_all()
+	assert_bool(_screen.remove_from_slot(0)).is_false()
+	GameState.add_team_slot()
+	_screen.place_in_slot(&"fernfox", -1, 1)
+	assert_bool(_screen.remove_from_slot(0)).is_true()
+	assert_bool(GameState.is_on_team(&"mossling")).is_false()
+
+
+func test_card_drag_data_and_drop_rules() -> void:
+	var slot: TeamCard = _screen._slots[0]
+	var data: Variant = slot.drag_data()
+	assert_int(data.from_slot).is_equal(0)
+	assert_str(String(data.creature_id)).is_equal("mossling")
+	assert_bool(slot._can_drop_data(Vector2.ZERO, data)).is_true()
+	assert_bool(slot._can_drop_data(Vector2.ZERO, "junk")).is_false()
+	var grid_card: TeamCard = _screen._cards[&"mossling"]
+	assert_bool(grid_card._can_drop_data(Vector2.ZERO, data)).is_false()
+	var locked: TeamCard = _screen._slots[3]
+	assert_bool(locked._can_drop_data(Vector2.ZERO, data)).is_false()
+	assert_object(locked.drag_data()).is_null()
+
+
+func test_remove_drop_target_accepts_only_slot_drags() -> void:
+	assert_bool(_screen._can_remove(Vector2.ZERO, {"creature_id": &"mossling", "from_slot": 0})).is_true()
+	assert_bool(_screen._can_remove(Vector2.ZERO, {"creature_id": &"mossling", "from_slot": -1})).is_false()
+
+
+func test_ui_cancel_closes() -> void:
+	var closed: Array[bool] = []
+	_screen.close_requested.connect(func() -> void: closed.append(true))
+	var ev := InputEventAction.new()
+	ev.action = &"ui_cancel"
+	ev.pressed = true
+	_screen._unhandled_input(ev)
+	assert_int(closed.size()).is_equal(1)

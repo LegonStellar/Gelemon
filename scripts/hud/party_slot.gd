@@ -56,17 +56,23 @@ static func portrait_region() -> Rect2:
 
 
 ## Where to put and how much to scale a CreatureView of a recipe size so that its worst-case
-## drawn extent (CreatureView.EXTENT_*) fills portrait_region() without leaving it.
+## drawn extent (CreatureView.EXTENT_* plus the outline stroke) fills portrait_region() without leaving it.
 ## Returns the view position, its scale, and the extent rectangle in square coordinates.
 static func portrait_fit(recipe_size: float) -> Dictionary:
 	var r := CreatureView.BASE_RADIUS * recipe_size
 	var region := portrait_region()
-	var width := 2.0 * CreatureView.EXTENT_HALF_WIDTH * r
-	var height := (CreatureView.EXTENT_UP + CreatureView.EXTENT_DOWN) * r
+	# The outline stroke is drawn in the view's scaled space and sticks out half its width
+	# beyond the geometry on every side, so it is part of the extent.
+	var stroke := Palette.OUTLINE_WIDTH / 2.0
+	var half_width := CreatureView.EXTENT_HALF_WIDTH * r + stroke
+	var up := CreatureView.EXTENT_UP * r + stroke
+	var down := CreatureView.EXTENT_DOWN * r + stroke
+	var width := 2.0 * half_width
+	var height := up + down
 	var fit_scale := minf(region.size.x / width, region.size.y / height)
 	var extent_size := Vector2(width, height) * fit_scale
 	var extent := Rect2(region.position + (region.size - extent_size) / 2.0, extent_size)
-	var origin := Vector2(extent.get_center().x, extent.position.y + CreatureView.EXTENT_UP * r * fit_scale)
+	var origin := Vector2(extent.get_center().x, extent.position.y + up * fit_scale)
 	return {"position": origin, "scale": fit_scale, "extent": extent}
 
 

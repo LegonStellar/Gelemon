@@ -92,3 +92,23 @@ func test_extent_constants_cover_the_real_recipes() -> void:
 	for def in Content.creatures.values():
 		var r: float = CreatureView.BASE_RADIUS * def.recipe.size
 		assert_float(r * CreatureView.EXTENT_HALF_WIDTH).is_greater(r * 1.45 / 0.94)
+
+
+func test_portrait_tips_with_stroke_stay_inside_region() -> void:
+	# Worst cases worked out from the drawing code, independent of the EXTENT constants:
+	# wing tip 1.5 r sideways at the smallest wobble squash (0.94), flame tip 1.65 r up at the
+	# largest squash (1.06 wobble + 0.18 hit), each plus half the outline stroke.
+	var region := PartySlot.portrait_region()
+	var stroke := Palette.OUTLINE_WIDTH / 2.0
+	for size in [0.5, 0.9, 1.0, 1.2, 1.5, 2.0]:
+		var r: float = CreatureView.BASE_RADIUS * size
+		var fit := PartySlot.portrait_fit(size)
+		var s: float = fit.scale
+		var origin: Vector2 = fit.position
+		var wing := (1.5 * r / 0.94 + stroke) * s
+		var flame := (1.65 * r * 1.24 + stroke) * s
+		var shadow := (0.95 * r + 0.27 * r) * s
+		assert_float(origin.x - wing).is_greater_equal(region.position.x - 0.01)
+		assert_float(origin.x + wing).is_less_equal(region.end.x + 0.01)
+		assert_float(origin.y - flame).is_greater_equal(region.position.y - 0.01)
+		assert_float(origin.y + shadow + stroke * s).is_less_equal(region.end.y + 0.01)

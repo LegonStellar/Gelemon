@@ -19,6 +19,11 @@ const AREA_DIFFICULTY_STEP := 2.2
 const BASE_SPAWN_INTERVAL := 1.5
 ## The spawner never goes faster than this, however many SPAWN_RATE ranks are bought.
 const MIN_SPAWN_INTERVAL := 0.2
+## Chance weight of each tier (common, uncommon, rare) when the spawner picks an enemy.
+## Tiers with no creature in the area's pool are skipped. Tuned in task P4-7.
+const SPAWN_TIER_WEIGHTS: Array[float] = [70.0, 25.0, 5.0]
+## Most enemies alive in the arena at once.
+const MAX_ENEMIES := 12
 
 
 static func level_multiplier(level: int) -> float:
@@ -61,3 +66,25 @@ static func rainbow_chance(skill_mult: float = 1.0) -> float:
 ## Seconds between spawns; a skill multiplier of 2.0 halves the base interval.
 static func spawn_interval(skill_mult: float = 1.0) -> float:
 	return maxf(BASE_SPAWN_INTERVAL / maxf(skill_mult, 0.01), MIN_SPAWN_INTERVAL)
+
+
+## Picks a tier index from `roll` (0 to 1) using SPAWN_TIER_WEIGHTS.
+## `available[tier]` says whether the pool has any creature of that tier; others are skipped.
+## Returns -1 when no tier is available.
+static func pick_spawn_tier(roll: float, available: Array[bool]) -> int:
+	var total := 0.0
+	for tier in SPAWN_TIER_WEIGHTS.size():
+		if tier < available.size() and available[tier]:
+			total += SPAWN_TIER_WEIGHTS[tier]
+	if total <= 0.0:
+		return -1
+	var target := clampf(roll, 0.0, 1.0) * total
+	var last := -1
+	for tier in SPAWN_TIER_WEIGHTS.size():
+		if tier >= available.size() or not available[tier]:
+			continue
+		last = tier
+		if target < SPAWN_TIER_WEIGHTS[tier]:
+			return tier
+		target -= SPAWN_TIER_WEIGHTS[tier]
+	return last

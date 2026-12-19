@@ -33,7 +33,7 @@ Status: `done` (in the starter project), `partial` (started in the starter, fini
 | --- | --- | --- | --- | --- |
 | P2-1 | Isometric `TileMapLayer` with code-drawn tiles (build a TileSet texture at runtime from Palette), camera pan and zoom | P0-5 | 4 | done |
 | P2-2 | `CreatureView`: polish shapes, rainbow shader, hit flash, defeat pop | P0-3, P0-5 | 4 | done |
-| P2-3 | Spawner: tier weights, rainbow roll (`Stats.rainbow_chance`), free-tile placement, spawn cap | P1-1, P2-1 | 5 | todo |
+| P2-3 | Spawner: tier weights, rainbow roll (`Stats.rainbow_chance`), free-tile placement, spawn cap | P1-1, P2-1 | 5 | done |
 | P2-4 | Team units: follow cursor, pick nearest target, auto-fire with SINGLE / SPREAD / PULSE, projectiles | P1-2, P2-1 | 6 | todo |
 | P2-7 | Area 1 content (7 creatures, 3 materials) | P0-4, P2-2 | 5 | done |
 | P2-5 | Defeat flow: call `GameState.on_enemy_defeated`, drop pickup animation, enemy removal | P2-3, P2-4 | 7 | todo |

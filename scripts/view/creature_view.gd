@@ -37,15 +37,16 @@ var _pop_tween: Tween
 var _hit_squash: float = 0.0
 var _last_flash_msec: int = -100000
 var _defeated: bool = false
+var _rest_scale: Vector2 = Vector2.ONE
 
 
 func _ready() -> void:
-	_apply_material()
+	_ensure_material()
 
 
 ## White flash and a quick squash. Ignored when called again within HIT_FLASH_COOLDOWN.
 func play_hit() -> void:
-	if _defeated:
+	if _defeated or not is_inside_tree():
 		return
 	var now := Time.get_ticks_msec()
 	if now - _last_flash_msec < int(HIT_FLASH_COOLDOWN * 1000.0):
@@ -64,12 +65,19 @@ func play_hit() -> void:
 func play_defeat() -> void:
 	if _defeated:
 		return
+	if not is_inside_tree():
+		# No tree, no tweens: finish at once so callers are never left waiting.
+		_defeated = true
+		visible = false
+		defeat_finished.emit()
+		return
 	_defeated = true
 	_hit_squash = 0.0
 	if _flash_tween != null:
 		_flash_tween.kill()
 	_set_flash(1.0)
 	var rest := scale
+	_rest_scale = rest
 	_pop_tween = create_tween()
 	_pop_tween.tween_property(self, "scale", rest * DEFEAT_GROW, DEFEAT_GROW_TIME)
 	_pop_tween.set_parallel(true)
@@ -80,8 +88,15 @@ func play_defeat() -> void:
 
 ## Bring a defeated view back (for pooling).
 func reset() -> void:
+	if _pop_tween != null:
+		_pop_tween.kill()
+	if _flash_tween != null:
+		_flash_tween.kill()
+	if _defeated:
+		scale = _rest_scale
 	_defeated = false
-	scale = Vector2.ONE
+	_hit_squash = 0.0
+	visible = true
 	modulate = Color.WHITE
 	_set_flash(0.0)
 	queue_redraw()
@@ -98,17 +113,21 @@ func _on_defeat_done(rest: Vector2) -> void:
 
 
 func _set_flash(amount: float) -> void:
-	if _material != null:
-		_material.set_shader_parameter("flash", amount)
+	_ensure_material()
+	_material.set_shader_parameter("flash", amount)
 
 
 func _apply_material() -> void:
-	if not rainbow and _material == null:
+	_ensure_material()
+	_material.set_shader_parameter("rainbow_on", rainbow)
+
+
+func _ensure_material() -> void:
+	if _material != null:
 		return
-	if _material == null:
-		_material = ShaderMaterial.new()
-		_material.shader = RAINBOW_SHADER
-		material = _material
+	_material = ShaderMaterial.new()
+	_material.shader = RAINBOW_SHADER
+	material = _material
 	_material.set_shader_parameter("rainbow_on", rainbow)
 
 
@@ -134,15 +153,12 @@ func _draw() -> void:
 
 	var body := _body_points(recipe.body_shape, r)
 	_draw_accessories_back(recipe, r)
-	draw_colored_polygon(body, base)
 	# One shadow and one highlight per shape, light from the top left.
-	var inner := PackedVector2Array()
-	for p in body:
-		inner.append(p * 0.9 + Palette.LIGHT_DIR * r * 0.2)
-	# Shadow = the part of the body that the light-shifted copy does not cover.
-	for piece in Geometry2D.clip_polygons(body, inner):
-		if not Geometry2D.is_polygon_clockwise(piece):
-			draw_colored_polygon(piece, Palette.shade(ramp, 0).lerp(base, 0.35))
+	# Whole body in the shadow colour, then the lit part on top. Intersection does not
+	# depend on polygon winding, unlike drawing a clipped crescent.
+	draw_colored_polygon(body, Palette.shade(ramp, 0).lerp(base, 0.35))
+	for piece in lit_pieces(body, r):
+		draw_colored_polygon(piece, base)
 	draw_circle(Palette.LIGHT_DIR * r * 0.5, r * 0.2, Palette.shade(ramp, 3))
 	draw_circle(Palette.LIGHT_DIR * r * 0.5 + Vector2(r * 0.22, r * 0.14), r * 0.08, Palette.shade(ramp, 3))
 	var outline := body.duplicate()
@@ -151,6 +167,18 @@ func _draw() -> void:
 	_draw_eyes(recipe.eye_count, r)
 	_draw_accessories_front(recipe, r)
 	draw_set_transform(Vector2.ZERO)
+
+
+## The part of the body that faces the light: the body cut by a copy shifted toward the light.
+## Everything else is shadow. Public so tests can check each shape has both.
+func lit_pieces(body: PackedVector2Array, r: float) -> Array[PackedVector2Array]:
+	var inner := PackedVector2Array()
+	for p in body:
+		inner.append(p * 0.9 + Palette.LIGHT_DIR * r * 0.2)
+	var out: Array[PackedVector2Array] = []
+	for piece in Geometry2D.intersect_polygons(body, inner):
+		out.append(piece)
+	return out
 
 
 func _body_points(shape: CreatureRecipe.BodyShape, r: float) -> PackedVector2Array:

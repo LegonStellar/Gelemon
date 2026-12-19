@@ -39,6 +39,10 @@ Status: `done` (in the starter project), `partial` (started in the starter, fini
 | P2-5 | Defeat flow: call `GameState.on_enemy_defeated`, drop pickup animation, enemy removal | P2-3, P2-4 | 7 | todo |
 | P2-6 | Arena HUD: material counters, damage numbers, unlock and rainbow toasts | P1-4, P2-5 | 8 | todo |
 
+Task notes:
+
+- **P2-3:** take the spawn timing from `Stats.spawn_interval()` (added in P3-2). Do not add a spawn interval constant of your own. It already applies the SPAWN_RATE skill effects, both global and for the current area, and the minimum interval.
+
 ## Phase 3: Meta screens
 
 | ID | Task | Depends on | Wave | Status |
@@ -47,8 +51,13 @@ Status: `done` (in the starter project), `partial` (started in the starter, fini
 | P3-2 | Apply remaining `SkillEffect` kinds (SPAWN_RATE in spawner, MATERIAL_YIELD checks) with tests | P1-2 | 6 | todo |
 | P3-3 | Team screen: collection grid with levels and rainbow badge, slots, drag and drop | P1-1, P2-2 | 5 | todo |
 | P3-4 | Area select screen with lock state and difficulty | P1-1 | 5 | todo |
-| P3-5 | Main menu, screen switching (replace `scenes/main`), settings (volume) | P3-1, P3-3, P3-4 | 7 | todo |
+| P3-5 | Start screen with game menu (New game, Continue/Load from the save) that opens the arena; screen switching (replace `scenes/main`), settings (volume) | P3-1, P3-3, P3-4 | 7 | todo |
 | P3-6 | About 40 skill nodes for area 1 | P3-1, P3-2 | 7 | todo |
+
+Task notes:
+
+- **P3-5:** the game opens on the start screen, not the arena. Choosing New game or Continue moves to the arena (`scenes/arena/arena.tscn`, from P2-1). Continue loads the save through `SaveManager`. Set `run/main_scene` in `project.godot` to the start screen; this task is allowed to make that change.
+- **P3-6 and P4-5:** include SPAWN_RATE nodes of both kinds: some speed up spawning in the current area only (AREA scope), others speed up the global rate (ALL scope).
 
 **Milestone: playable slice.** The designer plays area 1 and writes feedback before Phase 4 starts.
 

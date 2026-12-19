@@ -41,8 +41,8 @@ Use the table below. If the arguments include `model=<name>`, that choice overri
 
 | Model | When | Tasks |
 | --- | --- | --- |
-| `opus` | Logic that spans several systems, file formats or migrations, tricky math, or open-ended debugging. Mistakes here are expensive to find later. | P1-3, P1-5, P2-1, P2-4, P2-5, P3-5, P4-6, P4-7, P5-5 |
-| `sonnet` | One focused screen or feature with a clear spec, or content work guided by a project skill (`add-area`, `add-creature`, `add-skill-node`). | P0-6, P2-2, P2-3, P2-6, P3-1, P3-2, P3-3, P3-4, P3-6, P4-1, P4-2, P4-3, P4-4, P4-5, P5-1, P5-2, P5-3, P5-4 |
+| `opus` | Logic that spans several systems, file formats or migrations, tricky math, or open-ended debugging. Mistakes here are expensive to find later. | P1-3, P1-5, P2-1, P2-4, P2-5, P2-8, P3-5, P4-6, P4-7, P5-5 |
+| `sonnet` | One focused screen or feature with a clear spec, or content work guided by a project skill (`add-area`, `add-creature`, `add-skill-node`). | P0-6, P2-2, P2-3, P2-6, P2-9, P2-10, P2-11, P3-1, P3-2, P3-3, P3-4, P3-6, P4-1, P4-2, P4-3, P4-4, P4-5, P5-1, P5-2, P5-3, P5-4 |
 | `haiku` | Only small, mechanical edits: renames, one data value, docs typos. No PLAN.md task is this small, so use it only for ad-hoc fixes. | none |
 
 For a task that isn't in the table, such as a new one added to PLAN.md, use the "When" column to choose, and tell the user which model you picked and why.

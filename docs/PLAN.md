@@ -40,6 +40,8 @@ Status: `done` (in the starter project), `partial` (started in the starter, fini
 | P2-6 | Arena HUD: material counters, damage numbers, unlock and rainbow toasts | P1-4, P2-5 | 8 | todo |
 | P2-8 | BUFF attack style: support creatures that multiply the team's stats (see DESIGN.md, Creatures) | P1-2, P2-4 | 7 | done |
 | P2-9 | Party HUD: column on the left listing team creatures with portrait, attack style icon, level and XP bar | P2-2, P2-8 | 8 | todo |
+| P2-10 | Board edge: team creatures stay drawn fully on the tiles | P2-4 | 8 | todo |
+| P2-11 | Arena decorations and background: random per-area props (trees, bushes, rocks, paths, lava river ...) and a drawn background | P2-1, P2-3, P2-7 | 8 | todo |
 
 Task notes:
 
@@ -51,6 +53,14 @@ Task notes:
   - **Bottom** of the square: a progress bar showing XP toward the next level (`xp / StatMath.xp_to_next(level)`), with the current level number drawn in the middle of the bar. The bar is green.
   - At `StatMath.MAX_LEVEL` (100) the bar is full and solid yellow, with "100" drawn over it.
   - All colours come from `Palette` (add named entries there if needed), and the drawing follows ART.md. Read level and XP from `GameState`, without doing stat math of its own.
+- **P2-10:** found in a playtest. Team creatures never leave the board, but at the bottom edge they can be drawn about half a tile past the tiles, so they look like they float. Cause: `Arena.board_polygon()` is the outer edge of the edge tiles' diamonds, and `TeamSquad.clamp_to_board()` lets a unit's position reach that line while its body is drawn around that position. Keep every unit, formation offsets included, far enough inside that its whole body is drawn over tiles: for example, build the board from the edge cells' centres, or shrink it with `Geometry2D.offset_polygon` by a margin from the creature's drawn size. Check all four edges, and add a test that a goal far outside the board ends with the whole unit over tiles. Look at it in the running game.
+- **P2-11:** the arena should not sit on a flat near-black colour, and each area should look like its place.
+  - **Background:** replace the plain `default_clear_color` look with a background drawn in code behind the board, for example a soft gradient or a pattern in the area's colours. It stays still or moves gently with the camera. This task may change `default_clear_color` in `project.godot`.
+  - **Decorations:** props drawn in code (ART.md, `Palette` ramps), placed at random each time an area loads. Forest: trees, bushes, grass tufts, flowers, dirt paths. Later areas get their own: rocks, cacti, a lava river, ice, etc.
+  - **Data, not code:** which decorations an area uses, and how many, is data on `AreaDef` (new exported fields) or in a new resource under `data/`. Write area 1's set in this task, and add a step to the `add-area` skill so P4-1 to P4-4 add each area's set.
+  - **Spawning:** tall or solid props (trees, rocks, lava, water) block their tile; the Spawner never places an enemy there. Flat ones (paths, grass, flowers) don't block. Keep enough free tiles for the spawn cap. Team units may walk and fly over everything.
+  - **Draw order:** tall props y-sort with enemies and team units, so a creature behind a tree is drawn behind it. Flat props draw on the ground, under everything.
+  - Use a seeded random number generator so tests can check placement. A new layout on each area load is fine; it does not need to be saved.
 
 - **P2-8:** add `BUFF` to `CreatureDef.AttackStyle` and a per-creature list of buffed stats with their multipliers, as data in the `.tres`. The team's buff multiplier lives in `Stats`, combined into the final team stat, and is refreshed when the team changes or a BUFF creature levels up or turns rainbow. The level and rainbow growth of the bonus is a `StatMath` function with `BUFF_LEVEL_STEP` as a new constant; start it at 0.01 (1 % of the base bonus per level), to be tuned in P4-7. BUFF units follow the cursor but never target or fire. Test with a BUFF creature defined in the test suite. At the designer's request, `fernfox` (area 1) was made BUFF (fire rate x1.15, move speed x1.10) and `tools/economy_sim.gd` counts buffs in team DPS and team choice; its values are tuned in P4-7. Which other creatures become BUFF is a later content decision.
 - **P2-5:** also fix these issues from the P2-3 + P2-4 integration test:

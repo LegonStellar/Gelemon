@@ -13,3 +13,6 @@ signal area_changed(area_id: StringName)
 signal area_unlocked(area_id: StringName)
 signal game_loaded()
 signal game_completed()
+
+## XP of a team creature changed (with or without a level-up). Emitted by GameState.add_xp.
+signal xp_changed(creature_id: StringName, xp: float, level: int)

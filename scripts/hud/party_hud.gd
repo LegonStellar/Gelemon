@@ -1,7 +1,7 @@
 class_name PartyHud
 extends CanvasLayer
 ## Party HUD (P2-9): a column down the left side with one PartySlot per filled team slot,
-## in slot order. Refreshes on team change, level-up, rainbow, defeats (XP) and game_loaded.
+## in slot order. Refreshes on team change, level-up, XP change, rainbow and game_loaded.
 
 const MARGIN := 12.0
 const SPACING := 8.0
@@ -18,7 +18,7 @@ func _ready() -> void:
 	EventBus.team_changed.connect(refresh)
 	EventBus.creature_leveled.connect(_on_creature_event)
 	EventBus.creature_became_rainbow.connect(_on_creature_event_id)
-	EventBus.enemy_defeated.connect(_on_enemy_defeated)
+	EventBus.xp_changed.connect(_on_xp_changed)
 	EventBus.game_loaded.connect(refresh)
 	EventBus.area_changed.connect(_on_area_changed)
 	refresh()
@@ -55,7 +55,7 @@ func _on_creature_event_id(_id: StringName) -> void:
 	refresh()
 
 
-func _on_enemy_defeated(_id: StringName, _rainbow: bool) -> void:
+func _on_xp_changed(_id: StringName, _xp: float, _level: int) -> void:
 	refresh()
 
 

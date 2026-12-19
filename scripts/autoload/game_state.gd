@@ -87,6 +87,7 @@ func add_xp(creature_id: StringName, amount: float) -> void:
 		entry.xp = 0.0
 	if leveled:
 		EventBus.creature_leveled.emit(creature_id, entry.level)
+	EventBus.xp_changed.emit(creature_id, entry.xp, entry.level)
 
 
 # --- Team ------------------------------------------------------------------

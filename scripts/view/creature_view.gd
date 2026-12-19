@@ -18,6 +18,13 @@ const DEFEAT_SHRINK_TIME := 0.2
 
 const BASE_RADIUS := 22.0
 const POINTS := 48
+## Worst-case extent of everything _draw() can put on screen, in units of the body radius
+## (BASE_RADIUS * recipe.size): wings and the LONG body reach 1.5 sideways (x 1 / 0.94 wobble
+## squash = 1.6), the tallest accessory (flame) and the DROP tip reach 1.65 up (x 1.24 wobble
+## and hit squash = 2.05), and the ground shadow reaches 1.22 down.
+const EXTENT_HALF_WIDTH := 1.6
+const EXTENT_UP := 2.05
+const EXTENT_DOWN := 1.25
 
 @export var creature: CreatureDef:
 	set(value):

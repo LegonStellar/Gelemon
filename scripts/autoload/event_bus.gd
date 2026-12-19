@@ -14,6 +14,9 @@ signal area_unlocked(area_id: StringName)
 signal game_loaded()
 signal game_completed()
 
+## XP of a team creature changed (with or without a level-up). Emitted by GameState.add_xp.
+signal xp_changed(creature_id: StringName, xp: float, level: int)
+
 # Arena feedback (P2-6): a hit landed (position is global), and a drop reached the team.
 signal enemy_damaged(creature_id: StringName, amount: float, world_position: Vector2)
 signal material_collected(material_id: StringName, amount: int)

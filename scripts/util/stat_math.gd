@@ -11,6 +11,9 @@ const XP_GROWTH := 1.05
 ## XP for one defeat, by CreatureDef.Tier (common, uncommon, rare). Tuned in task P4-7.
 const XP_PER_DEFEAT: Array[float] = [5.0, 15.0, 50.0]
 const RAINBOW_TEAM_MULT := 1.5
+## Each level of a BUFF creature adds this share of its base bonus (the part of the
+## multiplier above x1). Smaller than LEVEL_STEP. Tuned in task P4-7.
+const BUFF_LEVEL_STEP := 0.01
 const RAINBOW_ENEMY_HP_MULT := 3.0
 const BASE_RAINBOW_CHANCE := 1.0 / 200.0
 ## Enemy HP grows by this factor per area.
@@ -55,11 +58,26 @@ static func xp_for_defeat(tier: int) -> float:
 	return XP_PER_DEFEAT[clampi(tier, 0, XP_PER_DEFEAT.size() - 1)]
 
 
-static func team_stat(base: float, level: int, is_rainbow: bool, skill_mult: float = 1.0) -> float:
+## Final stat of a team creature. `buff_mult` is the team's BUFF multiplier for this stat
+## (see buff_multiplier); it multiplies the value after level, rainbow and skills.
+static func team_stat(base: float, level: int, is_rainbow: bool, skill_mult: float = 1.0,
+		buff_mult: float = 1.0) -> float:
 	var value := base * level_multiplier(level) * skill_mult
 	if is_rainbow:
 		value *= RAINBOW_TEAM_MULT
-	return value
+	return value * buff_mult
+
+
+## Multiplier one BUFF creature gives for one stat. Level and rainbow grow only the bonus
+## (the part of `base_mult` above x1), so the result is never below x1: each level past 1
+## adds BUFF_LEVEL_STEP of the base bonus, rainbow multiplies the bonus by RAINBOW_TEAM_MULT.
+## Example: base x1.2 at level 50 gives 1 + 0.2 x 1.49 = x1.298; rainbow x1.447.
+static func buff_multiplier(base_mult: float, level: int, is_rainbow: bool) -> float:
+	var bonus := maxf(base_mult - 1.0, 0.0)
+	bonus *= 1.0 + BUFF_LEVEL_STEP * (clampi(level, 1, MAX_LEVEL) - 1)
+	if is_rainbow:
+		bonus *= RAINBOW_TEAM_MULT
+	return 1.0 + bonus
 
 
 static func enemy_hp(base_hp: float, area_difficulty: float, is_rainbow: bool) -> float:

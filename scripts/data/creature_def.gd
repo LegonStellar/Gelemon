@@ -3,7 +3,8 @@ extends Resource
 ## One creature species. Stored as res://data/creatures/<id>.tres
 
 enum Tier { COMMON, UNCOMMON, RARE }
-enum AttackStyle { SINGLE, SPREAD, PULSE }
+## BUFF creatures never attack; they multiply the stats of the attacking team members.
+enum AttackStyle { SINGLE, SPREAD, PULSE, BUFF }
 
 @export var id: StringName
 @export var display_name: String
@@ -23,5 +24,15 @@ enum AttackStyle { SINGLE, SPREAD, PULSE }
 ## Movement speed in pixels per second.
 @export var move_speed: float = 120.0
 
+@export_group("Buff")
+## BUFF style only: team stat (one of Stats.TEAM_STATS) -> base multiplier, e.g.
+## {&"damage": 1.2, &"attack_range": 1.1}. Grown by level and rainbow in StatMath.buff_multiplier.
+@export var buffs: Dictionary[StringName, float] = {}
+
 @export_group("Look")
 @export var recipe: CreatureRecipe
+
+
+## True for support creatures that boost the team instead of attacking.
+func is_buff() -> bool:
+	return attack_style == AttackStyle.BUFF

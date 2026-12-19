@@ -73,6 +73,39 @@ func test_team_dps_uses_stats() -> void:
 	assert_float(sim.team_dps()).is_equal_approx(expected, 0.0001)
 
 
+func test_team_dps_includes_buffs_and_skips_buff_members() -> void:
+	GameState.unlock_creature(&"fernfox")
+	GameState.add_team_slot()
+	GameState.set_team_slot(1, &"fernfox")
+	var sim := EconomySim.new()
+	var alone: Array[StringName] = [&"mossling"]
+	var plain := Stats.team_stat_with(&"mossling", &"damage", alone) \
+			* Stats.team_stat_with(&"mossling", &"fire_rate", alone)
+	var fire_buff := StatMath.buff_multiplier(Content.creature(&"fernfox").buffs[&"fire_rate"], 1, false)
+	assert_float(sim.team_dps()).is_equal_approx(plain * fire_buff, 0.0001)
+	assert_float(sim.team_dps_of(GameState.team_members())).is_equal_approx(sim.team_dps(), 0.0001)
+
+
+func test_bot_values_buff_by_team_dps_gain() -> void:
+	# A BUFF creature with almost no damage of its own but a big damage boost.
+	var booster := CreatureDef.new()
+	booster.id = &"test_booster"
+	booster.area_id = &"forest"
+	booster.damage = 0.1
+	booster.attack_style = CreatureDef.AttackStyle.BUFF
+	booster.buffs[&"damage"] = 2.0
+	Content.creatures[booster.id] = booster
+	GameState.unlock_creature(&"sproutkin")
+	GameState.unlock_creature(booster.id)
+	var sim := EconomySim.new()
+	# One slot: a BUFF creature alone deals nothing, so the bot takes an attacker.
+	assert_array(sim.best_team()).is_equal([&"mossling"])
+	GameState.add_team_slot()
+	var team := sim.best_team()
+	assert_array(team).contains_exactly_in_any_order([&"mossling", booster.id])
+	assert_float(sim.team_dps_of(team)).is_greater(sim.team_dps_of([&"mossling", &"sproutkin"] as Array[StringName]))
+
+
 func test_bot_stays_out_of_an_area_it_cannot_handle() -> void:
 	GameState.unlock_area(&"rift")
 	var sim := EconomySim.new()

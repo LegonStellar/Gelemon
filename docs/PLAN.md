@@ -15,7 +15,7 @@ Status: `done` (in the starter project), `partial` (started in the starter, fini
 | P0-3 | Resource classes and `Content` loader | P0-1 | 2 | done |
 | P0-5 | Art rules: `ART.md`, `palette.gd` | P0-1 | 2 | done |
 | P0-4 | Project skills in `.claude/skills/` | P0-3, P0-5 | 3 | done |
-| P0-6 | GitHub Actions running tests on each pull request (`.github/workflows/tests.yml`, check it passes on GitHub) | P0-2 | 3 | partial |
+| P0-6 | GitHub Actions running tests on each pull request (`.github/workflows/tests.yml`, check it passes on GitHub) | P0-2 | 3 | done |
 
 ## Phase 1: Core systems
 

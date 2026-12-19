@@ -40,7 +40,7 @@ Status: `done` (in the starter project), `partial` (started in the starter, fini
 | P2-6 | Arena HUD: material counters, damage numbers, unlock and rainbow toasts | P1-4, P2-5 | 8 | done |
 | P2-8 | BUFF attack style: support creatures that multiply the team's stats (see DESIGN.md, Creatures) | P1-2, P2-4 | 7 | done |
 | P2-9 | Party HUD: column on the left listing team creatures with portrait, attack style icon, level and XP bar | P2-2, P2-8 | 8 | done |
-| P2-10 | Board edge: team creatures stay drawn fully on the tiles | P2-4 | 8 | todo |
+| P2-10 | Board edge: team creatures stay drawn fully on the tiles | P2-4 | 8 | done |
 | P2-11 | Arena decorations and background: random per-area props (trees, bushes, rocks, paths, lava river ...) and a drawn background | P2-1, P2-3, P2-7 | 8 | todo |
 
 Task notes:

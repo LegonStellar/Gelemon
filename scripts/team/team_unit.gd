@@ -9,6 +9,8 @@ extends Node2D
 
 ## Most attacks one unit makes in a single tick, so a long frame cannot cause a burst.
 const MAX_ATTACKS_PER_TICK := 4
+## Corners used to approximate the shadow ellipse.
+const SHADOW_POINTS := 24
 
 ## Emitted for every attack, after its projectiles or pulse hits are made.
 signal attacked(style: CreatureDef.AttackStyle)
@@ -53,6 +55,18 @@ func refresh() -> void:
 func _physics_process(delta: float) -> void:
 	walk(delta)
 	tick(delta, TeamTargets.enemies(self))
+
+
+## Outline of the ground shadow relative to the unit's position (an ellipse as a polygon).
+## The squad keeps this on the tiles; the body may overhang the board edge.
+func shadow_outline() -> PackedVector2Array:
+	var r := CreatureView.BASE_RADIUS * (def.recipe.size if def != null and def.recipe != null else 1.0)
+	var out := PackedVector2Array()
+	for i in SHADOW_POINTS:
+		var a: float = TAU * i / SHADOW_POINTS
+		out.append(Vector2(cos(a) * r * CreatureView.SHADOW_RADIUS,
+				r * CreatureView.SHADOW_OFFSET + sin(a) * r * CreatureView.SHADOW_RADIUS * CreatureView.SHADOW_SQUASH))
+	return out
 
 
 ## Moves toward `goal` at move_speed for `delta` seconds.

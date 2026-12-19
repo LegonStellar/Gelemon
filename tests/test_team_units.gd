@@ -265,11 +265,14 @@ func test_squad_goal_is_clamped_and_units_get_spots() -> void:
 	var squad: TeamSquad = auto_free(TeamSquad.new())
 	squad.follow_cursor = false
 	add_child(squad)
-	squad.board = PackedVector2Array([Vector2(0, 0), Vector2(100, 0), Vector2(100, 100), Vector2(0, 100)])
-	squad.place_at(Vector2(500, -50))
-	assert_vector(squad.goal).is_equal_approx(Vector2(100, 0), Vector2(0.001, 0.001))
+	squad.board = PackedVector2Array([Vector2(0, 0), Vector2(1000, 0), Vector2(1000, 1000), Vector2(0, 1000)])
+	squad.place_at(Vector2(5000, -50))
+	# The cluster goal may sit past the edge by the shadow reach, never further.
+	assert_float(squad.goal.x).is_between(1000.0, 1000.0 + 60.0)
+	assert_float(squad.goal.y).is_between(-60.0, 0.0)
 	var unit := squad.unit_for(&"mossling")
-	assert_vector(unit.goal).is_equal(squad.goal + TeamSquad.formation_offset(0, 1))
+	assert_vector(unit.goal).is_equal_approx(squad.clamp_unit_to_board(squad.goal, unit.shadow_outline()), Vector2(0.001, 0.001))
+	assert_float(unit.goal.x).is_less(1000.0)
 	assert_vector(unit.global_position).is_equal(unit.goal)
 
 
@@ -368,9 +371,52 @@ func test_team_stays_on_board_diamond() -> void:
 	assert_bool(_on_board(arena, rect.position)).is_false()
 	for corner in [rect.position, rect.end, Vector2(rect.end.x, rect.position.y), Vector2(rect.position.x, rect.end.y)]:
 		arena.team.set_goal(corner)
-		assert_bool(_on_board(arena, arena.team.goal)).is_true()
 		for unit in arena.team.units():
-			assert_bool(_on_board(arena, unit.goal)).is_true()
+			# A unit's position may sit just past the edge; its shadow may not.
+			for point in unit.shadow_outline():
+				assert_bool(_on_board(arena, unit.goal + point)).is_true()
+
+
+## Far-away goals: the four bounds corners and the four sides.
+func _far_goals(arena: Arena) -> Array[Vector2]:
+	var rect := arena.world_bounds()
+	var c := rect.get_center()
+	return [rect.position, rect.end, Vector2(rect.end.x, rect.position.y), Vector2(rect.position.x, rect.end.y),
+			c + Vector2(0, 5000), c - Vector2(0, 5000), c + Vector2(5000, 0), c - Vector2(5000, 0)]
+
+
+func test_team_shadows_stay_fully_over_tiles() -> void:
+	var arena: Arena = auto_free(ARENA_SCENE.instantiate())
+	add_child(arena)
+	arena.team.follow_cursor = false
+	GameState.unlock_creature(&"sproutkin")
+	GameState.unlock_creature(&"glowcap")
+	GameState.add_team_slot()
+	GameState.add_team_slot()
+	GameState.set_team_slot(1, &"sproutkin")
+	GameState.set_team_slot(2, &"glowcap")
+	for goal in _far_goals(arena):
+		arena.team.set_goal(goal)
+		for unit in arena.team.units():
+			for point in unit.shadow_outline():
+				assert_bool(_on_board(arena, unit.goal + point)).is_true()
+
+
+func test_unit_shadow_reaches_the_board_edge() -> void:
+	var arena: Arena = auto_free(ARENA_SCENE.instantiate())
+	add_child(arena)
+	arena.team.follow_cursor = false
+	var unit := arena.team.units()[0]
+	var board := arena.board_polygon()
+	for goal in _far_goals(arena):
+		arena.team.set_goal(goal)
+		var gap := INF
+		for point in unit.shadow_outline():
+			for i in board.size():
+				var edge := Geometry2D.get_closest_point_to_segment(unit.goal + point, board[i], board[(i + 1) % board.size()])
+				gap = minf(gap, edge.distance_to(unit.goal + point))
+		# Within a couple of pixels of the edge, nowhere near a tile (32 px) away.
+		assert_float(gap).is_less(2.0)
 
 
 func test_walking_never_mirrors_the_view() -> void:

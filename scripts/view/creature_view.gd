@@ -25,6 +25,11 @@ const POINTS := 48
 const EXTENT_HALF_WIDTH := 1.6
 const EXTENT_UP := 2.05
 const EXTENT_DOWN := 1.25
+## The ground shadow: an ellipse centred SHADOW_OFFSET body radii below the position, SHADOW_RADIUS
+## radii wide, squashed vertically to SHADOW_SQUASH.
+const SHADOW_OFFSET := 0.95
+const SHADOW_RADIUS := 0.9
+const SHADOW_SQUASH := 0.3
 
 @export var creature: CreatureDef:
 	set(value):
@@ -154,8 +159,8 @@ func _draw() -> void:
 	var base := Palette.shade(ramp, 1)
 
 	# Ground shadow.
-	draw_set_transform(Vector2(0, r * 0.95), 0.0, Vector2(1.0, 0.3))
-	draw_circle(Vector2.ZERO, r * 0.9, Color(Palette.OUTLINE, 0.25))
+	draw_set_transform(Vector2(0, r * SHADOW_OFFSET), 0.0, Vector2(1.0, SHADOW_SQUASH))
+	draw_circle(Vector2.ZERO, r * SHADOW_RADIUS, Color(Palette.OUTLINE, 0.25))
 	draw_set_transform(Vector2.ZERO, 0.0, scale_v)
 
 	var body := _body_points(recipe.body_shape, r)

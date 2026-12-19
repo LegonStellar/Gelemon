@@ -100,6 +100,8 @@ Task notes:
 - **P3-3 and P3-5, screen flow (designer, 2026-12-19):** the team is managed only from the skill tree: arena -> skill tree -> team screen. The arena has no direct way into the team screen.
   - Closing the skill tree (with or without a visit to the team screen) returns to the arena and **reloads** it, so team changes take effect there. Place the team with `TeamSquad.place_at`, so every unit starts clamped by its own shadow (P2-10) and none appears off the tiles.
   - A creature that turns rainbow in the arena does **not** reload anything: it gains the rainbow look and stats in place, where it stands (as `TeamSquad` already does with `refresh()`).
+  - Buttons (designer, 2026-12-19): the arena has a button in the bottom-right corner that opens the skill tree. The skill tree has a button in the same bottom-right position that opens the team screen. The skill tree and the team screen each have an X button in the top-right corner, and Esc (the `ui_cancel` action) does the same: team screen -> skill tree, skill tree -> arena (with the reload above).
+  - The team screen (P3-3) emits a local `close_requested` signal for its X button and Esc. P3-5 connects to it to return to the skill tree, and adds the skill tree's button that opens the team screen.
   - P3-5 may update `docs/DESIGN.md` Core loop item 5 ("The skill tree and team screen are open at any time") to describe this flow.
 - **P3-6 and P4-5:** include SPAWN_RATE nodes of both kinds: some speed up spawning in the current area only (AREA scope), others speed up the global rate (ALL scope).
 

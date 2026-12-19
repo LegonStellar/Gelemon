@@ -10,17 +10,22 @@ const SAVE_VERSION := 1
 const AUTOSAVE_SECONDS := 30.0
 ## Suffix for the temp file written before the real save is replaced.
 const TMP_SUFFIX := ".tmp"
-## Suffix for the old save while it is being replaced (only if a plain rename fails).
+## Suffix for the previous save, kept on every save so a lost new file can be recovered.
 const BACKUP_SUFFIX := ".bak"
 ## Prefix of the suffix for a save we could not read, kept so autosave never overwrites it.
 ## The full name is unique: "<path>.bad-<unix ms>[-n]".
 const BAD_SUFFIX := ".bad"
+## Largest whole number a JSON (double) value holds exactly: 2^53.
+const MAX_SAFE_INT := 9007199254740992
 
 var _timer: Timer
 ## When false, nothing saves automatically. Off while GdUnit4 tests run (so tests never
 ## overwrite your real save), in tools that set it, and after finding a newer-version save.
 var enabled: bool = true
-## Paths holding a save from a newer build. save_game refuses to write over them.
+## Folder for kept ".bad" saves. Empty means next to the save itself.
+var bad_save_dir: String = ""
+## Paths holding a save that must not be overwritten (newer build, or a broken save that
+## could not be kept). save_game refuses to write over them.
 var _locked_paths: Dictionary = {}
 
 
@@ -60,10 +65,11 @@ func make_save_data() -> Dictionary:
 
 
 ## Writes GameState to `path`. Returns true on success. The old save is only replaced
-## once the new one is fully written; on any failure the old save stays as it was.
+## once the new one is fully written, and it is kept as `<path>.bak` so load_game can
+## fall back to it if the new file is lost (Godot cannot fsync).
 func save_game(path: String = SAVE_PATH) -> bool:
 	if _locked_paths.has(path):
-		push_warning("Not saving: %s holds a save from a newer version of Gelemon." % path)
+		push_warning("Not saving: %s holds a save that must not be overwritten." % path)
 		return false
 	var tmp_path: String = path + TMP_SUFFIX
 	var file: FileAccess = FileAccess.open(tmp_path, FileAccess.WRITE)
@@ -78,7 +84,7 @@ func save_game(path: String = SAVE_PATH) -> bool:
 		push_error("Save failed while writing: %s" % error_string(write_err))
 		DirAccess.remove_absolute(tmp_path)
 		return false
-	var err: Error = _replace_file(tmp_path, path)
+	var err: Error = _rotate_in(tmp_path, path)
 	if err != OK:
 		push_error("Save failed: could not move temp file (%s)" % error_string(err))
 		if FileAccess.file_exists(path):
@@ -88,30 +94,22 @@ func save_game(path: String = SAVE_PATH) -> bool:
 
 
 ## Returns true if a save was loaded. With no save file, GameState keeps its new game.
-## If `path` is missing, a leftover temp or backup file from an interrupted save is used.
-## A broken save is kept under a unique ".bad" name and GameState is left untouched.
+## If `path` is missing or broken, the temp file of an interrupted save or the previous
+## save (`.bak`) is used instead. A broken save is kept under a unique ".bad" name.
 ## A save from a newer version is left in place and saving is turned off for the session.
 func load_game(path: String = SAVE_PATH) -> bool:
 	var read: Dictionary = _read_save(path)
-	if read.result == LoadResult.MISSING:
-		for candidate: String in [path + TMP_SUFFIX, path + BACKUP_SUFFIX]:
-			var recovered: Dictionary = _read_save(candidate)
-			if recovered.result == LoadResult.LOADED:
-				push_warning("Save file missing, recovered it from %s." % candidate)
-				DirAccess.rename_absolute(candidate, path)
-				read = recovered
-				break
 	match read.result:
-		LoadResult.MISSING:
-			return false
 		LoadResult.NEWER:
 			push_error("Save file is from a newer version of Gelemon, not loading it and not saving this session.")
-			_locked_paths[path] = true
-			enabled = false
+			_lock(path)
 			return false
 		LoadResult.BAD:
-			push_error("Save file is broken (%s), starting a new game." % read.reason)
+			push_error("Save file is broken (%s)." % read.reason)
 			_keep_bad_save(path)
+	if read.result != LoadResult.LOADED:
+		read = _recover(path)
+		if read.result != LoadResult.LOADED:
 			return false
 	var data: Dictionary = read.data
 	GameState.from_dict(data.state)
@@ -119,7 +117,8 @@ func load_game(path: String = SAVE_PATH) -> bool:
 	return true
 
 
-## Removes the save file and its temp and backup files, if any. Kept ".bad" files stay.
+## Removes the save file and its temp and backup files, if any, and unlocks the path.
+## Kept ".bad" files stay.
 func delete_save(path: String = SAVE_PATH) -> void:
 	_locked_paths.erase(path)
 	for p: String in [path, path + TMP_SUFFIX, path + BACKUP_SUFFIX]:
@@ -141,23 +140,22 @@ func migrate(data: Dictionary) -> Dictionary:
 
 
 ## Returns "" if `state` can be given to GameState.from_dict, otherwise what is wrong.
+## A state must have at least one unlocked creature and one team member.
 func state_problem(state: Dictionary) -> String:
-	if state.has("creatures"):
-		if not state.creatures is Dictionary:
-			return "creatures is not an object"
-		for key: Variant in state.creatures:
-			var entry: Variant = state.creatures[key]
-			if not key is String or not entry is Dictionary:
-				return "creature entry is not an object"
-			if entry.has("level") and not (_is_whole(entry.level) and entry.level >= 1):
-				return "creature level is not a whole number >= 1"
-			for field: String in ["xp", "banked_xp"]:
-				if entry.has(field) and not _is_number(entry[field]):
-					return "creature %s is not a number" % field
-			if entry.has("rainbow") and not entry.rainbow is bool:
-				return "creature rainbow is not true/false"
-	if state.has("team_slots") and not (_is_whole(state.team_slots) \
-			and state.team_slots >= 1 and state.team_slots <= GameState.MAX_TEAM_SLOTS):
+	if not state.get("creatures") is Dictionary or state.creatures.is_empty():
+		return "no unlocked creatures"
+	for key: Variant in state.creatures:
+		var entry: Variant = state.creatures[key]
+		if not key is String or not entry is Dictionary:
+			return "creature entry is not an object"
+		if entry.has("level") and not _is_whole_in(entry.level, 1, StatMath.MAX_LEVEL):
+			return "creature level is not a whole number from 1 to %d" % StatMath.MAX_LEVEL
+		for field: String in ["xp", "banked_xp"]:
+			if entry.has(field) and not (_is_number(entry[field]) and entry[field] >= 0.0):
+				return "creature %s is not a number >= 0" % field
+		if entry.has("rainbow") and not entry.rainbow is bool:
+			return "creature rainbow is not true/false"
+	if state.has("team_slots") and not _is_whole_in(state.team_slots, 1, GameState.MAX_TEAM_SLOTS):
 		return "team_slots is out of range"
 	for field: String in ["team", "unlocked_areas"]:
 		if state.has(field):
@@ -166,15 +164,27 @@ func state_problem(state: Dictionary) -> String:
 			for item: Variant in state[field]:
 				if not item is String:
 					return "%s has a non-text entry" % field
-	if state.has("team") and state.team.size() > GameState.MAX_TEAM_SLOTS:
-		return "team is too long"
+	if not state.has("team"):
+		return "no team"
+	if state.team.size() > int(state.get("team_slots", 1)):
+		return "team is longer than team_slots"
+	var members: Array[String] = []
+	for id: String in state.team:
+		if id == "":
+			continue
+		if not state.creatures.has(id):
+			return "team member %s is not unlocked" % id
+		if members.has(id):
+			return "team member %s is in more than one slot" % id
+		members.append(id)
+	if members.is_empty():
+		return "team is empty"
 	for field: String in ["materials", "skills"]:
 		if state.has(field):
 			if not state[field] is Dictionary:
 				return "%s is not an object" % field
 			for key: Variant in state[field]:
-				var amount: Variant = state[field][key]
-				if not key is String or not (_is_whole(amount) and amount >= 0):
+				if not key is String or not _is_whole_in(state[field][key], 0, MAX_SAFE_INT):
 					return "%s has an amount that is not a whole number >= 0" % field
 	if state.has("current_area") and not state.current_area is String:
 		return "current_area is not text"
@@ -194,7 +204,7 @@ func _read_save(file_path: String) -> Dictionary:
 		out.reason = "not a JSON object"
 		return out
 	var data: Dictionary = parsed
-	if data.has("version") and not (_is_whole(data.version) and data.version >= 1):
+	if data.has("version") and not _is_whole_in(data.version, 1, MAX_SAFE_INT):
 		out.reason = "version is not a whole number >= 1"
 		return out
 	if int(data.get("version", 1)) > SAVE_VERSION:
@@ -213,39 +223,70 @@ func _read_save(file_path: String) -> Dictionary:
 	return out
 
 
-## Moves `from` to `to`, replacing `to`. If a plain rename fails, the old `to` is moved
-## to a backup first and put back if the move still fails, so it is never just deleted.
-func _replace_file(from: String, to: String) -> Error:
-	var err: Error = DirAccess.rename_absolute(from, to)
-	if err == OK or not FileAccess.file_exists(to):
-		return err
+## Tries the temp file, then the previous save. The first good one is loaded and, unless
+## `path` is locked, moved into place as the main save.
+func _recover(path: String) -> Dictionary:
+	for candidate: String in [path + TMP_SUFFIX, path + BACKUP_SUFFIX]:
+		var read: Dictionary = _read_save(candidate)
+		if read.result != LoadResult.LOADED:
+			continue
+		push_warning("Save file missing or broken, recovered it from %s." % candidate)
+		if not _locked_paths.has(path):
+			if FileAccess.file_exists(path):
+				DirAccess.remove_absolute(path)
+			DirAccess.rename_absolute(candidate, path)
+		return read
+	return {"result": LoadResult.MISSING, "data": {}, "reason": ""}
+
+
+## Moves `from` to `to`. An existing `to` becomes `<to>.bak` (replacing the older backup)
+## and is put back if the move fails, so it is never just deleted.
+func _rotate_in(from: String, to: String) -> Error:
 	var backup: String = to + BACKUP_SUFFIX
-	if FileAccess.file_exists(backup):
-		DirAccess.remove_absolute(backup)
-	var backup_err: Error = DirAccess.rename_absolute(to, backup)
-	if backup_err != OK:
-		return backup_err
-	err = DirAccess.rename_absolute(from, to)
-	if err == OK:
-		DirAccess.remove_absolute(backup)
-	else:
+	if FileAccess.file_exists(to):
+		if FileAccess.file_exists(backup):
+			DirAccess.remove_absolute(backup)
+		var backup_err: Error = DirAccess.rename_absolute(to, backup)
+		if backup_err != OK:
+			return backup_err
+	var err: Error = DirAccess.rename_absolute(from, to)
+	if err != OK and FileAccess.file_exists(backup) and not FileAccess.file_exists(to):
 		DirAccess.rename_absolute(backup, to)
 	return err
 
 
-func _keep_bad_save(path: String) -> void:
-	var base: String = "%s%s-%d" % [path, BAD_SUFFIX, int(Time.get_unix_time_from_system() * 1000.0)]
+## Keeps a broken save under a unique ".bad" name (in bad_save_dir if set). Moves it,
+## or copies it if the move fails. If both fail, the path is locked so it is never overwritten.
+func _keep_bad_save(path: String) -> bool:
+	var dir: String = bad_save_dir if bad_save_dir != "" else path.get_base_dir()
+	var base: String = "%s%s-%d" % [dir.path_join(path.get_file()), BAD_SUFFIX, int(Time.get_unix_time_from_system() * 1000.0)]
 	var bad_path: String = base
 	var n: int = 1
 	while FileAccess.file_exists(bad_path):
 		bad_path = "%s-%d" % [base, n]
 		n += 1
-	DirAccess.rename_absolute(path, bad_path)
+	if DirAccess.rename_absolute(path, bad_path) == OK:
+		return true
+	if DirAccess.copy_absolute(path, bad_path) == OK:
+		return true
+	push_error("Could not keep the broken save %s; not saving this session so it is not overwritten." % path)
+	_lock(path)
+	return false
+
+
+## Stops all saving to `path`, and autosave, for the rest of the session.
+func _lock(path: String) -> void:
+	_locked_paths[path] = true
+	enabled = false
 
 
 func _is_number(value: Variant) -> bool:
 	return (value is int or value is float) and is_finite(float(value))
 
 
-func _is_whole(value: Variant) -> bool:
-	return _is_number(value) and float(value) == floorf(float(value))
+## True for a whole number from `low` to `high`. Keep `high` <= MAX_SAFE_INT so int() is exact.
+func _is_whole_in(value: Variant, low: int, high: int) -> bool:
+	if not _is_number(value):
+		return false
+	var f: float = float(value)
+	return f == floorf(f) and f >= low and f <= high

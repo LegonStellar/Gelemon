@@ -15,6 +15,7 @@ func after_test() -> void:
 
 
 func _cleanup() -> void:
+	SaveManager.bad_save_dir = ""
 	SaveManager.delete_save(TEST_PATH)
 	for bad_path: String in _bad_files():
 		DirAccess.remove_absolute(bad_path)
@@ -163,29 +164,42 @@ func test_bad_saves_never_overwrite_each_other() -> void:
 	assert_array(texts).contains_exactly_in_any_order(["first broken save", "second broken save"])
 
 
-func test_badly_formed_saves_are_rejected() -> void:
-	var cases: Array[String] = [
-		'{"version": null, "state": {}}',
-		'{"version": "1", "state": {}}',
-		'{"version": 0.5, "state": {}}',
-		'{"state": []}',
-		'{"state": {"creatures": [1, 2]}}',
-		'{"state": {"creatures": {"mossling": 3}}}',
-		'{"state": {"creatures": {"mossling": {"level": "high"}}}}',
-		'{"state": {"creatures": {"mossling": {"level": 0}}}}',
-		'{"state": {"creatures": {"mossling": {"xp": null}}}}',
-		'{"state": {"creatures": {"mossling": {"rainbow": "yes"}}}}',
-		'{"state": {"team": "mossling"}}',
-		'{"state": {"team": [1]}}',
-		'{"state": {"team_slots": 99}}',
-		'{"state": {"team_slots": null}}',
-		'{"state": {"materials": [3]}}',
-		'{"state": {"materials": {"leaf_fiber": -1}}}',
-		'{"state": {"skills": {"quick_study": "two"}}}',
-		'{"state": {"unlocked_areas": "forest"}}',
-		'{"state": {"current_area": 3}}',
-		'{"state": {"completed": "no"}}',
-	]
+## A small valid save state; each bad case changes one thing in it.
+func _valid_state() -> Dictionary:
+	return {
+		"creatures": {
+			"mossling": {"level": 3, "xp": 1.5, "banked_xp": 0.0, "rainbow": false},
+			"fernfox": {"level": 1, "xp": 0.0, "banked_xp": 2.0, "rainbow": true},
+		},
+		"team": ["mossling", "fernfox"],
+		"team_slots": 2,
+		"materials": {"leaf_fiber": 12},
+		"skills": {"quick_study": 1},
+		"unlocked_areas": ["forest"],
+		"current_area": "forest",
+		"completed": false,
+	}
+
+
+func _state_with(key: String, value: Variant) -> String:
+	var state: Dictionary = _valid_state()
+	state[key] = value
+	return JSON.stringify({"version": 1, "state": state})
+
+
+func _creature_with(key: String, value: Variant) -> String:
+	var state: Dictionary = _valid_state()
+	state.creatures.mossling[key] = value
+	return JSON.stringify({"version": 1, "state": state})
+
+
+func _without(key: String) -> String:
+	var state: Dictionary = _valid_state()
+	state.erase(key)
+	return JSON.stringify({"version": 1, "state": state})
+
+
+func _assert_rejected(cases: Array[String]) -> void:
 	var before: Dictionary = GameState.to_dict()
 	for text: String in cases:
 		_write_text(TEST_PATH, text)
@@ -193,6 +207,110 @@ func test_badly_formed_saves_are_rejected() -> void:
 		assert_dict(GameState.to_dict()).override_failure_message(text).is_equal(before)
 		assert_bool(FileAccess.file_exists(TEST_PATH)).override_failure_message(text).is_false()
 	assert_int(_bad_files().size()).is_equal(cases.size())
+
+
+func test_valid_base_state_loads() -> void:
+	_write_text(TEST_PATH, JSON.stringify({"version": 1, "state": _valid_state()}))
+	assert_bool(SaveManager.load_game(TEST_PATH)).is_true()
+	assert_array(GameState.team_members()).contains_exactly([&"mossling", &"fernfox"])
+
+
+func test_badly_typed_saves_are_rejected() -> void:
+	var state_text: String = JSON.stringify(_valid_state())
+	_assert_rejected([
+		'{"version": null, "state": %s}' % state_text,
+		'{"version": "1", "state": %s}' % state_text,
+		'{"version": 0.5, "state": %s}' % state_text,
+		'{"state": []}',
+		_state_with("creatures", [1, 2]),
+		_state_with("creatures", {"mossling": 3}),
+		_creature_with("level", "high"),
+		_creature_with("xp", null),
+		_creature_with("rainbow", "yes"),
+		_state_with("team", "mossling"),
+		_state_with("team", [1]),
+		_state_with("team_slots", null),
+		_state_with("materials", [3]),
+		_state_with("skills", {"quick_study": "two"}),
+		_state_with("unlocked_areas", "forest"),
+		_state_with("current_area", 3),
+		_state_with("completed", "no"),
+	])
+
+
+func test_team_must_be_unlocked_creatures_without_duplicates() -> void:
+	_assert_rejected([
+		_state_with("team", ["mossling", "thornback"]),
+		_state_with("team", ["mossling", "mossling"]),
+		_state_with("team", ["mossling", "fernfox", ""]),
+	])
+
+
+func test_save_needs_a_creature_and_a_team_member() -> void:
+	_assert_rejected([
+		'{"version": 1, "state": {}}',
+		_state_with("creatures", {}),
+		_without("creatures"),
+		_without("team"),
+		_state_with("team", []),
+		_state_with("team", ["", ""]),
+	])
+
+
+func test_numbers_must_be_in_safe_range() -> void:
+	var state_text: String = JSON.stringify(_valid_state())
+	_assert_rejected([
+		'{"version": 1e20, "state": %s}' % state_text,
+		_creature_with("level", 0),
+		_creature_with("level", StatMath.MAX_LEVEL + 1),
+		_creature_with("level", 1e20),
+		_creature_with("xp", -1.0),
+		_state_with("team_slots", GameState.MAX_TEAM_SLOTS + 1),
+		_state_with("team_slots", 1e20),
+		_state_with("materials", {"leaf_fiber": 1e20}),
+		_state_with("materials", {"leaf_fiber": -1}),
+		_state_with("skills", {"quick_study": 1e20}),
+	])
+	# The top of the range still loads.
+	_write_text(TEST_PATH, _creature_with("level", StatMath.MAX_LEVEL))
+	assert_bool(SaveManager.load_game(TEST_PATH)).is_true()
+	assert_int(GameState.level_of(&"mossling")).is_equal(StatMath.MAX_LEVEL)
+
+
+func test_broken_save_falls_back_to_previous_save() -> void:
+	GameState.add_material(&"amber_sap", 4)
+	SaveManager.save_game(TEST_PATH)
+	GameState.add_material(&"amber_sap", 1)
+	SaveManager.save_game(TEST_PATH)
+	# Power cut after the rename: the new save is empty, the previous one is the .bak.
+	_write_text(TEST_PATH, "")
+	GameState.new_game()
+	assert_bool(SaveManager.load_game(TEST_PATH)).is_true()
+	assert_int(GameState.material_count(&"amber_sap")).is_equal(4)
+	assert_int(_bad_files().size()).is_equal(1)
+	assert_bool(SaveManager.state_problem(_read_json(TEST_PATH).get("state", {})) == "").is_true()
+
+
+func test_broken_save_falls_back_to_temp_file() -> void:
+	GameState.add_material(&"amber_sap", 9)
+	SaveManager.save_game(TEST_PATH)
+	DirAccess.rename_absolute(TEST_PATH, TEST_PATH + SaveManager.TMP_SUFFIX)
+	_write_text(TEST_PATH, "{ broken")
+	GameState.new_game()
+	assert_bool(SaveManager.load_game(TEST_PATH)).is_true()
+	assert_int(GameState.material_count(&"amber_sap")).is_equal(9)
+	assert_int(_bad_files().size()).is_equal(1)
+	assert_bool(FileAccess.file_exists(TEST_PATH + SaveManager.TMP_SUFFIX)).is_false()
+
+
+func test_unkeepable_broken_save_locks_saving() -> void:
+	# A missing folder makes both the move and the copy to ".bad" fail.
+	SaveManager.bad_save_dir = "user://no_such_folder_for_test"
+	_write_text(TEST_PATH, "{ broken")
+	assert_bool(SaveManager.load_game(TEST_PATH)).is_false()
+	assert_bool(SaveManager.enabled).is_false()
+	assert_bool(SaveManager.save_game(TEST_PATH)).is_false()
+	assert_str(FileAccess.get_file_as_string(TEST_PATH)).is_equal("{ broken")
 
 
 func test_write_failure_keeps_old_save() -> void:
@@ -206,10 +324,17 @@ func test_write_failure_keeps_old_save() -> void:
 	assert_str(FileAccess.get_file_as_string(TEST_PATH)).is_equal(good)
 
 
-func test_overwrite_leaves_no_temp_or_backup() -> void:
+func test_save_keeps_previous_save_as_backup() -> void:
+	GameState.add_material(&"amber_sap", 1)
 	SaveManager.save_game(TEST_PATH)
+	assert_bool(FileAccess.file_exists(TEST_PATH + SaveManager.BACKUP_SUFFIX)).is_false()
+	GameState.add_material(&"amber_sap", 1)
 	assert_bool(SaveManager.save_game(TEST_PATH)).is_true()
 	assert_bool(FileAccess.file_exists(TEST_PATH + SaveManager.TMP_SUFFIX)).is_false()
+	var backup: Dictionary = _read_json(TEST_PATH + SaveManager.BACKUP_SUFFIX)
+	assert_int(int(backup.state.materials.amber_sap)).is_equal(1)
+	assert_int(int(_read_json(TEST_PATH).state.materials.amber_sap)).is_equal(2)
+	SaveManager.delete_save(TEST_PATH)
 	assert_bool(FileAccess.file_exists(TEST_PATH + SaveManager.BACKUP_SUFFIX)).is_false()
 
 

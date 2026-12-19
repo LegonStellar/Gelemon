@@ -43,6 +43,7 @@ Status: `done` (in the starter project), `partial` (started in the starter, fini
 | P2-10 | Board edge: team creatures stay drawn fully on the tiles | P2-4 | 8 | done |
 | P2-11 | Arena decorations and background: random per-area props (trees, bushes, rocks, paths, lava river ...) and a drawn background | P2-1, P2-3, P2-7 | 8 | done |
 | P2-12 | Material drops fly to their counter in the material HUD (top right) instead of to the team | P2-6, P2-10 | 9 | todo |
+| P2-13 | Ground anchoring: enemies spawn with their shadow on the tiles; y-sort by the bottom of the shadow | P2-10, P2-11 | 9 | done |
 
 Task notes:
 
@@ -70,6 +71,9 @@ Task notes:
   - If a counter is not shown yet (a material not collected before), fly to where it will appear, or to the HUD's corner.
   - Tests: a drop's flight ends at its counter's position, converted to world space; the counter goes up only on arrival. Look at it in the running game, with the camera panned and zoomed.
   - Team formation stays as it is: a lone creature sits on the cursor, 2 or more form a small ring around it.
+- **P2-13:** found in a playtest after P2-10 and P2-11. A creature's position is the centre of its body; its shadow is drawn below it (`CreatureView.SHADOW_OFFSET`). Tall props are positioned at their base.
+  - **Spawns:** enemies were placed with their body on the tile centre, so on edge tiles (the bottom ones most) the shadow and feet hung off the board. An enemy now stands with its shadow centred on its tile (the body sits up by `SHADOW_OFFSET`), and the Spawner only picks cells where that creature's whole shadow, centred on the tile, lies inside `Arena.board_polygon()` (P2-10's shadow outline, now on `CreatureView`). Enemies are never nudged off their cell, so one enemy per cell, standing on its cell, stays true.
+  - **Draw order:** y-sort compared node origins (body centre for creatures, base for props), so a creature in front of a tree could draw behind it, or the other way round. Team units, enemies and tall props now all sort by the bottom of their shadow, the lowest point where they touch the ground. Positions used by gameplay (targeting, shots, pulses, hit flash, damage numbers, drops, the board clamp) keep meaning the body centre.
 - **P2-8:** add `BUFF` to `CreatureDef.AttackStyle` and a per-creature list of buffed stats with their multipliers, as data in the `.tres`. The team's buff multiplier lives in `Stats`, combined into the final team stat, and is refreshed when the team changes or a BUFF creature levels up or turns rainbow. The level and rainbow growth of the bonus is a `StatMath` function with `BUFF_LEVEL_STEP` as a new constant; start it at 0.01 (1 % of the base bonus per level), to be tuned in P4-7. BUFF units follow the cursor but never target or fire. Test with a BUFF creature defined in the test suite. At the designer's request, `fernfox` (area 1) was made BUFF (fire rate x1.15, move speed x1.10) and `tools/economy_sim.gd` counts buffs in team DPS and team choice; its values are tuned in P4-7. Which other creatures become BUFF is a later content decision.
 - **P2-5:** also fix these issues from the P2-3 + P2-4 integration test:
   - Enemies draw on top of team units and projectiles: the Arena root has no y-sort and `Spawner` is its last child (`scenes/arena/arena.tscn`). Make enemies and team units sort by height together, so whoever is lower on screen draws in front.

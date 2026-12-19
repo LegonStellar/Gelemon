@@ -9,8 +9,6 @@ extends Node2D
 
 ## Most attacks one unit makes in a single tick, so a long frame cannot cause a burst.
 const MAX_ATTACKS_PER_TICK := 4
-## Corners used to approximate the shadow ellipse.
-const SHADOW_POINTS := 24
 
 ## Emitted for every attack, after its projectiles or pulse hits are made.
 signal attacked(style: CreatureDef.AttackStyle)
@@ -28,6 +26,8 @@ var attack_range: float = 0.0
 var move_speed: float = 0.0
 
 var view: CreatureView
+## Parent of the view at the bottom of the shadow: the node the arena y-sorts this unit by.
+var _footing: Node2D
 var _cooldown: float = 0.0
 
 
@@ -37,8 +37,10 @@ func setup(id: StringName) -> void:
 	def = Content.creature(id)
 	if view == null:
 		view = CreatureView.new()
-		add_child(view)
 	view.creature = def
+	# The unit's position stays the body centre (targeting, shots, pulses, the board clamp);
+	# only the drawing sorts by the bottom of the shadow.
+	_footing = CreatureView.anchor_on_ground(self, view)
 	refresh()
 
 
@@ -60,13 +62,17 @@ func _physics_process(delta: float) -> void:
 ## Outline of the ground shadow relative to the unit's position (an ellipse as a polygon).
 ## The squad keeps this on the tiles; the body may overhang the board edge.
 func shadow_outline() -> PackedVector2Array:
-	var r := CreatureView.BASE_RADIUS * (def.recipe.size if def != null and def.recipe != null else 1.0)
-	var out := PackedVector2Array()
-	for i in SHADOW_POINTS:
-		var a: float = TAU * i / SHADOW_POINTS
-		out.append(Vector2(cos(a) * r * CreatureView.SHADOW_RADIUS,
-				r * CreatureView.SHADOW_OFFSET + sin(a) * r * CreatureView.SHADOW_RADIUS * CreatureView.SHADOW_SQUASH))
-	return out
+	return CreatureView.shadow_outline(def)
+
+
+## The node whose global y the arena y-sorts this unit by (at ground_point()).
+func sort_origin() -> Node2D:
+	return _footing
+
+
+## World position of the bottom of the unit's shadow, where it touches the ground.
+func ground_point() -> Vector2:
+	return global_position + CreatureView.ground_offset(def)
 
 
 ## Moves toward `goal` at move_speed for `delta` seconds.

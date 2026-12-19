@@ -96,7 +96,7 @@ func effects_layer() -> Node2D:
 ## Points the cluster at a world position. The goal may be a little past the board edge (by
 ## the largest shadow reach) so that units, each clamped by its own shadow, can get right up to it.
 func set_goal(world_pos: Vector2) -> void:
-	goal = _clamp_to(world_pos, _goal_area())
+	goal = clamp_inside(world_pos, _goal_area())
 	_update_unit_goals()
 
 
@@ -109,13 +109,13 @@ func place_at(world_pos: Vector2) -> void:
 
 ## Keeps a world position on the board: unchanged inside it, else the closest point of its edge.
 func clamp_to_board(pos: Vector2) -> Vector2:
-	return _clamp_to(pos, board)
+	return clamp_inside(pos, board)
 
 
 ## Keeps a unit's position far enough inside the board that its whole ground shadow
 ## (`TeamUnit.shadow_outline()`, relative to the position) lies over tiles.
 func clamp_unit_to_board(pos: Vector2, shadow: PackedVector2Array) -> Vector2:
-	return _clamp_to(pos, inset_board(board, shadow))
+	return clamp_inside(pos, inset_board(board, shadow))
 
 
 ## The positions from which a convex footprint (relative to the position) lies entirely inside
@@ -151,7 +151,9 @@ func _goal_area() -> PackedVector2Array:
 	return grown[0] if not grown.is_empty() else board
 
 
-static func _clamp_to(pos: Vector2, area: PackedVector2Array) -> Vector2:
+## Keeps `pos` inside a polygon: unchanged inside it, else the closest point of its edge
+## (an area of fewer than 3 points leaves it unchanged). The Spawner uses it too.
+static func clamp_inside(pos: Vector2, area: PackedVector2Array) -> Vector2:
 	if area.size() < 3 or Geometry2D.is_point_in_polygon(pos, area):
 		return pos
 	var best := pos

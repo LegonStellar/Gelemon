@@ -1,11 +1,14 @@
 class_name ArenaHud
 extends CanvasLayer
 ## Arena HUD (P2-6): material counters at the top right, damage numbers over enemies,
-## and toasts for new creatures and rainbow creatures. Child of the Arena; the Arena calls
-## attach() once its own nodes exist.
+## toasts for new creatures and rainbow creatures, and the skill tree button at the bottom right
+## (P3-5). Child of the Arena; the Arena calls attach() once its own nodes exist.
 ## Counters move when a drop reaches its counter (P2-12: drops fly to counter_world_position),
 ## and are set straight
 ## from GameState on attach, area change and game_loaded so they never drift.
+
+## The player pressed the skill tree button. The screen flow (Main) opens the skill tree.
+signal skill_tree_requested
 
 const MARGIN := 16
 const COUNTER_ICON_SIZE := 28.0
@@ -32,6 +35,7 @@ var _counter_labels: Dictionary = {}
 var _counter_icons: Dictionary = {}
 var _toast_box: VBoxContainer
 var _number_layer: Node2D
+var _skill_tree_button: Button
 var _rng := RandomNumberGenerator.new()
 
 
@@ -48,6 +52,14 @@ func _ready() -> void:
 	_toast_box.alignment = BoxContainer.ALIGNMENT_BEGIN
 	_toast_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_toast_box)
+	_skill_tree_button = Button.new()
+	_skill_tree_button.text = "Skill tree"
+	_skill_tree_button.tooltip_text = "Open the skill tree"
+	_skill_tree_button.pressed.connect(func() -> void: skill_tree_requested.emit())
+	add_child(_skill_tree_button)
+	_skill_tree_button.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT, Control.PRESET_MODE_MINSIZE, MARGIN)
+	_skill_tree_button.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	_skill_tree_button.grow_vertical = Control.GROW_DIRECTION_BEGIN
 	EventBus.area_changed.connect(_on_area_changed)
 	EventBus.game_loaded.connect(refresh_counters)
 	EventBus.creature_unlocked.connect(_on_creature_unlocked)

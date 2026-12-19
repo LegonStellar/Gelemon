@@ -12,7 +12,7 @@ Confirmed with the designer on 2026-12-19. Agents follow this; change it only wh
    - gives XP to the same creature (if it is not on the team, the XP is banked and paid when it joins),
    - turns your copy rainbow if the enemy was rainbow,
    - drops the area material of its tier (common -> material 1, uncommon -> 2, rare -> 3).
-5. The skill tree and team screen are open at any time. The arena is endless; there are no runs.
+5. The skill tree is open at any time from the arena (button in the bottom-right corner); the team screen opens from the skill tree (button in the same corner). The X button in the top-right corner, or Esc, goes back one step: team screen -> skill tree -> arena. Leaving the skill tree reloads the arena so team changes take effect. The arena is endless; there are no runs.
 6. Gelemon is an **active** incremental: there is **no offline progress**.
 
 ## Creatures

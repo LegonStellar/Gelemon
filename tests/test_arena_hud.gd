@@ -144,3 +144,17 @@ func test_rarity_colours_cover_all_tiers() -> void:
 	assert_object(Palette.rarity_color(CreatureDef.Tier.UNCOMMON)).is_equal(Palette.RARITY_UNCOMMON)
 	assert_object(Palette.rarity_color(CreatureDef.Tier.RARE)).is_equal(Palette.RARITY_RARE)
 	assert_bool(Palette.RARITY_COMMON == Palette.RARITY_RARE).is_false()
+
+
+func test_skill_tree_button_sits_bottom_right_and_emits() -> void:
+	var arena := _arena()
+	await await_idle_frame()
+	var button: Button = arena.hud._skill_tree_button
+	var size := arena.get_viewport().get_visible_rect().size
+	var rect := button.get_global_rect()
+	assert_float(rect.end.x).is_equal_approx(size.x - ArenaHud.MARGIN, 1.0)
+	assert_float(rect.end.y).is_equal_approx(size.y - ArenaHud.MARGIN, 1.0)
+	var count := [0]
+	arena.hud.skill_tree_requested.connect(func() -> void: count[0] += 1)
+	button.pressed.emit()
+	assert_int(count[0]).is_equal(1)

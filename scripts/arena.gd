@@ -1,9 +1,13 @@
 class_name Arena
 extends Node2D
-## Arena screen: the current area's isometric ground and the camera.
+## Arena screen: the current area's isometric ground, the player's team and the camera.
 ## Spawner (P2-3) and team units (P2-4) add their nodes here and use the tile helpers below.
 
+## Group every enemy node joins. Team units target nodes in it (see TeamTargets).
+const ENEMY_GROUP := &"enemies"
+
 @onready var ground: TileMapLayer = $Ground
+@onready var team: TeamSquad = $Team
 @onready var camera: ArenaCamera = $Camera
 
 ## Id of the area the ground was built for.
@@ -36,6 +40,8 @@ func build(id: StringName) -> void:
 			ground.set_cell(Vector2i(x, y), IsoTiles.SOURCE_ID, IsoTiles.atlas_coords(variant))
 	camera.bounds = world_bounds()
 	camera.reset_view()
+	team.bounds = camera.bounds
+	team.place_at(camera.bounds.get_center())
 
 
 ## Rebuilds the ground if GameState.current_area is not the area it was built for.

@@ -20,6 +20,20 @@ const BASE_SPAWN_INTERVAL := 1.5
 ## The spawner never goes faster than this, however many SPAWN_RATE ranks are bought.
 const MIN_SPAWN_INTERVAL := 0.2
 
+## Team attacks. Every shot and pulse deals the unit's full damage stat.
+## Projectile flight speed in pixels per second.
+const PROJECTILE_SPEED := 420.0
+## A projectile hits the first enemy whose centre is this close (pixels).
+const PROJECTILE_HIT_RADIUS := 20.0
+## A projectile flies this many times the unit's attack range, then fades out.
+const PROJECTILE_RANGE_MULT := 1.25
+## SPREAD fires this many shots in a fan.
+const SPREAD_SHOTS := 3
+## Angle between the outermost shots of a SPREAD fan (radians).
+const SPREAD_ARC := PI / 6.0
+## Lowest fire rate used for timing, so a 0 never means "wait forever".
+const MIN_FIRE_RATE := 0.01
+
 
 static func level_multiplier(level: int) -> float:
 	return 1.0 + LEVEL_STEP * (clampi(level, 1, MAX_LEVEL) - 1)
@@ -61,3 +75,19 @@ static func rainbow_chance(skill_mult: float = 1.0) -> float:
 ## Seconds between spawns; a skill multiplier of 2.0 halves the base interval.
 static func spawn_interval(skill_mult: float = 1.0) -> float:
 	return maxf(BASE_SPAWN_INTERVAL / maxf(skill_mult, 0.01), MIN_SPAWN_INTERVAL)
+
+
+## Seconds between two attacks at `fire_rate` shots per second.
+static func shot_interval(fire_rate: float) -> float:
+	return 1.0 / maxf(fire_rate, MIN_FIRE_RATE)
+
+
+## Angle offsets (radians) of `count` shots spread evenly over `arc`, centred on 0.
+static func spread_angles(count: int, arc: float) -> Array[float]:
+	var out: Array[float] = []
+	if count <= 1:
+		out.append(0.0)
+		return out
+	for i in count:
+		out.append(-arc / 2.0 + arc * i / (count - 1))
+	return out

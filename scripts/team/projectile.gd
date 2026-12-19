@@ -56,6 +56,9 @@ func _first_hit(from: Vector2, to: Vector2, candidates: Array[Node2D]) -> Node2D
 		if not TeamTargets.is_valid(enemy):
 			continue
 		var pos := enemy.global_position
+		# Never hit anything behind the start of this step (e.g. behind the shooter).
+		if (pos - from).dot(direction) < 0.0:
+			continue
 		var closest := Geometry2D.get_closest_point_to_segment(pos, from, to)
 		if closest.distance_squared_to(pos) > radius_sq:
 			continue

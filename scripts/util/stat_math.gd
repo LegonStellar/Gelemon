@@ -20,7 +20,7 @@ const BASE_SPAWN_INTERVAL := 1.5
 ## The spawner never goes faster than this, however many SPAWN_RATE ranks are bought.
 const MIN_SPAWN_INTERVAL := 0.2
 
-## Team attacks. Every shot and pulse deals the unit's full damage stat.
+## Team attacks. A SINGLE shot or a PULSE deals the unit's damage; a SPREAD volley splits it.
 ## Projectile flight speed in pixels per second.
 const PROJECTILE_SPEED := 420.0
 ## A projectile hits the first enemy whose centre is this close (pixels).
@@ -82,8 +82,13 @@ static func shot_interval(fire_rate: float) -> float:
 	return 1.0 / maxf(fire_rate, MIN_FIRE_RATE)
 
 
+## Damage of each SPREAD shot: one volley of `count` shots deals `damage` in total.
+static func spread_shot_damage(damage: float, count: int = SPREAD_SHOTS) -> float:
+	return damage / maxi(count, 1)
+
+
 ## Angle offsets (radians) of `count` shots spread evenly over `arc`, centred on 0.
-static func spread_angles(count: int, arc: float) -> Array[float]:
+static func spread_angles(count: int = SPREAD_SHOTS, arc: float = SPREAD_ARC) -> Array[float]:
 	var out: Array[float] = []
 	if count <= 1:
 		out.append(0.0)

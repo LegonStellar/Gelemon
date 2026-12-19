@@ -1,16 +1,18 @@
 class_name TeamSquad
 extends Node2D
 ## The player's team in the arena: one TeamUnit per filled team slot. The squad's goal
-## follows the mouse cursor (kept inside `bounds`) and each unit walks to the goal plus its
-## own spot in a loose ring, so the team moves as a cluster. Rebuilds on EventBus changes.
+## follows the mouse cursor (kept on the `board` diamond) and each unit walks to the goal
+## plus its own spot in a loose ring (also kept on the board), so the team moves as a
+## cluster. Rebuilds on EventBus changes.
 
 ## Distance from the goal to each unit's spot when there is more than one unit.
 const CLUSTER_RADIUS := 40.0
 ## Each spot is nudged by up to this many pixels so the ring does not look rigid.
 const CLUSTER_JITTER := 10.0
 
-## World rectangle the goal is kept inside. Empty = no clamping.
-var bounds: Rect2 = Rect2()
+## Outline of the walkable board in world space (a convex polygon, see Arena.board_polygon).
+## The cluster goal and every unit's own goal are kept inside it. Empty = no clamping.
+var board: PackedVector2Array = PackedVector2Array()
 ## When false the goal only changes through set_goal() / place_at() (tests, menus).
 var follow_cursor: bool = true
 ## Where the cluster is heading (world position).
@@ -89,9 +91,9 @@ func effects_layer() -> Node2D:
 	return _effects_layer
 
 
-## Points the cluster at a world position (clamped to `bounds`).
+## Points the cluster at a world position (clamped to the board).
 func set_goal(world_pos: Vector2) -> void:
-	goal = clamp_to_bounds(world_pos)
+	goal = clamp_to_board(world_pos)
 	_update_unit_goals()
 
 
@@ -102,11 +104,26 @@ func place_at(world_pos: Vector2) -> void:
 		unit.global_position = unit.goal
 
 
-## Keeps a world position inside `bounds`.
-func clamp_to_bounds(pos: Vector2) -> Vector2:
-	if not bounds.has_area():
+## Keeps a world position on the board: unchanged inside it, else the closest point of its edge.
+func clamp_to_board(pos: Vector2) -> Vector2:
+	if board.size() < 3 or Geometry2D.is_point_in_polygon(pos, board):
 		return pos
-	return pos.clamp(bounds.position, bounds.end)
+	var best := pos
+	var best_dist := INF
+	for i in board.size():
+		var p := Geometry2D.get_closest_point_to_segment(pos, board[i], board[(i + 1) % board.size()])
+		var dist := p.distance_squared_to(pos)
+		if dist < best_dist:
+			best = p
+			best_dist = dist
+	return best
+
+
+## Frees every projectile and pulse ring at once (area change).
+func clear_effects() -> void:
+	for child in _effects_layer.get_children():
+		_effects_layer.remove_child(child)
+		child.queue_free()
 
 
 func _process(_delta: float) -> void:
@@ -127,7 +144,7 @@ func _make_unit(id: StringName) -> TeamUnit:
 func _update_unit_goals() -> void:
 	var list := units()
 	for i in list.size():
-		list[i].goal = goal + formation_offset(i, list.size())
+		list[i].goal = clamp_to_board(goal + formation_offset(i, list.size()))
 
 
 func _on_creature_changed(creature_id: StringName, _level: int = 0) -> void:
@@ -141,9 +158,15 @@ func _on_skill_bought(_skill_id: StringName, _rank: int) -> void:
 		unit.refresh()
 
 
+## True while the mouse is over the game window (the cursor goal is only followed then).
+func is_mouse_inside() -> bool:
+	return _mouse_inside
+
+
 func _notification(what: int) -> void:
+	# Only the mouse entering or leaving the window counts; focus changes do not.
 	match what:
-		NOTIFICATION_WM_MOUSE_EXIT, NOTIFICATION_APPLICATION_FOCUS_OUT:
+		NOTIFICATION_WM_MOUSE_EXIT:
 			_mouse_inside = false
-		NOTIFICATION_WM_MOUSE_ENTER, NOTIFICATION_APPLICATION_FOCUS_IN:
+		NOTIFICATION_WM_MOUSE_ENTER:
 			_mouse_inside = true

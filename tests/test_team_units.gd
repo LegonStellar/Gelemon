@@ -265,9 +265,9 @@ func test_squad_goal_is_clamped_and_units_get_spots() -> void:
 	var squad: TeamSquad = auto_free(TeamSquad.new())
 	squad.follow_cursor = false
 	add_child(squad)
-	squad.bounds = Rect2(0, 0, 100, 100)
+	squad.board = PackedVector2Array([Vector2(0, 0), Vector2(100, 0), Vector2(100, 100), Vector2(0, 100)])
 	squad.place_at(Vector2(500, -50))
-	assert_vector(squad.goal).is_equal(Vector2(100, 0))
+	assert_vector(squad.goal).is_equal_approx(Vector2(100, 0), Vector2(0.001, 0.001))
 	var unit := squad.unit_for(&"mossling")
 	assert_vector(unit.goal).is_equal(squad.goal + TeamSquad.formation_offset(0, 1))
 	assert_vector(unit.global_position).is_equal(unit.goal)
@@ -278,7 +278,7 @@ func test_arena_has_team_inside_board() -> void:
 	add_child(arena)
 	assert_object(arena.team).is_not_null()
 	assert_int(arena.team.units().size()).is_equal(1)
-	assert_bool(arena.world_bounds().grow(1.0).has_point(arena.team.goal)).is_true()
+	assert_bool(_on_board(arena, arena.team.goal)).is_true()
 
 
 func test_team_in_arena_attacks_enemies_over_real_frames() -> void:
@@ -302,3 +302,130 @@ func test_team_in_arena_attacks_enemies_over_real_frames() -> void:
 		total += enemy.hits.size()
 	assert_int(arena.team.units().size()).is_equal(3)
 	assert_int(total).is_greater(3)
+
+
+# --- Review fixes ---
+
+## True when `pos` is on the arena board (inside its diamond, or on its edge).
+func _on_board(arena: Arena, pos: Vector2) -> bool:
+	var board := arena.board_polygon()
+	if Geometry2D.is_point_in_polygon(pos, board):
+		return true
+	for i in board.size():
+		var p := Geometry2D.get_closest_point_to_segment(pos, board[i], board[(i + 1) % board.size()])
+		if p.distance_to(pos) < 0.01:
+			return true
+	return false
+
+
+func test_fire_rate_is_exact_when_interval_is_not_whole_frames() -> void:
+	var unit := _unit(&"mossling", Vector2.ZERO)
+	unit.fire_rate = 25.0
+	var list := _enemies([_enemy(Vector2(30, 0))])
+	var monitor := {"count": 0}
+	unit.attacked.connect(func(_s: CreatureDef.AttackStyle) -> void: monitor.count += 1)
+	for i in 60:
+		unit.tick(1.0 / 60.0, list)
+	# 25 attacks in one second (the first fires at once, so allow one extra).
+	assert_int(monitor.count).is_between(25, 26)
+
+
+func test_fast_unit_attacks_several_times_in_one_tick_up_to_cap() -> void:
+	var unit := _unit(&"mossling", Vector2.ZERO)
+	unit.fire_rate = 120.0
+	var list := _enemies([_enemy(Vector2(30, 0))])
+	unit.tick(0.0, list)
+	var before := _projectiles(unit).size()
+	unit.tick(1.0 / 60.0, list)
+	assert_int(_projectiles(unit).size() - before).is_equal(2)
+	# A huge frame does not unload a burst beyond the cap.
+	before = _projectiles(unit).size()
+	unit.tick(10.0, list)
+	assert_int(_projectiles(unit).size() - before).is_equal(TeamUnit.MAX_ATTACKS_PER_TICK)
+
+
+func test_no_backlog_builds_up_without_target() -> void:
+	var unit := _unit(&"mossling", Vector2.ZERO)
+	unit.fire_rate = 10.0
+	var none: Array[Node2D] = []
+	unit.tick(5.0, none)
+	unit.tick(0.0, _enemies([_enemy(Vector2(30, 0))]))
+	assert_int(_projectiles(unit).size()).is_equal(1)
+
+
+func test_team_stays_on_board_diamond() -> void:
+	var arena: Arena = auto_free(ARENA_SCENE.instantiate())
+	add_child(arena)
+	arena.team.follow_cursor = false
+	GameState.unlock_creature(&"sproutkin")
+	GameState.unlock_creature(&"glowcap")
+	GameState.add_team_slot()
+	GameState.add_team_slot()
+	GameState.set_team_slot(1, &"sproutkin")
+	GameState.set_team_slot(2, &"glowcap")
+	var rect := arena.world_bounds()
+	# The rect's corners are empty space beside the diamond.
+	assert_bool(_on_board(arena, rect.position)).is_false()
+	for corner in [rect.position, rect.end, Vector2(rect.end.x, rect.position.y), Vector2(rect.position.x, rect.end.y)]:
+		arena.team.set_goal(corner)
+		assert_bool(_on_board(arena, arena.team.goal)).is_true()
+		for unit in arena.team.units():
+			assert_bool(_on_board(arena, unit.goal)).is_true()
+
+
+func test_walking_never_mirrors_the_view() -> void:
+	var unit := _unit(&"mossling", Vector2.ZERO)
+	unit.goal = Vector2(-500, 0)
+	unit.walk(0.5)
+	assert_float(unit.view.scale.x).is_greater(0.0)
+
+
+func test_spread_volley_splits_damage() -> void:
+	assert_float(StatMath.spread_shot_damage(3.0, 3)).is_equal_approx(1.0, 0.0001)
+	assert_float(StatMath.spread_shot_damage(3.0)).is_equal_approx(3.0 / StatMath.SPREAD_SHOTS, 0.0001)
+	assert_int(StatMath.spread_angles(5, 1.0).size()).is_equal(5)
+	assert_int(StatMath.spread_angles().size()).is_equal(StatMath.SPREAD_SHOTS)
+	var unit := _unit(&"sproutkin", Vector2.ZERO)
+	unit.tick(0.0, _enemies([_enemy(Vector2(60, 0))]))
+	var total := 0.0
+	for shot in _projectiles(unit):
+		assert_float(shot.damage).is_equal_approx(unit.damage / StatMath.SPREAD_SHOTS, 0.0001)
+		total += shot.damage
+	assert_float(total).is_equal_approx(unit.damage, 0.0001)
+
+
+func test_area_change_clears_shots_and_rings() -> void:
+	var arena: Arena = auto_free(ARENA_SCENE.instantiate())
+	add_child(arena)
+	var shot := Projectile.new()
+	arena.team.effects_layer().add_child(shot)
+	shot.setup(Vector2.ZERO, Vector2.RIGHT, 1.0, 100.0, &"forest")
+	arena.team.effects_layer().add_child(PulseView.new())
+	GameState.unlock_area(&"rift")
+	GameState.travel_to(&"rift")
+	assert_int(arena.team.effects_layer().get_child_count()).is_equal(0)
+
+
+func test_focus_change_does_not_touch_mouse_flag() -> void:
+	var squad: TeamSquad = auto_free(TeamSquad.new())
+	add_child(squad)
+	squad._notification(NOTIFICATION_APPLICATION_FOCUS_OUT)
+	assert_bool(squad.is_mouse_inside()).is_true()
+	squad._notification(NOTIFICATION_WM_MOUSE_EXIT)
+	assert_bool(squad.is_mouse_inside()).is_false()
+	squad._notification(NOTIFICATION_APPLICATION_FOCUS_IN)
+	assert_bool(squad.is_mouse_inside()).is_false()
+	squad._notification(NOTIFICATION_WM_MOUSE_ENTER)
+	assert_bool(squad.is_mouse_inside()).is_true()
+
+
+func test_projectile_ignores_enemy_behind_shooter() -> void:
+	var behind := _enemy(Vector2(-10, 0))
+	var shot: Projectile = auto_free(Projectile.new())
+	add_child(shot)
+	shot.setup(Vector2.ZERO, Vector2.RIGHT, 1.0, 200.0, &"forest")
+	assert_bool(shot.step(1.0 / 60.0, _enemies([behind]))).is_false()
+	assert_array(behind.hits).is_empty()
+	var ahead := _enemy(Vector2(shot.global_position.x + 10, 0))
+	assert_bool(shot.step(1.0 / 60.0, _enemies([behind, ahead]))).is_true()
+	assert_array(ahead.hits).is_equal([1.0])

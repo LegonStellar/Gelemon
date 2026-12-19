@@ -12,6 +12,10 @@ var area_id: StringName
 
 func _ready() -> void:
 	EventBus.area_changed.connect(_on_area_changed)
+	# Loading a save and GameState.new_game() change current_area without area_changed.
+	# game_loaded covers loads; new_game() only emits team_changed, so that is used too.
+	EventBus.game_loaded.connect(sync_to_current_area)
+	EventBus.team_changed.connect(sync_to_current_area)
 	build(GameState.current_area)
 
 
@@ -33,6 +37,12 @@ func build(id: StringName) -> void:
 			ground.set_cell(Vector2i(x, y), IsoTiles.SOURCE_ID, IsoTiles.atlas_coords(variant))
 	camera.bounds = world_bounds()
 	camera.reset_view()
+
+
+## Rebuilds the ground if GameState.current_area is not the area it was built for.
+func sync_to_current_area() -> void:
+	if GameState.current_area != area_id:
+		build(GameState.current_area)
 
 
 ## Every ground cell (no particular order).

@@ -149,6 +149,7 @@ func test_drag_with_right_mouse_pans_and_left_does_not() -> void:
 	assert_bool(camera.is_dragging()).is_true()
 	var motion := InputEventMouseMotion.new()
 	motion.relative = Vector2(40, 0)
+	motion.button_mask = MOUSE_BUTTON_MASK_RIGHT
 	assert_bool(camera.handle_input(motion)).is_true()
 	assert_float(camera.position.x).is_equal(-40.0)
 	right.pressed = false
@@ -168,6 +169,65 @@ func test_wheel_actions_zoom() -> void:
 	wheel.button_index = MOUSE_BUTTON_WHEEL_DOWN
 	assert_bool(camera.handle_input(wheel)).is_true()
 	assert_float(camera.zoom.x).is_equal_approx(1.0, 0.0001)
+	camera.free()
+
+
+func test_drag_stops_when_motion_has_no_drag_button() -> void:
+	var camera := ArenaCamera.new()
+	add_child(camera)
+	var right := InputEventMouseButton.new()
+	right.button_index = MOUSE_BUTTON_RIGHT
+	right.pressed = true
+	camera.handle_input(right)
+	assert_bool(camera.is_dragging()).is_true()
+	# The release was lost (e.g. outside the window); the next motion has no button held.
+	var motion := InputEventMouseMotion.new()
+	motion.relative = Vector2(40, 0)
+	assert_bool(camera.handle_input(motion)).is_false()
+	assert_bool(camera.is_dragging()).is_false()
+	assert_float(camera.position.x).is_equal(0.0)
+	camera.free()
+
+
+func test_drag_clears_on_focus_out_and_mouse_exit() -> void:
+	var camera := auto_free(ArenaCamera.new()) as ArenaCamera
+	for what in [Node.NOTIFICATION_APPLICATION_FOCUS_OUT, Node.NOTIFICATION_WM_MOUSE_EXIT]:
+		var right := InputEventMouseButton.new()
+		right.button_index = MOUSE_BUTTON_RIGHT
+		right.pressed = true
+		camera.handle_input(right)
+		camera.notification(what)
+		assert_bool(camera.is_dragging()).is_false()
+
+
+func test_releasing_one_drag_button_keeps_drag_while_other_held() -> void:
+	var camera := auto_free(ArenaCamera.new()) as ArenaCamera
+	var right := InputEventMouseButton.new()
+	right.button_index = MOUSE_BUTTON_RIGHT
+	right.pressed = true
+	camera.handle_input(right)
+	var right_up := InputEventMouseButton.new()
+	right_up.button_index = MOUSE_BUTTON_RIGHT
+	right_up.pressed = false
+	right_up.button_mask = MOUSE_BUTTON_MASK_MIDDLE
+	camera.handle_input(right_up)
+	assert_bool(camera.is_dragging()).is_true()
+
+
+func test_two_zoom_steps_in_one_frame_keep_cursor_point() -> void:
+	var camera := ArenaCamera.new()
+	add_child(camera)
+	camera.position = Vector2(50, 20)
+	var cursor := camera.get_viewport_rect().size / 2.0 + Vector2(200, -120)
+	var world_before := camera.screen_to_world(cursor)
+	var wheel := InputEventMouseButton.new()
+	wheel.button_index = MOUSE_BUTTON_WHEEL_UP
+	wheel.pressed = true
+	wheel.position = cursor
+	camera.handle_input(wheel)
+	camera.handle_input(wheel)
+	assert_float(camera.zoom.x).is_equal_approx(ArenaCamera.ZOOM_STEP * ArenaCamera.ZOOM_STEP, 0.0001)
+	assert_vector(camera.screen_to_world(cursor)).is_equal_approx(world_before, Vector2(0.001, 0.001))
 	camera.free()
 
 
@@ -215,4 +275,27 @@ func test_arena_rebuilds_on_area_changed() -> void:
 	assert_object(arena.ground.tile_set).is_not_same(old_tile_set)
 	var rift := Content.area(&"rift")
 	assert_int(arena.tile_cells().size()).is_equal(rift.grid_size.x * rift.grid_size.y)
+	arena.free()
+
+
+func test_arena_rebuilds_on_game_loaded() -> void:
+	var arena := _spawn_arena()
+	GameState.unlock_area(&"rift")
+	GameState.travel_to(&"rift")
+	assert_str(String(arena.area_id)).is_equal("rift")
+	# A load changes current_area without area_changed. Set it directly so only
+	# game_loaded can trigger the rebuild (from_dict also emits team_changed).
+	GameState.current_area = &"forest"
+	EventBus.game_loaded.emit()
+	assert_str(String(arena.area_id)).is_equal("forest")
+	assert_vector(arena.camera.position).is_equal_approx(arena.world_bounds().get_center(), Vector2(0.01, 0.01))
+	arena.free()
+
+
+func test_arena_rebuilds_on_new_game() -> void:
+	var arena := _spawn_arena()
+	GameState.unlock_area(&"rift")
+	GameState.travel_to(&"rift")
+	GameState.new_game()
+	assert_str(String(arena.area_id)).is_equal(String(GameState.STARTER_AREA))
 	arena.free()

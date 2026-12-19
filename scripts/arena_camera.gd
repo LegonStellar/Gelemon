@@ -13,6 +13,8 @@ const ACTION_DOWN := &"cam_pan_down"
 const ACTION_DRAG := &"cam_drag"
 const ACTION_ZOOM_IN := &"cam_zoom_in"
 const ACTION_ZOOM_OUT := &"cam_zoom_out"
+## Mouse buttons bound to ACTION_DRAG, as a button mask.
+const DRAG_BUTTON_MASK := MOUSE_BUTTON_MASK_RIGHT | MOUSE_BUTTON_MASK_MIDDLE
 
 ## Closest and farthest zoom (Camera2D zoom: bigger = closer).
 const ZOOM_MIN := 0.5
@@ -59,6 +61,14 @@ func zoom_by(factor: float, anchor: Vector2) -> void:
 	position = clamp_to_bounds(zoom_about(position, anchor, old_zoom, new_zoom))
 
 
+## World point under a viewport (screen) position, from the camera's own position and
+## zoom. Unlike get_global_mouse_position() it is right even before the canvas
+## transform catches up, so several zoom steps in one frame stay anchored.
+func screen_to_world(screen_pos: Vector2) -> Vector2:
+	var view_size := get_viewport_rect().size
+	return position + (screen_pos - view_size / 2.0) / zoom.x
+
+
 ## Moves the view by a distance in screen pixels.
 func pan_screen(screen_delta: Vector2) -> void:
 	position = clamp_to_bounds(position + screen_delta / zoom.x)
@@ -84,19 +94,31 @@ func _unhandled_input(event: InputEvent) -> void:
 ## Applies one input event (zoom or drag-pan). Returns true when the camera used it.
 func handle_input(event: InputEvent) -> bool:
 	if event is InputEventMouseButton:
-		if event.is_action_pressed(ACTION_ZOOM_IN):
-			zoom_by(ZOOM_STEP, get_global_mouse_position())
+		var button := event as InputEventMouseButton
+		if button.is_action_pressed(ACTION_ZOOM_IN):
+			zoom_by(ZOOM_STEP, screen_to_world(button.position))
 			return true
-		if event.is_action_pressed(ACTION_ZOOM_OUT):
-			zoom_by(1.0 / ZOOM_STEP, get_global_mouse_position())
+		if button.is_action_pressed(ACTION_ZOOM_OUT):
+			zoom_by(1.0 / ZOOM_STEP, screen_to_world(button.position))
 			return true
-		if event.is_action(ACTION_DRAG):
-			_dragging = event.is_pressed()
+		if button.is_action(ACTION_DRAG):
+			# Releasing one drag button keeps dragging while the other is still held.
+			_dragging = button.pressed or (button.button_mask & DRAG_BUTTON_MASK) != 0
 			return false
 	elif event is InputEventMouseMotion and _dragging:
-		pan_screen(-(event as InputEventMouseMotion).relative)
+		var motion := event as InputEventMouseMotion
+		# The release may never reach us (eaten by GUI, let go outside the window).
+		if (motion.button_mask & DRAG_BUTTON_MASK) == 0:
+			_dragging = false
+			return false
+		pan_screen(-motion.relative)
 		return true
 	return false
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_WM_MOUSE_EXIT or what == NOTIFICATION_APPLICATION_FOCUS_OUT:
+		_dragging = false
 
 
 ## True while a cam_drag button is held.

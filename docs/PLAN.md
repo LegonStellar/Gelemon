@@ -43,7 +43,7 @@ Status: `done` (in the starter project), `partial` (started in the starter, fini
 
 | ID | Task | Depends on | Wave | Status |
 | --- | --- | --- | --- | --- |
-| P3-1 | Skill tree view: pan and zoom canvas, links, tooltips, buy button, affordable glow | P1-1 | 5 | todo |
+| P3-1 | Skill tree view: pan and zoom canvas, links, tooltips, buy button, affordable glow | P1-1 | 5 | done |
 | P3-2 | Apply remaining `SkillEffect` kinds (SPAWN_RATE in spawner, MATERIAL_YIELD checks) with tests | P1-2 | 6 | todo |
 | P3-3 | Team screen: collection grid with levels and rainbow badge, slots, drag and drop | P1-1, P2-2 | 5 | todo |
 | P3-4 | Area select screen with lock state and difficulty | P1-1 | 5 | todo |

@@ -31,10 +31,24 @@ func rainbow_chance(creature: CreatureDef = null) -> float:
 	return StatMath.rainbow_chance(multiplier(SkillEffect.Kind.RAINBOW_CHANCE, creature))
 
 
-## Seconds between enemy spawns. The spawner (P2-3) asks here. SPAWN_RATE effects count when
-## their scope is ALL (spawning is not tied to one creature).
-func spawn_interval() -> float:
-	return StatMath.spawn_interval(multiplier(SkillEffect.Kind.SPAWN_RATE))
+## Seconds between enemy spawns in `area_id` (default: the current area). The spawner (P2-3)
+## asks here. SPAWN_RATE effects with ALL scope and with AREA scope matching `area_id` add up
+## (like every other effect); CREATURE scope never applies. The StatMath floor still holds.
+func spawn_interval(area_id: StringName = &"") -> float:
+	var area: StringName = area_id if area_id != &"" else GameState.current_area
+	var bonus := 0.0
+	for skill_id in GameState.skills:
+		var rank: int = GameState.skills[skill_id]
+		var def := Content.skill(skill_id)
+		if def == null or rank <= 0:
+			continue
+		for effect in def.effects:
+			if effect.kind != SkillEffect.Kind.SPAWN_RATE:
+				continue
+			if effect.scope == SkillEffect.Scope.ALL \
+					or (effect.scope == SkillEffect.Scope.AREA and effect.scope_id == area):
+				bonus += effect.value_per_rank * rank
+	return StatMath.spawn_interval(1.0 + bonus)
 
 
 ## Whole materials per drop; a yield of 1.4 gives 1, plus 1 more 40 % of the time.

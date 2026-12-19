@@ -1,0 +1,82 @@
+extends GdUnitTestSuite
+## P2-6: arena HUD counters, damage numbers and toasts.
+
+const ARENA_SCENE := preload("res://scenes/arena/arena.tscn")
+
+
+func before_test() -> void:
+	GameState.new_game()
+
+
+func _arena() -> Arena:
+	var arena: Arena = auto_free(ARENA_SCENE.instantiate())
+	add_child(arena)
+	arena.spawner.active = false
+	arena.spawner.rng.seed = 5
+	arena.team.follow_cursor = false
+	return arena
+
+
+func _enemy(arena: Arena, creature_id: StringName, rainbow: bool = false) -> Enemy:
+	var cell: Vector2i = arena.spawner.pick_free_cell(arena)[0]
+	return arena.spawner.add_enemy(Content.creature(creature_id), rainbow, cell)
+
+
+func _material_of(creature_id: StringName) -> StringName:
+	var def := Content.creature(creature_id)
+	return Content.area(def.area_id).material_ids[def.tier]
+
+
+func test_counters_start_from_game_state() -> void:
+	var mat := _material_of(&"glowcap")
+	GameState.add_material(mat, 7)
+	var arena := _arena()
+	assert_int(arena.hud.counter_value(mat)).is_equal(7)
+	assert_int(arena.hud.displayed.size()).is_equal(Content.area(GameState.current_area).material_ids.size())
+
+
+func test_counter_moves_only_when_the_drop_lands() -> void:
+	var arena := _arena()
+	var mat := _material_of(&"glowcap")
+	var enemy := _enemy(arena, &"glowcap")
+	enemy.take_hit(enemy.max_hp)
+	assert_int(GameState.material_count(mat)).is_greater(0)
+	assert_int(arena.hud.counter_value(mat)).is_equal(0)
+	await get_tree().create_timer(MaterialDrop.total_time() + 0.3).timeout
+	assert_int(arena.hud.counter_value(mat)).is_equal(GameState.material_count(mat))
+
+
+func test_counters_resync_on_game_loaded_and_never_drift() -> void:
+	var arena := _arena()
+	var mat := _material_of(&"glowcap")
+	GameState.add_material(mat, 12)
+	assert_int(arena.hud.counter_value(mat)).is_equal(0)
+	EventBus.game_loaded.emit()
+	assert_int(arena.hud.counter_value(mat)).is_equal(12)
+	# A collected drop never pushes the counter past the real amount.
+	arena.spawner.drop_collected.emit(mat, 50)
+	assert_int(arena.hud.counter_value(mat)).is_equal(12)
+
+
+func test_damage_number_appears_on_hit() -> void:
+	var arena := _arena()
+	var enemy := _enemy(arena, &"glowcap")
+	enemy.take_hit(3.0)
+	var numbers := arena.hud.damage_numbers()
+	assert_int(numbers.size()).is_greater_equal(1)
+	assert_str(numbers[0].text).is_equal(NumberFormat.short(3.0))
+	var first := numbers[0]
+	await get_tree().create_timer(ArenaHud.DAMAGE_TIME + 0.2).timeout
+	# The team may have shot more since; the first number is gone.
+	assert_bool(is_instance_valid(first)).is_false()
+
+
+func test_toasts_for_unlock_and_rainbow() -> void:
+	var arena := _arena()
+	GameState.unlock_creature(&"glowcap")
+	GameState.make_rainbow(&"glowcap")
+	var texts := arena.hud.toast_texts()
+	assert_int(texts.size()).is_equal(2)
+	var name := Content.creature(&"glowcap").display_name
+	assert_str(texts[0]).contains(name)
+	assert_str(texts[1]).contains(name).contains("Rainbow")

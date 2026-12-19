@@ -29,6 +29,8 @@ const UI_TEXT_DIM := Color("a39db3")
 const UI_ACCENT := Color("ffcf5c")
 const UI_GOOD := Color("7bd389")
 const UI_BAD := Color("ef6f6c")
+## Dark backing for HUD counters and toasts.
+const UI_PANEL_ALPHA := Color(0.14, 0.125, 0.2, 0.8)
 
 
 static func ramp(name: StringName) -> Array:

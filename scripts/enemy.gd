@@ -6,6 +6,8 @@ extends Node2D
 ## Emitted once, on the hit that takes HP to 0. The enemy stays in the tree (not alive)
 ## until whoever handles the defeat frees it.
 signal defeated(enemy: Enemy)
+## Emitted on every hit that lands (the lethal one too), with the damage dealt.
+signal damaged(enemy: Enemy, amount: float)
 
 var creature: CreatureDef
 var is_rainbow: bool = false
@@ -40,6 +42,7 @@ func take_hit(damage: float) -> void:
 	if not is_alive():
 		return
 	hp = maxf(hp - damage, 0.0)
+	damaged.emit(self, damage)
 	if is_alive():
 		if view != null:
 			view.play_hit()

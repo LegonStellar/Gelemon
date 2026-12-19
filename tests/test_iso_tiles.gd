@@ -116,6 +116,61 @@ func test_pan_moves_less_world_distance_when_zoomed_in() -> void:
 	assert_float(camera.position.x).is_equal(50.0)
 
 
+func test_camera_actions_exist_and_leave_left_mouse_free() -> void:
+	for action: StringName in [ArenaCamera.ACTION_LEFT, ArenaCamera.ACTION_RIGHT, ArenaCamera.ACTION_UP,
+			ArenaCamera.ACTION_DOWN, ArenaCamera.ACTION_DRAG, ArenaCamera.ACTION_ZOOM_IN, ArenaCamera.ACTION_ZOOM_OUT]:
+		assert_bool(InputMap.has_action(action)).override_failure_message("missing action %s" % action).is_true()
+		for event in InputMap.action_get_events(action):
+			if event is InputEventMouseButton:
+				assert_int((event as InputEventMouseButton).button_index).is_not_equal(MOUSE_BUTTON_LEFT)
+
+
+func test_pan_action_moves_camera() -> void:
+	var camera := auto_free(ArenaCamera.new()) as ArenaCamera
+	Input.action_press(ArenaCamera.ACTION_RIGHT)
+	camera._process(0.5)
+	Input.action_release(ArenaCamera.ACTION_RIGHT)
+	assert_float(camera.position.x).is_equal_approx(ArenaCamera.PAN_SPEED * 0.5, 0.001)
+	assert_float(camera.position.y).is_equal_approx(0.0, 0.001)
+
+
+func test_drag_with_right_mouse_pans_and_left_does_not() -> void:
+	var camera := ArenaCamera.new()
+	add_child(camera)
+	var left := InputEventMouseButton.new()
+	left.button_index = MOUSE_BUTTON_LEFT
+	left.pressed = true
+	camera.handle_input(left)
+	assert_bool(camera.is_dragging()).is_false()
+	var right := InputEventMouseButton.new()
+	right.button_index = MOUSE_BUTTON_RIGHT
+	right.pressed = true
+	camera.handle_input(right)
+	assert_bool(camera.is_dragging()).is_true()
+	var motion := InputEventMouseMotion.new()
+	motion.relative = Vector2(40, 0)
+	assert_bool(camera.handle_input(motion)).is_true()
+	assert_float(camera.position.x).is_equal(-40.0)
+	right.pressed = false
+	camera.handle_input(right)
+	assert_bool(camera.is_dragging()).is_false()
+	camera.free()
+
+
+func test_wheel_actions_zoom() -> void:
+	var camera := ArenaCamera.new()
+	add_child(camera)
+	var wheel := InputEventMouseButton.new()
+	wheel.button_index = MOUSE_BUTTON_WHEEL_UP
+	wheel.pressed = true
+	assert_bool(camera.handle_input(wheel)).is_true()
+	assert_float(camera.zoom.x).is_equal_approx(ArenaCamera.ZOOM_STEP, 0.0001)
+	wheel.button_index = MOUSE_BUTTON_WHEEL_DOWN
+	assert_bool(camera.handle_input(wheel)).is_true()
+	assert_float(camera.zoom.x).is_equal_approx(1.0, 0.0001)
+	camera.free()
+
+
 # --- Arena scene ---
 
 func test_arena_fills_grid_of_current_area() -> void:

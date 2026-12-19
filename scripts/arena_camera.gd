@@ -1,8 +1,18 @@
 class_name ArenaCamera
 extends Camera2D
-## Arena camera: pan with WASD / arrow keys or by dragging with the right or middle
-## mouse button, zoom with the mouse wheel toward the cursor. The view centre stays
-## inside `bounds` (the arena's world rectangle).
+## Arena camera: pan with the cam_pan_* actions (WASD / arrow keys) or by dragging
+## with cam_drag (right or middle mouse button), zoom toward the cursor with
+## cam_zoom_in / cam_zoom_out (mouse wheel). The view centre stays inside `bounds`
+## (the arena's world rectangle). Actions live in project.godot [input]; the left
+## mouse button is not used here (team units, P2-4).
+
+const ACTION_LEFT := &"cam_pan_left"
+const ACTION_RIGHT := &"cam_pan_right"
+const ACTION_UP := &"cam_pan_up"
+const ACTION_DOWN := &"cam_pan_down"
+const ACTION_DRAG := &"cam_drag"
+const ACTION_ZOOM_IN := &"cam_zoom_in"
+const ACTION_ZOOM_OUT := &"cam_zoom_out"
 
 ## Closest and farthest zoom (Camera2D zoom: bigger = closer).
 const ZOOM_MIN := 0.5
@@ -61,38 +71,34 @@ func reset_view() -> void:
 
 
 func _process(delta: float) -> void:
-	var dir := _key_direction()
+	var dir := Input.get_vector(ACTION_LEFT, ACTION_RIGHT, ACTION_UP, ACTION_DOWN)
 	if dir != Vector2.ZERO:
 		pan_screen(dir * PAN_SPEED * delta)
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if event is InputEventMouseButton:
-		var button := event as InputEventMouseButton
-		match button.button_index:
-			MOUSE_BUTTON_WHEEL_UP:
-				if button.pressed:
-					zoom_by(ZOOM_STEP, get_global_mouse_position())
-					get_viewport().set_input_as_handled()
-			MOUSE_BUTTON_WHEEL_DOWN:
-				if button.pressed:
-					zoom_by(1.0 / ZOOM_STEP, get_global_mouse_position())
-					get_viewport().set_input_as_handled()
-			MOUSE_BUTTON_RIGHT, MOUSE_BUTTON_MIDDLE:
-				_dragging = button.pressed
-	elif event is InputEventMouseMotion and _dragging:
-		pan_screen(-(event as InputEventMouseMotion).relative)
+	if handle_input(event):
 		get_viewport().set_input_as_handled()
 
 
-func _key_direction() -> Vector2:
-	var dir := Vector2.ZERO
-	if Input.is_physical_key_pressed(KEY_A) or Input.is_physical_key_pressed(KEY_LEFT):
-		dir.x -= 1.0
-	if Input.is_physical_key_pressed(KEY_D) or Input.is_physical_key_pressed(KEY_RIGHT):
-		dir.x += 1.0
-	if Input.is_physical_key_pressed(KEY_W) or Input.is_physical_key_pressed(KEY_UP):
-		dir.y -= 1.0
-	if Input.is_physical_key_pressed(KEY_S) or Input.is_physical_key_pressed(KEY_DOWN):
-		dir.y += 1.0
-	return dir.normalized()
+## Applies one input event (zoom or drag-pan). Returns true when the camera used it.
+func handle_input(event: InputEvent) -> bool:
+	if event is InputEventMouseButton:
+		if event.is_action_pressed(ACTION_ZOOM_IN):
+			zoom_by(ZOOM_STEP, get_global_mouse_position())
+			return true
+		if event.is_action_pressed(ACTION_ZOOM_OUT):
+			zoom_by(1.0 / ZOOM_STEP, get_global_mouse_position())
+			return true
+		if event.is_action(ACTION_DRAG):
+			_dragging = event.is_pressed()
+			return false
+	elif event is InputEventMouseMotion and _dragging:
+		pan_screen(-(event as InputEventMouseMotion).relative)
+		return true
+	return false
+
+
+## True while a cam_drag button is held.
+func is_dragging() -> bool:
+	return _dragging

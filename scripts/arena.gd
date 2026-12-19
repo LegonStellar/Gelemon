@@ -13,6 +13,7 @@ const ENEMY_GROUP := &"enemies"
 @onready var team: TeamSquad = $Team
 @onready var camera: ArenaCamera = $Camera
 @onready var spawner: Spawner = $Spawner
+@onready var hud: ArenaHud = $Hud
 
 ## Id of the area the ground was built for.
 var area_id: StringName
@@ -26,6 +27,7 @@ func _ready() -> void:
 	# Material drops fly to the middle of the team.
 	spawner.pickup_target = func() -> Vector2: return team.goal
 	build(GameState.current_area)
+	hud.attach(self)
 
 
 ## Rebuilds the ground for an area: its tile ramp, grid size and decorations.

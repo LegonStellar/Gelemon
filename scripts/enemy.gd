@@ -40,6 +40,7 @@ func take_hit(damage: float) -> void:
 	if not is_alive():
 		return
 	hp = maxf(hp - damage, 0.0)
+	EventBus.enemy_damaged.emit(creature.id if creature != null else &"", damage, global_position)
 	if is_alive():
 		if view != null:
 			view.play_hit()

@@ -13,3 +13,7 @@ signal area_changed(area_id: StringName)
 signal area_unlocked(area_id: StringName)
 signal game_loaded()
 signal game_completed()
+
+# Arena feedback (P2-6): a hit landed (position is global), and a drop reached the team.
+signal enemy_damaged(creature_id: StringName, amount: float, world_position: Vector2)
+signal material_collected(material_id: StringName, amount: int)

@@ -75,4 +75,5 @@ func _fly(t: float) -> void:
 
 func _finish() -> void:
 	collected.emit(material_id, amount)
+	EventBus.material_collected.emit(material_id, amount)
 	queue_free()

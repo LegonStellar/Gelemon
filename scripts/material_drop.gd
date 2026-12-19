@@ -1,10 +1,10 @@
 class_name MaterialDrop
 extends Node2D
 ## The pickup animation for a material an enemy dropped: the icon hops up out of the
-## enemy, then flies to the team and shrinks away. Purely visual: GameState has already
+## enemy, then flies to its counter in the material HUD and shrinks into it. Purely visual: GameState has already
 ## added the material when this appears. Frees itself when done.
 
-## Emitted when the drop reaches the team, just before it frees itself.
+## Emitted when the drop reaches its counter, just before it frees itself.
 signal collected(material_id: StringName, amount: int)
 
 ## Pixels the icon hops up out of the enemy.
@@ -12,7 +12,7 @@ const HOP_HEIGHT := 26.0
 ## Seconds for the hop up (out) and the settle back down (half as far).
 const HOP_TIME := 0.18
 const SETTLE_TIME := 0.12
-## Seconds to fly to the team.
+## Seconds to fly to the counter.
 const FLY_TIME := 0.3
 ## Scale the icon shrinks to by the end of the flight.
 const END_SCALE := 0.4
@@ -21,7 +21,8 @@ const LINGER_TIME := 0.15
 
 var material_id: StringName
 var amount: int = 1
-## Returns the global position to fly to (the team). Unset = shrink where it lands.
+## Called with the material id every frame of the flight; returns the global position to
+## fly to (its HUD counter, which follows the camera). Unset = shrink where it lands.
 var target: Callable
 
 var view: MaterialView
@@ -67,8 +68,8 @@ func _start_fly() -> void:
 func _fly(t: float) -> void:
 	var to := _fly_from
 	if target.is_valid():
-		to = target.call()
-	# Ease in: slow start, then snaps into the team.
+		to = target.call(material_id)
+	# Ease in: slow start, then snaps into the counter.
 	global_position = _fly_from.lerp(to, t * t)
 	scale = Vector2.ONE * lerpf(1.0, END_SCALE, t)
 

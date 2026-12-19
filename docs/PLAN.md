@@ -42,7 +42,7 @@ Status: `done` (in the starter project), `partial` (started in the starter, fini
 | P2-9 | Party HUD: column on the left listing team creatures with portrait, attack style icon, level and XP bar | P2-2, P2-8 | 8 | done |
 | P2-10 | Board edge: team creatures stay drawn fully on the tiles | P2-4 | 8 | done |
 | P2-11 | Arena decorations and background: random per-area props (trees, bushes, rocks, paths, lava river ...) and a drawn background | P2-1, P2-3, P2-7 | 8 | done |
-| P2-12 | Material drops fly to their counter in the material HUD (top right) instead of to the team | P2-6, P2-10 | 9 | todo |
+| P2-12 | Material drops fly to their counter in the material HUD (top right) instead of to the team | P2-6, P2-10 | 9 | done |
 | P2-13 | Ground anchoring: enemies spawn with their shadow on the tiles; y-sort by the bottom of the shadow | P2-10, P2-11 | 9 | done |
 
 Task notes:

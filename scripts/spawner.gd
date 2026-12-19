@@ -12,7 +12,7 @@ signal enemy_defeated(enemy: Enemy)
 var rng := RandomNumberGenerator.new()
 ## Turn off to stop timed spawning (tests call spawn() by hand).
 var active: bool = true
-## Returns the global position drops fly to (Arena sets it to the team). Unset = drops
+## Takes a material id and returns the global position its drop flies to (Arena sets it to the HUD counter). Unset = drops
 ## shrink where they land.
 var pickup_target: Callable
 

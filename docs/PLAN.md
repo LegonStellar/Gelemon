@@ -42,6 +42,7 @@ Status: `done` (in the starter project), `partial` (started in the starter, fini
 | P2-9 | Party HUD: column on the left listing team creatures with portrait, attack style icon, level and XP bar | P2-2, P2-8 | 8 | done |
 | P2-10 | Board edge: team creatures stay drawn fully on the tiles | P2-4 | 8 | todo |
 | P2-11 | Arena decorations and background: random per-area props (trees, bushes, rocks, paths, lava river ...) and a drawn background | P2-1, P2-3, P2-7 | 8 | todo |
+| P2-12 | Material drops fly to their counter in the material HUD (top right) instead of to the team | P2-6, P2-10 | 9 | todo |
 
 Task notes:
 
@@ -62,6 +63,13 @@ Task notes:
   - **Draw order:** tall props y-sort with enemies and team units, so a creature behind a tree is drawn behind it. Flat props draw on the ground, under everything.
   - Use a seeded random number generator so tests can check placement. A new layout on each area load is fine; it does not need to be saved.
 
+- **P2-12:** found in the P2-10 review. Since P2-10, the squad's cluster `goal` may sit past the board edge (by the largest shadow reach), and drops fly to `team.goal` (`Arena` sets `spawner.pickup_target`), so at the top or bottom edge a drop flies past the creatures and vanishes off the tiles. The designer's choice: drops fly to the material HUD instead.
+  - After the hop, settle and linger, each drop flies to **its own material's counter** in the P2-6 HUD at the top right of the screen, and shrinks into it. The target is a screen position, so convert it to world space on every frame of the flight (the camera may pan or zoom mid-flight).
+  - The counter still goes up when the drop arrives (`MaterialDrop.collected` / `material_collected`), now at the end of the flight to the HUD. Keep the P2-6 rule that counters are set straight from `GameState` on start, area change and `game_loaded`.
+  - Wire it without reaching across nodes: for example `Arena` (which owns both) gives the Spawner a target callable that asks the HUD for a counter's position. If you need a new `EventBus` signal, say so in your report instead of adding it.
+  - If a counter is not shown yet (a material not collected before), fly to where it will appear, or to the HUD's corner.
+  - Tests: a drop's flight ends at its counter's position, converted to world space; the counter goes up only on arrival. Look at it in the running game, with the camera panned and zoomed.
+  - Team formation stays as it is: a lone creature sits on the cursor, 2 or more form a small ring around it.
 - **P2-8:** add `BUFF` to `CreatureDef.AttackStyle` and a per-creature list of buffed stats with their multipliers, as data in the `.tres`. The team's buff multiplier lives in `Stats`, combined into the final team stat, and is refreshed when the team changes or a BUFF creature levels up or turns rainbow. The level and rainbow growth of the bonus is a `StatMath` function with `BUFF_LEVEL_STEP` as a new constant; start it at 0.01 (1 % of the base bonus per level), to be tuned in P4-7. BUFF units follow the cursor but never target or fire. Test with a BUFF creature defined in the test suite. At the designer's request, `fernfox` (area 1) was made BUFF (fire rate x1.15, move speed x1.10) and `tools/economy_sim.gd` counts buffs in team DPS and team choice; its values are tuned in P4-7. Which other creatures become BUFF is a later content decision.
 - **P2-5:** also fix these issues from the P2-3 + P2-4 integration test:
   - Enemies draw on top of team units and projectiles: the Arena root has no y-sort and `Spawner` is its last child (`scenes/arena/arena.tscn`). Make enemies and team units sort by height together, so whoever is lower on screen draws in front.
@@ -85,6 +93,10 @@ Task notes:
 Task notes:
 
 - **P3-5:** the game opens on the start screen, not the arena. Choosing New game or Continue moves to the arena (`scenes/arena/arena.tscn`, from P2-1). Continue loads the save through `SaveManager`. Set `run/main_scene` in `project.godot` to the start screen; this task is allowed to make that change.
+- **P3-3 and P3-5, screen flow (designer, 2026-12-19):** the team is managed only from the skill tree: arena -> skill tree -> team screen. The arena has no direct way into the team screen.
+  - Closing the skill tree (with or without a visit to the team screen) returns to the arena and **reloads** it, so team changes take effect there. Place the team with `TeamSquad.place_at`, so every unit starts clamped by its own shadow (P2-10) and none appears off the tiles.
+  - A creature that turns rainbow in the arena does **not** reload anything: it gains the rainbow look and stats in place, where it stands (as `TeamSquad` already does with `refresh()`).
+  - P3-5 may update `docs/DESIGN.md` Core loop item 5 ("The skill tree and team screen are open at any time") to describe this flow.
 - **P3-6 and P4-5:** include SPAWN_RATE nodes of both kinds: some speed up spawning in the current area only (AREA scope), others speed up the global rate (ALL scope).
 
 **Milestone: playable slice.** The designer plays area 1 and writes feedback before Phase 4 starts.

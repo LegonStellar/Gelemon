@@ -15,6 +15,8 @@ extends Resource
 @export var difficulty: float = 1.0
 ## Palette ramp used for the tiles.
 @export var tile_ramp: StringName = &"forest"
+## Arena size in isometric tiles (columns, rows).
+@export var grid_size: Vector2i = Vector2i(16, 16)
 ## Skill node that unlocks this area. Empty for the first area.
 @export var unlock_skill_id: StringName
 @export var is_special: bool = false

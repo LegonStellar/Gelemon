@@ -21,9 +21,9 @@ const BASE_SPAWN_INTERVAL := 1.5
 const MIN_SPAWN_INTERVAL := 0.2
 ## Chance weight of each tier (common, uncommon, rare) when the spawner picks an enemy.
 ## Tiers with no creature in the area's pool are skipped. Tuned in task P4-7.
-const SPAWN_TIER_WEIGHTS: Array[float] = [70.0, 25.0, 5.0]
+const SPAWN_TIER_WEIGHTS: Array[float] = [80.0, 17.0, 3.0]
 ## Most enemies alive in the arena at once.
-const MAX_ENEMIES := 12
+const MAX_ENEMIES := 5
 
 
 static func level_multiplier(level: int) -> float:

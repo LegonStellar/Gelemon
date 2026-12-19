@@ -27,8 +27,11 @@ func enemy_hp(creature_id: StringName, area_id: StringName, is_rainbow: bool) ->
 	return StatMath.enemy_hp(def.hp, area.difficulty, is_rainbow)
 
 
-func rainbow_chance(creature: CreatureDef = null) -> float:
-	return StatMath.rainbow_chance(multiplier(SkillEffect.Kind.RAINBOW_CHANCE, creature))
+## Rainbow chance for one spawn. `spawn_area_id` is the area the enemy spawns in: AREA-scoped
+## effects match it instead of the creature's home area (matters in the special area).
+func rainbow_chance(creature: CreatureDef = null, spawn_area_id: StringName = &"") -> float:
+	return StatMath.rainbow_chance(
+		multiplier(SkillEffect.Kind.RAINBOW_CHANCE, creature, &"", spawn_area_id))
 
 
 ## Seconds between enemy spawns in `area_id` (default: the current area). The spawner (P2-3)
@@ -60,7 +63,9 @@ func roll_material_amount(creature: CreatureDef) -> int:
 
 ## 1.0 plus the sum of every bought effect of `kind` that applies to `creature`.
 ## `stat` only matters for STAT_MULT. A null creature matches only ALL-scope effects.
-func multiplier(kind: SkillEffect.Kind, creature: CreatureDef = null, stat: StringName = &"") -> float:
+## A non-empty `area_id` replaces the creature's home area when matching AREA scope.
+func multiplier(kind: SkillEffect.Kind, creature: CreatureDef = null, stat: StringName = &"",
+		area_id: StringName = &"") -> float:
 	var bonus := 0.0
 	for skill_id in GameState.skills:
 		var rank: int = GameState.skills[skill_id]
@@ -72,17 +77,19 @@ func multiplier(kind: SkillEffect.Kind, creature: CreatureDef = null, stat: Stri
 				continue
 			if kind == SkillEffect.Kind.STAT_MULT and effect.stat != stat:
 				continue
-			if not _in_scope(effect, creature):
+			if not _in_scope(effect, creature, area_id):
 				continue
 			bonus += effect.value_per_rank * rank
 	return 1.0 + bonus
 
 
-func _in_scope(effect: SkillEffect, creature: CreatureDef) -> bool:
+func _in_scope(effect: SkillEffect, creature: CreatureDef, area_id: StringName = &"") -> bool:
 	match effect.scope:
 		SkillEffect.Scope.ALL:
 			return true
 		SkillEffect.Scope.AREA:
+			if area_id != &"":
+				return area_id == effect.scope_id
 			return creature != null and creature.area_id == effect.scope_id
 		SkillEffect.Scope.CREATURE:
 			return creature != null and creature.id == effect.scope_id

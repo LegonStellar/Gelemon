@@ -21,11 +21,13 @@ func _ready() -> void:
 func _process(delta: float) -> void:
 	if not active:
 		return
-	_timer += delta
 	var interval := Stats.spawn_interval()
+	_timer += delta
 	if _timer < interval:
 		return
-	_timer = 0.0
+	# Keep the overshoot so the average rate is exact, but never carry more than one
+	# interval over: a long frame gives one spawn, not a burst.
+	_timer = minf(_timer - interval, interval)
 	spawn()
 
 
@@ -46,12 +48,13 @@ func spawn() -> Enemy:
 	var cell_opt := pick_free_cell(arena)
 	if def == null or cell_opt.is_empty():
 		return null
-	var rainbow := rng.randf() < Stats.rainbow_chance(def)
+	var rainbow := rng.randf() < Stats.rainbow_chance(def, GameState.current_area)
 	var enemy := Enemy.new()
 	enemy.setup(def, rainbow, Stats.enemy_hp(def.id, GameState.current_area, rainbow), cell_opt[0])
 	enemy.position = to_local(arena.cell_to_world(cell_opt[0]))
 	add_child(enemy)
 	_enemies.append(enemy)
+	enemy.tree_exiting.connect(_on_enemy_exiting.bind(enemy))
 	return enemy
 
 
@@ -78,7 +81,8 @@ func pick_creature(area_id: StringName) -> CreatureDef:
 func pick_free_cell(arena: Arena) -> Array[Vector2i]:
 	var taken: Dictionary = {}
 	for enemy in _enemies:
-		taken[enemy.cell] = true
+		if is_instance_valid(enemy):
+			taken[enemy.cell] = true
 	var free: Array[Vector2i] = []
 	for cell in arena.tile_cells():
 		if not taken.has(cell):
@@ -98,11 +102,16 @@ func remove_enemy(enemy: Enemy) -> void:
 
 ## Removes every enemy and restarts the spawn timer.
 func clear() -> void:
-	for enemy in _enemies:
+	var old := _enemies.duplicate()
+	_enemies.clear()
+	for enemy: Enemy in old:
 		if is_instance_valid(enemy):
 			enemy.queue_free()
-	_enemies.clear()
 	_timer = 0.0
+
+
+func _on_enemy_exiting(enemy: Enemy) -> void:
+	_enemies.erase(enemy)
 
 
 func _on_area_changed(_id: StringName) -> void:

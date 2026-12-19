@@ -19,8 +19,8 @@ func _make() -> Spawner:
 func test_pick_spawn_tier_follows_weights() -> void:
 	var all: Array[bool] = [true, true, true]
 	assert_int(StatMath.pick_spawn_tier(0.0, all)).is_equal(0)
-	assert_int(StatMath.pick_spawn_tier(0.69, all)).is_equal(0)
-	assert_int(StatMath.pick_spawn_tier(0.8, all)).is_equal(1)
+	assert_int(StatMath.pick_spawn_tier(0.79, all)).is_equal(0)
+	assert_int(StatMath.pick_spawn_tier(0.85, all)).is_equal(1)
 	assert_int(StatMath.pick_spawn_tier(0.999, all)).is_equal(2)
 	assert_int(StatMath.pick_spawn_tier(1.0, all)).is_equal(2)
 
@@ -129,3 +129,47 @@ func test_area_change_clears_enemies() -> void:
 	spawner.spawn()
 	EventBus.area_changed.emit(GameState.current_area)
 	assert_int(spawner.enemies().size()).is_equal(0)
+
+
+func test_timer_keeps_overshoot() -> void:
+	var spawner := _make()
+	spawner.active = true
+	var interval := Stats.spawn_interval()
+	# 10 frames of 0.15 x interval = 1.5 intervals -> exactly 1 spawn, 0.5 left over.
+	for i in 10:
+		spawner._process(interval * 0.15)
+	assert_int(spawner.enemies().size()).is_equal(1)
+	spawner._process(interval * 0.5)
+	assert_int(spawner.enemies().size()).is_equal(2)
+
+
+func test_long_frame_spawns_only_once() -> void:
+	var spawner := _make()
+	spawner.active = true
+	spawner._process(Stats.spawn_interval() * 10.0)
+	assert_int(spawner.enemies().size()).is_equal(1)
+
+
+func test_directly_freed_enemy_releases_cap_slot() -> void:
+	var spawner := _make()
+	for i in StatMath.MAX_ENEMIES:
+		spawner.spawn()
+	assert_object(spawner.spawn()).is_null()
+	var victim := spawner.enemies()[0]
+	victim.free()
+	assert_int(spawner.enemies().size()).is_equal(StatMath.MAX_ENEMIES - 1)
+	assert_object(spawner.spawn()).is_not_null()
+
+
+func test_enemy_take_hit_and_is_alive() -> void:
+	var spawner := _make()
+	var enemy := spawner.spawn()
+	assert_bool(enemy.is_alive()).is_true()
+	enemy.take_hit(1.0)
+	assert_float(enemy.hp).is_equal(enemy.max_hp - 1.0)
+	assert_bool(enemy.is_alive()).is_true()
+	enemy.take_hit(enemy.max_hp * 10.0)
+	assert_float(enemy.hp).is_equal(0.0)
+	assert_bool(enemy.is_alive()).is_false()
+	assert_bool(is_instance_valid(enemy)).is_true()
+	assert_int(spawner.enemies().size()).is_equal(1)

@@ -23,3 +23,13 @@ func setup(def: CreatureDef, rainbow: bool, health: float, tile: Vector2i) -> vo
 	view.creature = def
 	view.rainbow = rainbow
 	add_child(view)
+
+
+## False once HP is gone. Team units skip enemies that are not alive.
+func is_alive() -> bool:
+	return hp > 0.0
+
+
+## One hit from a team unit. HP never goes below 0. The defeat flow is P2-5's job.
+func take_hit(damage: float) -> void:
+	hp = maxf(hp - damage, 0.0)

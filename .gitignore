@@ -1,0 +1,15 @@
+# Godot
+.godot/
+*.translation
+export.cfg
+export_credentials.cfg
+/build/
+
+# GdUnit4 reports
+/reports/
+/addons/gdUnit4/GdUnitRunner.cfg
+
+# OS / editors
+.DS_Store
+Thumbs.db
+.claude/settings.local.json

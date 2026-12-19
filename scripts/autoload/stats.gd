@@ -1,0 +1,69 @@
+extends Node
+## Final numbers for the running game: StatMath formulas plus the player's skill bonuses.
+## Every system asks here; nothing else adds up skill effects.
+
+const TEAM_STATS: Array[StringName] = [&"damage", &"fire_rate", &"attack_range", &"move_speed"]
+
+
+## Final stat of a team creature, e.g. Stats.team_stat(&"mossling", &"damage").
+func team_stat(creature_id: StringName, stat: StringName) -> float:
+	var def := Content.creature(creature_id)
+	if def == null or not stat in TEAM_STATS:
+		return 0.0
+	var base: float = def.get(stat)
+	return StatMath.team_stat(
+		base,
+		GameState.level_of(creature_id),
+		GameState.is_rainbow(creature_id),
+		multiplier(SkillEffect.Kind.STAT_MULT, def, stat),
+	)
+
+
+func enemy_hp(creature_id: StringName, area_id: StringName, is_rainbow: bool) -> float:
+	var def := Content.creature(creature_id)
+	var area := Content.area(area_id)
+	if def == null or area == null:
+		return 0.0
+	return StatMath.enemy_hp(def.hp, area.difficulty, is_rainbow)
+
+
+func rainbow_chance(creature: CreatureDef = null) -> float:
+	return StatMath.rainbow_chance(multiplier(SkillEffect.Kind.RAINBOW_CHANCE, creature))
+
+
+## Whole materials per drop; a yield of 1.4 gives 1, plus 1 more 40 % of the time.
+func roll_material_amount(creature: CreatureDef) -> int:
+	var yield_amount := multiplier(SkillEffect.Kind.MATERIAL_YIELD, creature)
+	var whole := floori(yield_amount)
+	return whole + (1 if randf() < yield_amount - whole else 0)
+
+
+## 1.0 plus the sum of every bought effect of `kind` that applies to `creature`.
+## `stat` only matters for STAT_MULT. A null creature matches only ALL-scope effects.
+func multiplier(kind: SkillEffect.Kind, creature: CreatureDef = null, stat: StringName = &"") -> float:
+	var bonus := 0.0
+	for skill_id in GameState.skills:
+		var rank: int = GameState.skills[skill_id]
+		var def := Content.skill(skill_id)
+		if def == null or rank <= 0:
+			continue
+		for effect in def.effects:
+			if effect.kind != kind:
+				continue
+			if kind == SkillEffect.Kind.STAT_MULT and effect.stat != stat:
+				continue
+			if not _in_scope(effect, creature):
+				continue
+			bonus += effect.value_per_rank * rank
+	return 1.0 + bonus
+
+
+func _in_scope(effect: SkillEffect, creature: CreatureDef) -> bool:
+	match effect.scope:
+		SkillEffect.Scope.ALL:
+			return true
+		SkillEffect.Scope.AREA:
+			return creature != null and creature.area_id == effect.scope_id
+		SkillEffect.Scope.CREATURE:
+			return creature != null and creature.id == effect.scope_id
+	return false

@@ -1,0 +1,12 @@
+{
+  "files.exclude": {
+    "**/.godot": true,
+    "**/*.uid": true,
+    "reports": true
+  },
+  "[gdscript]": {
+    "editor.insertSpaces": false,
+    "editor.tabSize": 4
+  },
+  "godotTools.editorPath.godot4": "c:\\Users\\Pichau\\Downloads\\Godot_v4.8-stable_win64.exe\\Godot_v4.8-stable_win64.exe"
+}

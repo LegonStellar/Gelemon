@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="CreatureDef" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/creature_recipe.gd" id="1_jmk6n"]
+[ext_resource type="Script" path="res://scripts/data/creature_def.gd" id="2_0q4u3"]
+
+[sub_resource type="Resource" id="Resource_eetm6"]
+script = ExtResource("1_jmk6n")
+accessories = Array[StringName]([&"leaf"])
+
+[resource]
+script = ExtResource("2_0q4u3")
+id = &"mossling"
+display_name = "Mossling"
+area_id = &"forest"
+recipe = SubResource("Resource_eetm6")

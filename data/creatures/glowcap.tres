@@ -1,0 +1,24 @@
+[gd_resource type="Resource" script_class="CreatureDef" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/creature_recipe.gd" id="1_0yq6o"]
+[ext_resource type="Script" path="res://scripts/data/creature_def.gd" id="2_1h455"]
+
+[sub_resource type="Resource" id="Resource_uh2fc"]
+script = ExtResource("1_0yq6o")
+size = 1.1
+ramp = &"bloom"
+accessories = Array[StringName]([&"mushroom_cap"])
+
+[resource]
+script = ExtResource("2_1h455")
+id = &"glowcap"
+display_name = "Glowcap"
+area_id = &"forest"
+tier = 1
+attack_style = 2
+hp = 30.0
+damage = 1.2
+fire_rate = 0.8
+attack_range = 120.0
+move_speed = 105.0
+recipe = SubResource("Resource_uh2fc")

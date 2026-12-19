@@ -1,0 +1,9 @@
+[gd_resource type="Resource" script_class="MaterialDef" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/material_def.gd" id="1_nmb27"]
+
+[resource]
+script = ExtResource("1_nmb27")
+id = &"leaf_fiber"
+display_name = "Leaf Fiber"
+area_id = &"forest"

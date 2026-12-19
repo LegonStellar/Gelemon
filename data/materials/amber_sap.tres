@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="MaterialDef" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/material_def.gd" id="1_6xfkc"]
+
+[resource]
+script = ExtResource("1_6xfkc")
+id = &"amber_sap"
+display_name = "Amber Sap"
+area_id = &"forest"
+tier = 1
+icon_shape = 1
+ramp = &"desert"

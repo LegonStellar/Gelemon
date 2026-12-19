@@ -1,0 +1,10 @@
+[gd_resource type="Resource" script_class="AreaDef" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/area_def.gd" id="1_eca0p"]
+
+[resource]
+script = ExtResource("1_eca0p")
+id = &"forest"
+display_name = "Whisperwood"
+creature_ids = Array[StringName]([&"mossling", &"sproutkin", &"barkbeetle", &"fernfox", &"glowcap", &"thornback", &"elderwisp"])
+material_ids = Array[StringName]([&"leaf_fiber", &"amber_sap", &"heartwood"])

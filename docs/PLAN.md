@@ -1,0 +1,75 @@
+# Gelemon task plan
+
+Full plan with reasoning: the "Gelemon execution plan" doc. This file is the working copy agents read.
+
+**How to run tasks:** at most 4 agents at a time, one task each, each on its own branch (`task/<ID>-short-name`) and git worktree. A task can start when everything in "Depends on" is merged. Tasks with the same wave can run together; when more than 4 are ready, take them in ID order. Update the Status column in the same pull request.
+
+Status: `done` (in the starter project), `partial` (started in the starter, finish it), `todo`.
+
+## Phase 0: Foundation
+
+| ID | Task | Depends on | Wave | Status |
+| --- | --- | --- | --- | --- |
+| P0-1 | Repo, Godot 4.8 project, folders, `.gitignore`, `CLAUDE.md` | none | 1 | done |
+| P0-2 | GdUnit4 installed and running headless (`tools/run_tests.*`); add Phantom Camera only if P2-1 wants it | P0-1 | 2 | done |
+| P0-3 | Resource classes and `Content` loader | P0-1 | 2 | done |
+| P0-5 | Art rules: `ART.md`, `palette.gd` | P0-1 | 2 | done |
+| P0-4 | Project skills in `.claude/skills/` | P0-3, P0-5 | 3 | done |
+| P0-6 | GitHub Actions running tests on each pull request (`.github/workflows/tests.yml`, check it passes on GitHub) | P0-2 | 3 | partial |
+
+## Phase 1: Core systems
+
+| ID | Task | Depends on | Wave | Status |
+| --- | --- | --- | --- | --- |
+| P1-1 | `EventBus` and `GameState` with tests | P0-3 | 4 | done |
+| P1-4 | `NumberFormat` with tests | P0-1 | 4 | done |
+| P1-2 | `StatMath` + `Stats` (level, rainbow, skill modifiers) with tests | P1-1 | 5 | done |
+| P1-3 | `SaveManager`: autosave, versioned JSON, migration; add tests that save and load a file | P1-1 | 5 | partial |
+| P1-5 | Headless economy simulator (`tools/simulate.gd`): plays N minutes with a simple bot, reports time between upgrades and time to 100 % | P1-2 | 6 | todo |
+
+## Phase 2: Arena vertical slice (area 1)
+
+| ID | Task | Depends on | Wave | Status |
+| --- | --- | --- | --- | --- |
+| P2-1 | Isometric `TileMapLayer` with code-drawn tiles (build a TileSet texture at runtime from Palette), camera pan and zoom | P0-5 | 4 | todo |
+| P2-2 | `CreatureView`: polish shapes, rainbow shader, hit flash, defeat pop | P0-3, P0-5 | 4 | partial |
+| P2-3 | Spawner: tier weights, rainbow roll (`Stats.rainbow_chance`), free-tile placement, spawn cap | P1-1, P2-1 | 5 | todo |
+| P2-4 | Team units: follow cursor, pick nearest target, auto-fire with SINGLE / SPREAD / PULSE, projectiles | P1-2, P2-1 | 6 | todo |
+| P2-7 | Area 1 content (7 creatures, 3 materials) | P0-4, P2-2 | 5 | done |
+| P2-5 | Defeat flow: call `GameState.on_enemy_defeated`, drop pickup animation, enemy removal | P2-3, P2-4 | 7 | todo |
+| P2-6 | Arena HUD: material counters, damage numbers, unlock and rainbow toasts | P1-4, P2-5 | 8 | todo |
+
+## Phase 3: Meta screens
+
+| ID | Task | Depends on | Wave | Status |
+| --- | --- | --- | --- | --- |
+| P3-1 | Skill tree view: pan and zoom canvas, links, tooltips, buy button, affordable glow | P1-1 | 5 | todo |
+| P3-2 | Apply remaining `SkillEffect` kinds (SPAWN_RATE in spawner, MATERIAL_YIELD checks) with tests | P1-2 | 6 | todo |
+| P3-3 | Team screen: collection grid with levels and rainbow badge, slots, drag and drop | P1-1, P2-2 | 5 | todo |
+| P3-4 | Area select screen with lock state and difficulty | P1-1 | 5 | todo |
+| P3-5 | Main menu, screen switching (replace `scenes/main`), settings (volume) | P3-1, P3-3, P3-4 | 7 | todo |
+| P3-6 | About 40 skill nodes for area 1 | P3-1, P3-2 | 7 | todo |
+
+**Milestone: playable slice.** The designer plays area 1 and writes feedback before Phase 4 starts.
+
+## Phase 4: Content and balance
+
+| ID | Task | Depends on | Wave | Status |
+| --- | --- | --- | --- | --- |
+| P4-1 | Area 2 (lagoon): 7 creatures, 3 materials | milestone | 9 | todo |
+| P4-2 | Area 3 (desert): 7 creatures, 3 materials | milestone | 9 | todo |
+| P4-3 | Area 4 (volcano): 7 creatures, 3 materials | milestone | 9 | todo |
+| P4-4 | Area 5 (frost): 7 creatures, 3 materials | milestone | 10 | todo |
+| P4-5 | About 100 more skill nodes: area unlocks, area boosts, global boosts | milestone | 10 | todo |
+| P4-6 | Special area 6 (rift): spawns all 35 creatures, endgame boosts, completion bar, ending screen at 100 % | P4-1 to P4-4 | 11 | todo |
+| P4-7 | Balance pass with the simulator: early upgrades every 20 to 60 s, rift to 100 % in about 1 to 2 hours | P4-5, P4-6 | 12 | todo |
+
+## Phase 5: Polish and release
+
+| ID | Task | Depends on | Wave | Status |
+| --- | --- | --- | --- | --- |
+| P5-1 | Sound effects and music from approved free sources, each in `credits.json` | P4-7 | 13 | todo |
+| P5-2 | Credits screen and `CREDITS.md` generated from `credits.json`, plus Godot's license | P0-5 | 13 | todo |
+| P5-3 | First-time hints: move, first unlock, first skill, first team change | P4-7 | 13 | todo |
+| P5-4 | Windows and web export presets, itch.io page draft (publishing waits for the designer) | P4-7 | 13 | todo |
+| P5-5 | Bug bash: full playthrough of all 6 areas, fix list, regression tests | P5-1, P5-3 | 14 | todo |

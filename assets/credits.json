@@ -1,0 +1,19 @@
+{
+	"_readme": "One entry per third-party file in assets/third_party. See ART.md. CREDITS.md and the in-game credits screen are generated from this file.",
+	"engine": {
+		"title": "Godot Engine",
+		"license": "MIT",
+		"source": "https://godotengine.org/license",
+		"note": "The game must show Godot's license text (Engine.get_license_text()) on the credits screen."
+	},
+	"tools": [
+		{
+			"title": "GdUnit4",
+			"author": "Mike Schulze and contributors",
+			"source": "https://github.com/godot-gdunit-labs/gdUnit4",
+			"license": "MIT",
+			"note": "Test framework in addons/gdUnit4, editor-only, excluded from exports."
+		}
+	],
+	"assets": []
+}

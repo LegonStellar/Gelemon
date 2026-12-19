@@ -1,0 +1,40 @@
+class_name Palette
+extends RefCounted
+## Every colour in the game. Never write a raw Color(...) anywhere else; add it here.
+## Ramps go dark -> light: [0] shadow, [1] base, [2] light, [3] highlight.
+
+const OUTLINE := Color("1b1726")
+const OUTLINE_WIDTH := 2.0
+## Light comes from the top left (see ART.md).
+const LIGHT_DIR := Vector2(-0.6, -0.8)
+
+const RAMPS := {
+	&"forest": [Color("2f5d3a"), Color("4f8a4b"), Color("86c06c"), Color("c8e6a0")],
+	&"lagoon": [Color("1f4e6b"), Color("2f86a6"), Color("5cc3d6"), Color("b8eef0")],
+	&"desert": [Color("7a4a26"), Color("c08040"), Color("e6b86a"), Color("f7e2a8")],
+	&"volcano": [Color("5a1e22"), Color("a8382e"), Color("e8743b"), Color("ffc46b")],
+	&"frost": [Color("3b4f7a"), Color("6f8fc4"), Color("a9c8ee"), Color("eef6ff")],
+	&"rift": [Color("3a1f5c"), Color("6b3fa0"), Color("a874d6"), Color("e3c8ff")],
+	&"stone": [Color("3d3a45"), Color("6b6675"), Color("9d98a6"), Color("d4d0da")],
+	&"bloom": [Color("7a2a4f"), Color("c4497a"), Color("f08cb0"), Color("ffd6e6")],
+}
+
+const EYE_WHITE := Color("fbf8ef")
+const EYE_PUPIL := Color("1b1726")
+
+const UI_BG := Color("15131d")
+const UI_PANEL := Color("242033")
+const UI_TEXT := Color("f2eee6")
+const UI_TEXT_DIM := Color("a39db3")
+const UI_ACCENT := Color("ffcf5c")
+const UI_GOOD := Color("7bd389")
+const UI_BAD := Color("ef6f6c")
+
+
+static func ramp(name: StringName) -> Array:
+	return RAMPS.get(name, RAMPS[&"stone"])
+
+
+static func shade(name: StringName, index: int) -> Color:
+	var r := ramp(name)
+	return r[clampi(index, 0, r.size() - 1)]

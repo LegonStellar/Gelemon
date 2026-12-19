@@ -39,10 +39,20 @@ Status: `done` (in the starter project), `partial` (started in the starter, fini
 | P2-5 | Defeat flow: call `GameState.on_enemy_defeated`, drop pickup animation, enemy removal | P2-3, P2-4 | 7 | todo |
 | P2-6 | Arena HUD: material counters, damage numbers, unlock and rainbow toasts | P1-4, P2-5 | 8 | todo |
 | P2-8 | BUFF attack style: support creatures that multiply the team's stats (see DESIGN.md, Creatures) | P1-2, P2-4 | 7 | todo |
+| P2-9 | Party HUD: column on the left listing team creatures with portrait, attack style icon, level and XP bar | P2-2, P2-8 | 8 | todo |
 
 Task notes:
 
-- **P2-8:** add `BUFF` to `CreatureDef.AttackStyle` and a per-creature list of buffed stats with their multipliers, as data in the `.tres`. The team's buff multiplier lives in `Stats`, combined into the final team stat, and is refreshed when the team changes or a BUFF creature levels up or turns rainbow. The level and rainbow growth of the bonus is a `StatMath` function with `BUFF_LEVEL_STEP` as a new constant; start it at 0.01 (1 % of the base bonus per level), to be tuned in P4-7. BUFF units follow the cursor but never target or fire. Don't change any existing creature's style; test with a BUFF creature defined in the test suite. Which creatures become BUFF is a later content decision.
+- **P2-6:** material counters sit at the **top right** of the screen. A counter goes up when the drop reaches the team (`MaterialDrop.collected`, from P2-5), not when `GameState` adds the material, so the number moves at the end of the drop animation. On start, area change and `game_loaded`, set the counters straight from `GameState` so they never drift from the real amounts (for example when a drop is cleared before it lands).
+- **P2-9:** a HUD element in the arena, separate from the P2-6 HUD:
+  - A column down the **left** side of the screen with one square per filled team slot, in slot order. It updates on team change, level-up, rainbow and `game_loaded`.
+  - Inside each square: a small `CreatureView` of the creature (rainbow if it is rainbow).
+  - **Top right** of the square: a small code-drawn icon for its attack style, one per style: SINGLE, SPREAD, PULSE and BUFF.
+  - **Bottom** of the square: a progress bar showing XP toward the next level (`xp / StatMath.xp_to_next(level)`), with the current level number drawn in the middle of the bar. The bar is green.
+  - At `StatMath.MAX_LEVEL` (100) the bar is full and solid yellow, with "100" drawn over it.
+  - All colours come from `Palette` (add named entries there if needed), and the drawing follows ART.md. Read level and XP from `GameState`, without doing stat math of its own.
+
+- **P2-8:** add `BUFF` to `CreatureDef.AttackStyle` and a per-creature list of buffed stats with their multipliers, as data in the `.tres`. The team's buff multiplier lives in `Stats`, combined into the final team stat, and is refreshed when the team changes or a BUFF creature levels up or turns rainbow. The level and rainbow growth of the bonus is a `StatMath` function with `BUFF_LEVEL_STEP` as a new constant; start it at 0.01 (1 % of the base bonus per level), to be tuned in P4-7. BUFF units follow the cursor but never target or fire. Test with a BUFF creature defined in the test suite. At the designer's request, `fernfox` (area 1) was made BUFF (fire rate x1.15, move speed x1.10) and `tools/economy_sim.gd` counts buffs in team DPS and team choice; its values are tuned in P4-7. Which other creatures become BUFF is a later content decision.
 - **P2-5:** also fix these issues from the P2-3 + P2-4 integration test:
   - Enemies draw on top of team units and projectiles: the Arena root has no y-sort and `Spawner` is its last child (`scenes/arena/arena.tscn`). Make enemies and team units sort by height together, so whoever is lower on screen draws in front.
   - `scripts/enemy.gd` adds itself to the group with the literal `&"enemies"`; use `Arena.ENEMY_GROUP` (same in `tests/test_spawner.gd`).

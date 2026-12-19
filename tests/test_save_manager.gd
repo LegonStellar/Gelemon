@@ -16,9 +16,20 @@ func after_test() -> void:
 
 func _cleanup() -> void:
 	SaveManager.delete_save(TEST_PATH)
-	var bad_path: String = TEST_PATH + SaveManager.BAD_SUFFIX
-	if FileAccess.file_exists(bad_path):
+	for bad_path: String in _bad_files():
 		DirAccess.remove_absolute(bad_path)
+	if DirAccess.dir_exists_absolute(TEST_PATH + SaveManager.TMP_SUFFIX):
+		DirAccess.remove_absolute(TEST_PATH + SaveManager.TMP_SUFFIX)
+
+
+## Every kept ".bad" copy of the test save.
+func _bad_files() -> Array[String]:
+	var out: Array[String] = []
+	var prefix: String = TEST_PATH.get_file() + SaveManager.BAD_SUFFIX
+	for file_name: String in DirAccess.get_files_at(TEST_PATH.get_base_dir()):
+		if file_name.begins_with(prefix):
+			out.append(TEST_PATH.get_base_dir().path_join(file_name))
+	return out
 
 
 func _write_text(path: String, text: String) -> void:
@@ -121,15 +132,107 @@ func test_corrupt_file_is_kept_and_state_untouched() -> void:
 	assert_bool(SaveManager.load_game(TEST_PATH)).is_false()
 	assert_dict(GameState.to_dict()).is_equal(before)
 	assert_bool(FileAccess.file_exists(TEST_PATH)).is_false()
-	assert_bool(FileAccess.file_exists(TEST_PATH + SaveManager.BAD_SUFFIX)).is_true()
+	assert_int(_bad_files().size()).is_equal(1)
 
 
-func test_save_from_newer_version_is_not_loaded() -> void:
-	var data: Dictionary = {"version": SaveManager.SAVE_VERSION + 1, "state": {"team_slots": 6}}
-	_write_text(TEST_PATH, JSON.stringify(data))
+func test_save_from_newer_version_is_kept_and_never_overwritten() -> void:
+	var text: String = JSON.stringify({"version": SaveManager.SAVE_VERSION + 1, "state": {"team_slots": 6}})
+	_write_text(TEST_PATH, text)
 	assert_bool(SaveManager.load_game(TEST_PATH)).is_false()
 	assert_int(GameState.team_slots).is_equal(1)
-	assert_bool(FileAccess.file_exists(TEST_PATH + SaveManager.BAD_SUFFIX)).is_true()
+	assert_bool(SaveManager.enabled).is_false()
+	# Left in place, not moved to .bad, and saving over it is refused.
+	assert_int(_bad_files().size()).is_equal(0)
+	assert_bool(SaveManager.save_game(TEST_PATH)).is_false()
+	assert_str(FileAccess.get_file_as_string(TEST_PATH)).is_equal(text)
+	# Deleting the save on purpose lifts the lock.
+	SaveManager.delete_save(TEST_PATH)
+	assert_bool(SaveManager.save_game(TEST_PATH)).is_true()
+
+
+func test_bad_saves_never_overwrite_each_other() -> void:
+	_write_text(TEST_PATH, "first broken save")
+	SaveManager.load_game(TEST_PATH)
+	_write_text(TEST_PATH, "second broken save")
+	SaveManager.load_game(TEST_PATH)
+	var kept: Array[String] = _bad_files()
+	assert_int(kept.size()).is_equal(2)
+	var texts: Array[String] = []
+	for bad_path: String in kept:
+		texts.append(FileAccess.get_file_as_string(bad_path))
+	assert_array(texts).contains_exactly_in_any_order(["first broken save", "second broken save"])
+
+
+func test_badly_formed_saves_are_rejected() -> void:
+	var cases: Array[String] = [
+		'{"version": null, "state": {}}',
+		'{"version": "1", "state": {}}',
+		'{"version": 0.5, "state": {}}',
+		'{"state": []}',
+		'{"state": {"creatures": [1, 2]}}',
+		'{"state": {"creatures": {"mossling": 3}}}',
+		'{"state": {"creatures": {"mossling": {"level": "high"}}}}',
+		'{"state": {"creatures": {"mossling": {"level": 0}}}}',
+		'{"state": {"creatures": {"mossling": {"xp": null}}}}',
+		'{"state": {"creatures": {"mossling": {"rainbow": "yes"}}}}',
+		'{"state": {"team": "mossling"}}',
+		'{"state": {"team": [1]}}',
+		'{"state": {"team_slots": 99}}',
+		'{"state": {"team_slots": null}}',
+		'{"state": {"materials": [3]}}',
+		'{"state": {"materials": {"leaf_fiber": -1}}}',
+		'{"state": {"skills": {"quick_study": "two"}}}',
+		'{"state": {"unlocked_areas": "forest"}}',
+		'{"state": {"current_area": 3}}',
+		'{"state": {"completed": "no"}}',
+	]
+	var before: Dictionary = GameState.to_dict()
+	for text: String in cases:
+		_write_text(TEST_PATH, text)
+		assert_bool(SaveManager.load_game(TEST_PATH)).override_failure_message(text).is_false()
+		assert_dict(GameState.to_dict()).override_failure_message(text).is_equal(before)
+		assert_bool(FileAccess.file_exists(TEST_PATH)).override_failure_message(text).is_false()
+	assert_int(_bad_files().size()).is_equal(cases.size())
+
+
+func test_write_failure_keeps_old_save() -> void:
+	GameState.add_material(&"amber_sap", 2)
+	SaveManager.save_game(TEST_PATH)
+	var good: String = FileAccess.get_file_as_string(TEST_PATH)
+	# A folder where the temp file should go makes the write fail.
+	DirAccess.make_dir_absolute(TEST_PATH + SaveManager.TMP_SUFFIX)
+	GameState.add_material(&"amber_sap", 5)
+	assert_bool(SaveManager.save_game(TEST_PATH)).is_false()
+	assert_str(FileAccess.get_file_as_string(TEST_PATH)).is_equal(good)
+
+
+func test_overwrite_leaves_no_temp_or_backup() -> void:
+	SaveManager.save_game(TEST_PATH)
+	assert_bool(SaveManager.save_game(TEST_PATH)).is_true()
+	assert_bool(FileAccess.file_exists(TEST_PATH + SaveManager.TMP_SUFFIX)).is_false()
+	assert_bool(FileAccess.file_exists(TEST_PATH + SaveManager.BACKUP_SUFFIX)).is_false()
+
+
+func test_recovers_from_temp_file_when_save_is_missing() -> void:
+	GameState.add_material(&"amber_sap", 6)
+	SaveManager.save_game(TEST_PATH)
+	DirAccess.rename_absolute(TEST_PATH, TEST_PATH + SaveManager.TMP_SUFFIX)
+	GameState.new_game()
+	assert_bool(SaveManager.load_game(TEST_PATH)).is_true()
+	assert_int(GameState.material_count(&"amber_sap")).is_equal(6)
+	assert_bool(FileAccess.file_exists(TEST_PATH)).is_true()
+	assert_bool(FileAccess.file_exists(TEST_PATH + SaveManager.TMP_SUFFIX)).is_false()
+
+
+func test_recovers_from_backup_when_temp_is_truncated() -> void:
+	GameState.add_material(&"amber_sap", 8)
+	SaveManager.save_game(TEST_PATH)
+	DirAccess.rename_absolute(TEST_PATH, TEST_PATH + SaveManager.BACKUP_SUFFIX)
+	_write_text(TEST_PATH + SaveManager.TMP_SUFFIX, '{"version": 1, "sta')
+	GameState.new_game()
+	assert_bool(SaveManager.load_game(TEST_PATH)).is_true()
+	assert_int(GameState.material_count(&"amber_sap")).is_equal(8)
+	assert_bool(FileAccess.file_exists(TEST_PATH)).is_true()
 
 
 func test_migrate_brings_save_to_current_version() -> void:

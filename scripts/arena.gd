@@ -2,6 +2,9 @@ class_name Arena
 extends Node2D
 ## Arena screen: the current area's isometric ground, the player's team and the camera.
 ## Spawner (P2-3) and team units (P2-4) add their nodes here and use the tile helpers below.
+## The root is y-sorted, and so are Team and Spawner, so enemies and team units sort by
+## height together: whoever is lower on screen draws in front. Ground sits below them
+## (z_index -1); projectiles, pulse rings and drops above them (z_index 1).
 
 ## Group every enemy node joins. Team units target nodes in it (see TeamTargets).
 const ENEMY_GROUP := &"enemies"
@@ -9,6 +12,7 @@ const ENEMY_GROUP := &"enemies"
 @onready var ground: TileMapLayer = $Ground
 @onready var team: TeamSquad = $Team
 @onready var camera: ArenaCamera = $Camera
+@onready var spawner: Spawner = $Spawner
 
 ## Id of the area the ground was built for.
 var area_id: StringName
@@ -19,6 +23,8 @@ func _ready() -> void:
 	# Loading a save changes current_area without area_changed; game_loaded covers it.
 	# GameState.new_game() emits area_changed itself.
 	EventBus.game_loaded.connect(sync_to_current_area)
+	# Material drops fly to the middle of the team.
+	spawner.pickup_target = func() -> Vector2: return team.goal
 	build(GameState.current_area)
 
 
@@ -46,9 +52,13 @@ func build(id: StringName) -> void:
 
 
 ## Rebuilds the ground if GameState.current_area is not the area it was built for.
+## Either way, shots and pulse rings in flight are cleared (the Spawner clears its own
+## enemies and drops on game_loaded).
 func sync_to_current_area() -> void:
 	if GameState.current_area != area_id:
 		build(GameState.current_area)
+	else:
+		team.clear_effects()
 
 
 ## Every ground cell (no particular order).

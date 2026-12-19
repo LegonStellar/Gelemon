@@ -22,7 +22,8 @@ var _units: Dictionary[StringName, TeamUnit] = {}
 var _mouse_inside: bool = true
 ## Units, y-sorted so lower creatures draw in front.
 var _unit_layer: Node2D
-## Projectiles and pulse rings, drawn above the units.
+## Projectiles and pulse rings, drawn above the units and enemies (z_index 1; the Arena
+## y-sorts units and enemies together at z_index 0).
 var _effects_layer: Node2D
 
 
@@ -33,6 +34,7 @@ func _init() -> void:
 	add_child(_unit_layer)
 	_effects_layer = Node2D.new()
 	_effects_layer.name = "Effects"
+	_effects_layer.z_index = 1
 	add_child(_effects_layer)
 
 
@@ -119,7 +121,7 @@ func clamp_to_board(pos: Vector2) -> Vector2:
 	return best
 
 
-## Frees every projectile and pulse ring at once (area change).
+## Frees every projectile and pulse ring at once (area change, game loaded).
 func clear_effects() -> void:
 	for child in _effects_layer.get_children():
 		_effects_layer.remove_child(child)

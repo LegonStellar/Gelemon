@@ -1,7 +1,11 @@
 class_name Enemy
 extends Node2D
 ## One enemy in the arena: a CreatureView plus its HP and the tile it stands on.
-## Created by the Spawner. Damage and defeat are handled by P2-4 / P2-5.
+## Created by the Spawner, which also runs the defeat flow when `defeated` fires.
+
+## Emitted once, on the hit that takes HP to 0. The enemy stays in the tree (not alive)
+## until whoever handles the defeat frees it.
+signal defeated(enemy: Enemy)
 
 var creature: CreatureDef
 var is_rainbow: bool = false
@@ -18,7 +22,7 @@ func setup(def: CreatureDef, rainbow: bool, health: float, tile: Vector2i) -> vo
 	max_hp = health
 	hp = health
 	cell = tile
-	add_to_group(&"enemies")
+	add_to_group(Arena.ENEMY_GROUP)
 	view = CreatureView.new()
 	view.creature = def
 	view.rainbow = rainbow
@@ -30,6 +34,14 @@ func is_alive() -> bool:
 	return hp > 0.0
 
 
-## One hit from a team unit. HP never goes below 0. The defeat flow is P2-5's job.
+## One hit from a team unit. HP never goes below 0. Flashes the view, and emits
+## `defeated` on the hit that takes HP to 0. Hits on a defeated enemy are ignored.
 func take_hit(damage: float) -> void:
+	if not is_alive():
+		return
 	hp = maxf(hp - damage, 0.0)
+	if is_alive():
+		if view != null:
+			view.play_hit()
+		return
+	defeated.emit(self)

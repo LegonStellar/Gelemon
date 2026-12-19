@@ -62,6 +62,13 @@ func _ready() -> void:
 	for sig in [EventBus.skill_bought, EventBus.material_gained]:
 		sig.connect(func(_a: Variant, _b: Variant) -> void: _refresh())
 	EventBus.game_loaded.connect(_refresh)
+	EventBus.area_changed.connect(func(_area: StringName) -> void: reset_view_state())
+	_refresh()
+
+
+## Clears the selection and refreshes; used when progress is replaced (new game).
+func reset_view_state() -> void:
+	_canvas.selected = &""
 	_refresh()
 
 
@@ -107,7 +114,14 @@ func _on_hovered(id: StringName) -> void:
 		_tooltip.visible = false
 		return
 	_tooltip_label.text = "%s\n%s" % [def.display_name, describe(def)]
+	_tooltip_label.custom_minimum_size.x = TOOLTIP_WIDTH
+	_tooltip_label.size.x = TOOLTIP_WIDTH
 	_tooltip.visible = true
+	_fit_tooltip()
+	_fit_tooltip.call_deferred()
+
+
+func _fit_tooltip() -> void:
 	_tooltip.reset_size()
 	_place_tooltip()
 

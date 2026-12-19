@@ -27,7 +27,7 @@ var origin: Vector2 = Vector2.ZERO
 var selected: StringName = &""
 var hovered: StringName = &""
 
-var _dragging: bool = false
+var _drag_button: int = 0 ## mouse button that started the current press/drag, 0 = none
 var _press_pos: Vector2 = Vector2.ZERO
 var _moved: bool = false
 var _time: float = 0.0
@@ -58,8 +58,19 @@ func _centre_if_untouched() -> void:
 
 
 func _process(delta: float) -> void:
-	_time += delta
-	queue_redraw()
+	if needs_animation():
+		_time += delta
+		queue_redraw()
+
+
+## True when the canvas is on screen and a node is glowing, so it must redraw every frame.
+func needs_animation() -> bool:
+	if not is_visible_in_tree():
+		return false
+	for id in Content.skills:
+		if state_of(Content.skills[id]) == State.AFFORDABLE:
+			return true
+	return false
 
 
 ## Screen position of the centre of a node.
@@ -111,17 +122,18 @@ func _gui_input(event: InputEvent) -> void:
 					_update_hover(button.position)
 			MOUSE_BUTTON_LEFT, MOUSE_BUTTON_MIDDLE:
 				if button.pressed:
-					_dragging = true
-					_moved = false
-					_press_pos = button.position
-				else:
-					if _dragging and not _moved and button.button_index == MOUSE_BUTTON_LEFT:
+					if _drag_button == 0:
+						_drag_button = button.button_index
+						_moved = false
+						_press_pos = button.position
+				elif button.button_index == _drag_button:
+					if not _moved and _drag_button == MOUSE_BUTTON_LEFT:
 						selected = node_at(button.position)
 						node_selected.emit(selected)
-					_dragging = false
+					_drag_button = 0
 	elif event is InputEventMouseMotion:
 		var motion := event as InputEventMouseMotion
-		if _dragging:
+		if _drag_button != 0:
 			if not _moved and motion.position.distance_to(_press_pos) > DRAG_THRESHOLD:
 				_moved = true
 				_view_moved = true

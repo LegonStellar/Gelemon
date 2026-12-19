@@ -112,3 +112,64 @@ func test_wheel_event_recomputes_hover() -> void:
 	_canvas._gui_input(_wheel(cursor, MOUSE_BUTTON_WHEEL_DOWN))
 	assert_str(String(_canvas.hovered)).is_equal(String(_canvas.node_at(cursor)))
 	assert_str(String(_canvas.hovered)).is_not_equal("second_slot")
+
+
+func _click(button: int, pressed: bool, pos: Vector2) -> void:
+	var e := InputEventMouseButton.new()
+	e.button_index = button
+	e.pressed = pressed
+	e.position = pos
+	_canvas._gui_input(e)
+
+
+func test_other_button_does_not_end_press() -> void:
+	var pos := _canvas.node_screen_pos(Content.skill(&"second_slot"))
+	_click(MOUSE_BUTTON_LEFT, true, pos)
+	_click(MOUSE_BUTTON_MIDDLE, true, pos)
+	_click(MOUSE_BUTTON_MIDDLE, false, pos)
+	_click(MOUSE_BUTTON_LEFT, false, pos)
+	assert_str(String(_canvas.selected)).is_equal("second_slot")
+
+
+func test_left_tap_does_not_stop_middle_drag() -> void:
+	_click(MOUSE_BUTTON_MIDDLE, true, Vector2(100, 100))
+	var m := InputEventMouseMotion.new()
+	m.position = Vector2(200, 100)
+	m.relative = Vector2(100, 0)
+	_canvas._gui_input(m)
+	_click(MOUSE_BUTTON_LEFT, true, Vector2(5, 5))
+	_click(MOUSE_BUTTON_LEFT, false, Vector2(5, 5))
+	var before := _canvas.origin
+	m.relative = Vector2(30, 0)
+	_canvas._gui_input(m)
+	assert_float(_canvas.origin.x - before.x).is_equal(30.0)
+
+
+func test_no_animation_when_idle_or_hidden() -> void:
+	assert_bool(_canvas.needs_animation()).is_false()
+	var def := Content.skill(&"forest_might")
+	GameState.add_material(def.cost_material, def.cost_at(0))
+	assert_bool(_canvas.needs_animation()).is_true()
+	_canvas.hide()
+	assert_bool(_canvas.needs_animation()).is_false()
+
+
+func test_new_game_signal_clears_selection() -> void:
+	var screen: SkillTree = auto_free(load("res://scenes/skill_tree/skill_tree.tscn").instantiate())
+	screen.size = Vector2(1280, 720)
+	add_child(screen)
+	screen._canvas.selected = &"forest_might"
+	screen._refresh()
+	assert_bool(screen._buy_panel.visible).is_true()
+	EventBus.area_changed.emit(&"forest")
+	assert_str(String(screen._canvas.selected)).is_empty()
+	assert_bool(screen._buy_panel.visible).is_false()
+
+
+func test_tooltip_width_set_before_placement() -> void:
+	var screen: SkillTree = auto_free(load("res://scenes/skill_tree/skill_tree.tscn").instantiate())
+	screen.size = Vector2(1280, 720)
+	add_child(screen)
+	screen._on_hovered(&"forest_might")
+	assert_float(screen._tooltip_label.size.x).is_equal(SkillTree.TOOLTIP_WIDTH)
+	assert_bool(screen._tooltip.visible).is_true()

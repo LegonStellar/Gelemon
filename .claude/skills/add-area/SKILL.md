@@ -13,5 +13,6 @@ description: Add a Gelemon area with its 7 creatures and 3 materials as data. Us
    - `creature_ids` (7), `material_ids` (3, index = tier), `tile_ramp`
    - `grid_size`: arena size in isometric tiles (columns, rows). Default `Vector2i(16, 16)`, which fits a 1280x720 screen at zoom 1. Leave it at the default unless the design asks for a bigger or smaller arena (for example the special area); a bigger grid spreads enemies out, so check spawn pacing with `balance-check` after changing it.
    - `unlock_skill_id`: the skill node that unlocks it (create it with `add-skill-node`, effect kind AREA_UNLOCK, `scope_id` = this area)
-5. If the area needs a new ramp, add it to `Palette.RAMPS` (4 shades, dark to light) and mention it in your summary.
-6. Run the tests and look at the creatures in the game.
+5. Set the area's `decorations` dictionary (kind name -> count, see `ArenaDecor.KIND_NAMES` and `forest.tres`) so the arena looks like its place. Reuse kinds where they fit (rock, grass, bush); a new kind (cactus, lava river, ice ...) is a new `Kind` plus a `_draw_*` function in `scripts/view/arena_decor.gd`, drawn with `Palette` ramps only. Keep it sparse: area 1 uses about 6 trees, 4 bushes, 3 rocks, 10 grass, 8 flowers and 1 path on a 16x16 grid, so the field stays open (tall kinds block tiles). Props are only placed where their whole shadow lies on the board. The background follows `tile_ramp` automatically.
+6. If the area needs a new ramp, add it to `Palette.RAMPS` (4 shades, dark to light) and mention it in your summary.
+7. Run the tests and look at the creatures in the game.

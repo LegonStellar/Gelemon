@@ -41,6 +41,22 @@ const RARITY_RARE := Color("ef6f6c")
 const UI_PANEL_ALPHA := Color(0.14, 0.125, 0.2, 0.8)
 
 
+## Background colours for an arena (P2-11): flat bands from the dark top to the lighter
+## bottom, derived from the area ramp and the outline colour.
+const BACKGROUND_BANDS := 6
+
+
+## Colour of background band `index` (0 = top) for an area ramp.
+static func background_band(name: StringName, index: int) -> Color:
+	var t := float(index) / float(maxi(BACKGROUND_BANDS - 1, 1))
+	return OUTLINE.lerp(shade(name, 0), 0.55 + 0.35 * t)
+
+
+## Slightly lighter colour for the background's pattern marks.
+static func background_mark(name: StringName) -> Color:
+	return OUTLINE.lerp(shade(name, 1), 0.45)
+
+
 static func ramp(name: StringName) -> Array:
 	return RAMPS.get(name, RAMPS[&"stone"])
 

@@ -104,9 +104,9 @@ func pick_creature(area_id: StringName) -> CreatureDef:
 	return candidates[rng.randi_range(0, candidates.size() - 1)]
 
 
-## A random ground cell with no enemy on it, as a one-element array (empty if none is free).
+## A random ground cell with no enemy and no solid decoration on it, as a one-element array (empty if none is free).
 func pick_free_cell(arena: Arena) -> Array[Vector2i]:
-	var taken: Dictionary = {}
+	var taken: Dictionary = arena.blocked_cells().duplicate()
 	for enemy in _enemies:
 		if is_instance_valid(enemy):
 			taken[enemy.cell] = true

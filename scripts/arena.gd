@@ -10,6 +10,10 @@ extends Node2D
 const ENEMY_GROUP := &"enemies"
 
 @onready var ground: TileMapLayer = $Ground
+## Solid decorations live here, y-sorted with the Team and Spawner nodes (see ArenaDecor).
+@onready var props: Node2D = $Props
+@onready var decor: ArenaDecor = $Decor
+@onready var background: ArenaBackground = $Background
 @onready var team: TeamSquad = $Team
 @onready var camera: ArenaCamera = $Camera
 @onready var spawner: Spawner = $Spawner
@@ -46,6 +50,9 @@ func build(id: StringName) -> void:
 		for x in def.grid_size.x:
 			var variant := IsoTiles.pick_variant(rng.randf())
 			ground.set_cell(Vector2i(x, y), IsoTiles.SOURCE_ID, IsoTiles.atlas_coords(variant))
+	background.set_ramp(def.tile_ramp)
+	decor.tall_parent = props
+	decor.rebuild(def, cell_to_world, board_polygon())
 	camera.bounds = world_bounds()
 	camera.reset_view()
 	team.clear_effects()
@@ -61,6 +68,12 @@ func sync_to_current_area() -> void:
 		build(GameState.current_area)
 	else:
 		team.clear_effects()
+
+
+## Cells blocked by solid decorations, as a set (cell -> true). Enemies never spawn there;
+## team units are not affected.
+func blocked_cells() -> Dictionary:
+	return decor.blocked_cells()
 
 
 ## Every ground cell (no particular order).

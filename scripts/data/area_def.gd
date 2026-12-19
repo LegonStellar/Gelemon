@@ -20,3 +20,6 @@ extends Resource
 ## Skill node that unlocks this area. Empty for the first area.
 @export var unlock_skill_id: StringName
 @export var is_special: bool = false
+## Decorations (P2-11): prop kind (see ArenaDecor.Kind names, e.g. "tree") -> how many are
+## placed at random each time the area loads. Kinds an area does not list are not drawn.
+@export var decorations: Dictionary = {}

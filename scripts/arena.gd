@@ -1,0 +1,76 @@
+class_name Arena
+extends Node2D
+## Arena screen: the current area's isometric ground and the camera.
+## Spawner (P2-3) and team units (P2-4) add their nodes here and use the tile helpers below.
+
+@onready var ground: TileMapLayer = $Ground
+@onready var camera: ArenaCamera = $Camera
+
+## Id of the area the ground was built for.
+var area_id: StringName
+
+
+func _ready() -> void:
+	EventBus.area_changed.connect(_on_area_changed)
+	# Loading a save changes current_area without area_changed; game_loaded covers it.
+	# GameState.new_game() emits area_changed itself.
+	EventBus.game_loaded.connect(sync_to_current_area)
+	build(GameState.current_area)
+
+
+## Rebuilds the ground for an area: its tile ramp, grid size and decorations.
+func build(id: StringName) -> void:
+	var def := Content.area(id)
+	if def == null:
+		push_error("Arena: unknown area '%s'" % id)
+		return
+	area_id = id
+	ground.clear()
+	ground.tile_set = IsoTiles.build_tile_set(def.tile_ramp)
+	# Same area id -> same layout every visit.
+	var rng := RandomNumberGenerator.new()
+	rng.seed = hash(String(id))
+	for y in def.grid_size.y:
+		for x in def.grid_size.x:
+			var variant := IsoTiles.pick_variant(rng.randf())
+			ground.set_cell(Vector2i(x, y), IsoTiles.SOURCE_ID, IsoTiles.atlas_coords(variant))
+	camera.bounds = world_bounds()
+	camera.reset_view()
+
+
+## Rebuilds the ground if GameState.current_area is not the area it was built for.
+func sync_to_current_area() -> void:
+	if GameState.current_area != area_id:
+		build(GameState.current_area)
+
+
+## Every ground cell (no particular order).
+func tile_cells() -> Array[Vector2i]:
+	return ground.get_used_cells()
+
+
+## World position of the centre of a cell's top face.
+func cell_to_world(cell: Vector2i) -> Vector2:
+	return ground.to_global(ground.map_to_local(cell))
+
+
+## Cell under a world position.
+func world_to_cell(world_pos: Vector2) -> Vector2i:
+	return ground.local_to_map(ground.to_local(world_pos))
+
+
+## World rectangle covering every ground tile (top faces).
+func world_bounds() -> Rect2:
+	var cells := tile_cells()
+	if cells.is_empty():
+		return Rect2()
+	var half := Vector2(IsoTiles.TILE_SIZE) / 2.0
+	var rect := Rect2(cell_to_world(cells[0]), Vector2.ZERO)
+	for cell in cells:
+		var center := cell_to_world(cell)
+		rect = rect.expand(center - half).expand(center + half)
+	return rect
+
+
+func _on_area_changed(id: StringName) -> void:
+	build(id)

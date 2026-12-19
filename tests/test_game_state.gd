@@ -64,3 +64,14 @@ func test_save_round_trip() -> void:
 	GameState.from_dict(json)
 	assert_int(GameState.material_count(&"amber_sap")).is_equal(7)
 	assert_bool(GameState.is_rainbow(&"elderwisp")).is_true()
+
+
+func test_new_game_emits_area_changed_with_starter_area() -> void:
+	GameState.unlock_area(&"rift")
+	GameState.travel_to(&"rift")
+	var seen: Array[StringName] = []
+	var record := func(id: StringName) -> void: seen.append(id)
+	EventBus.area_changed.connect(record)
+	GameState.new_game()
+	EventBus.area_changed.disconnect(record)
+	assert_array(seen).contains_exactly([GameState.STARTER_AREA])

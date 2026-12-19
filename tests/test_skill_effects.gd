@@ -23,7 +23,7 @@ func _grant(id: StringName, effects: Array[SkillEffect], rank: int) -> void:
 
 
 func after_test() -> void:
-	for id: StringName in [&"t_spawn", &"t_spawn_area", &"t_yield", &"t_yield_area"]:
+	for id: StringName in [&"t_spawn", &"t_spawn_area", &"t_yield", &"t_yield_area", &"t_rainbow_rift", &"t_rainbow_forest"]:
 		Content.skills.erase(id)
 
 
@@ -84,3 +84,21 @@ func test_global_and_area_spawn_rate_stack() -> void:
 func test_area_spawn_interval_has_floor() -> void:
 	_grant(&"t_spawn_area", [_effect(SkillEffect.Kind.SPAWN_RATE, 1000.0, SkillEffect.Scope.AREA, &"area_a")], 1)
 	assert_float(Stats.spawn_interval(&"area_a")).is_equal(StatMath.MIN_SPAWN_INTERVAL)
+
+
+func test_rainbow_chance_matches_area_scope_on_spawn_area() -> void:
+	_grant(&"t_rainbow_rift", [_effect(SkillEffect.Kind.RAINBOW_CHANCE, 1.0, SkillEffect.Scope.AREA, &"rift")], 1)
+	var forest_creature := Content.creature(&"mossling")
+	var base := StatMath.rainbow_chance(1.0)
+	# Rift-scoped node applies to a forest creature spawned in the rift...
+	assert_float(Stats.rainbow_chance(forest_creature, &"rift")).is_equal_approx(base * 2.0, 0.00001)
+	# ...and not in the forest.
+	assert_float(Stats.rainbow_chance(forest_creature, &"forest")).is_equal_approx(base, 0.00001)
+
+
+func test_forest_scoped_rainbow_does_not_apply_in_rift() -> void:
+	_grant(&"t_rainbow_forest", [_effect(SkillEffect.Kind.RAINBOW_CHANCE, 1.0, SkillEffect.Scope.AREA, &"forest")], 1)
+	var forest_creature := Content.creature(&"mossling")
+	assert_float(Stats.rainbow_chance(forest_creature, &"rift")).is_equal_approx(StatMath.rainbow_chance(1.0), 0.00001)
+	# Without a spawn area the creature's home area is used, as before.
+	assert_float(Stats.rainbow_chance(forest_creature)).is_equal_approx(StatMath.rainbow_chance(2.0), 0.00001)

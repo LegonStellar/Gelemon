@@ -2,6 +2,7 @@
 
 [ext_resource type="Script" path="res://scripts/arena.gd" id="1_arena"]
 [ext_resource type="Script" path="res://scripts/arena_camera.gd" id="2_camera"]
+[ext_resource type="Script" path="res://scripts/spawner.gd" id="3_spawner"]
 
 [node name="Arena" type="Node2D"]
 script = ExtResource("1_arena")
@@ -10,3 +11,7 @@ script = ExtResource("1_arena")
 
 [node name="Camera" type="Camera2D" parent="."]
 script = ExtResource("2_camera")
+
+[node name="Spawner" type="Node2D" parent="."]
+y_sort_enabled = true
+script = ExtResource("3_spawner")

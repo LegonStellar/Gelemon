@@ -29,6 +29,10 @@ const UI_TEXT_DIM := Color("a39db3")
 const UI_ACCENT := Color("ffcf5c")
 const UI_GOOD := Color("7bd389")
 const UI_BAD := Color("ef6f6c")
+## Rarity colours, one per CreatureDef.Tier (common, uncommon, rare). Use rarity_color().
+const RARITY_COMMON := Color("f2eee6")
+const RARITY_UNCOMMON := Color("7bd389")
+const RARITY_RARE := Color("ef6f6c")
 ## Dark backing for HUD counters and toasts.
 const UI_PANEL_ALPHA := Color(0.14, 0.125, 0.2, 0.8)
 
@@ -40,3 +44,14 @@ static func ramp(name: StringName) -> Array:
 static func shade(name: StringName, index: int) -> Color:
 	var r := ramp(name)
 	return r[clampi(index, 0, r.size() - 1)]
+
+
+## Colour for a creature tier (CreatureDef.Tier): white, green, red.
+static func rarity_color(tier: CreatureDef.Tier) -> Color:
+	match tier:
+		CreatureDef.Tier.UNCOMMON:
+			return RARITY_UNCOMMON
+		CreatureDef.Tier.RARE:
+			return RARITY_RARE
+		_:
+			return RARITY_COMMON

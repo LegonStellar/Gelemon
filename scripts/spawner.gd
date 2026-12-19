@@ -7,10 +7,6 @@ extends Node2D
 
 ## Emitted after an enemy's defeat has been handed to GameState and its drops spawned.
 signal enemy_defeated(enemy: Enemy)
-## Emitted when a hit lands on an enemy (the HUD shows a damage number).
-signal enemy_damaged(enemy: Enemy, amount: float)
-## Emitted when a material drop reaches the team (the HUD moves its counter).
-signal drop_collected(material_id: StringName, amount: int)
 
 ## Random source; tests replace it with a seeded one.
 var rng := RandomNumberGenerator.new()
@@ -86,7 +82,6 @@ func add_enemy(def: CreatureDef, rainbow: bool, cell: Vector2i) -> Enemy:
 	_enemies.append(enemy)
 	enemy.tree_exiting.connect(_on_enemy_exiting.bind(enemy))
 	enemy.defeated.connect(_on_enemy_defeated)
-	enemy.damaged.connect(enemy_damaged.emit)
 	return enemy
 
 
@@ -181,7 +176,6 @@ func _spawn_drop(def: MaterialDef, amount: int, at: Vector2) -> void:
 		return
 	var drop := MaterialDrop.new()
 	drop.setup(def, amount, _drop_layer.to_local(at), pickup_target)
-	drop.collected.connect(drop_collected.emit)
 	_drop_layer.add_child(drop)
 
 

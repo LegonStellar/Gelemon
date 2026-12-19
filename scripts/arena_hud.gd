@@ -50,13 +50,13 @@ func _ready() -> void:
 	EventBus.game_loaded.connect(refresh_counters)
 	EventBus.creature_unlocked.connect(_on_creature_unlocked)
 	EventBus.creature_became_rainbow.connect(_on_creature_rainbow)
+	EventBus.material_collected.connect(_on_drop_collected)
+	EventBus.enemy_damaged.connect(_on_enemy_damaged)
 
 
-## Hooks the HUD to an arena's spawner. Call once the arena's children are ready.
+## Hooks the HUD to an arena (damage numbers are placed in it). Call once it is ready.
 func attach(target: Arena) -> void:
 	arena = target
-	arena.spawner.drop_collected.connect(_on_drop_collected)
-	arena.spawner.enemy_damaged.connect(_on_enemy_damaged)
 	refresh_counters()
 
 
@@ -101,6 +101,15 @@ func damage_numbers() -> Array[Label]:
 	return out
 
 
+## Colour of the live toasts' text, oldest first.
+func toast_colors() -> Array[Color]:
+	var out: Array[Color] = []
+	for toast in _toast_box.get_children():
+		if not toast.is_queued_for_deletion():
+			out.append((toast.get_child(0) as Label).get_theme_color("font_color"))
+	return out
+
+
 ## Shows a message at the top of the screen for a moment.
 func show_toast(text: String, color: Color = Palette.UI_TEXT) -> void:
 	var panel := PanelContainer.new()
@@ -131,8 +140,8 @@ func show_toast(text: String, color: Color = Palette.UI_TEXT) -> void:
 
 
 ## Floats a damage number up from an enemy.
-func show_damage(enemy: Enemy, amount: float) -> void:
-	if arena == null or not is_instance_valid(enemy):
+func show_damage(world_position: Vector2, amount: float) -> void:
+	if arena == null:
 		return
 	if _number_layer == null:
 		_number_layer = Node2D.new()
@@ -147,7 +156,7 @@ func show_damage(enemy: Enemy, amount: float) -> void:
 	label.add_theme_constant_override("outline_size", int(Palette.OUTLINE_WIDTH) * 2)
 	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	label.size = label.get_minimum_size()
-	var start := _number_layer.to_local(enemy.global_position) \
+	var start := _number_layer.to_local(world_position) \
 			+ Vector2(_rng.randf_range(-DAMAGE_JITTER, DAMAGE_JITTER) - label.size.x / 2.0, -DAMAGE_START_HEIGHT)
 	label.position = start
 	_number_layer.add_child(label)
@@ -194,8 +203,8 @@ func _on_drop_collected(material_id: StringName, amount: int) -> void:
 	_set_displayed(material_id, value)
 
 
-func _on_enemy_damaged(enemy: Enemy, amount: float) -> void:
-	show_damage(enemy, amount)
+func _on_enemy_damaged(_creature_id: StringName, amount: float, world_position: Vector2) -> void:
+	show_damage(world_position, amount)
 
 
 func _on_area_changed(area_id: StringName) -> void:
@@ -205,10 +214,10 @@ func _on_area_changed(area_id: StringName) -> void:
 func _on_creature_unlocked(creature_id: StringName) -> void:
 	var def := Content.creature(creature_id)
 	if def != null:
-		show_toast("New creature: %s!" % def.display_name, Palette.UI_ACCENT)
+		show_toast("New creature: %s!" % def.display_name, Palette.rarity_color(def.tier))
 
 
 func _on_creature_rainbow(creature_id: StringName) -> void:
 	var def := Content.creature(creature_id)
 	if def != null:
-		show_toast("Rainbow %s!" % def.display_name, Palette.UI_ACCENT)
+		show_toast("Rainbow %s!" % def.display_name, Palette.rarity_color(def.tier))

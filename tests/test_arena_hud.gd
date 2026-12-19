@@ -54,7 +54,7 @@ func test_counters_resync_on_game_loaded_and_never_drift() -> void:
 	EventBus.game_loaded.emit()
 	assert_int(arena.hud.counter_value(mat)).is_equal(12)
 	# A collected drop never pushes the counter past the real amount.
-	arena.spawner.drop_collected.emit(mat, 50)
+	EventBus.material_collected.emit(mat, 50)
 	assert_int(arena.hud.counter_value(mat)).is_equal(12)
 
 
@@ -80,3 +80,27 @@ func test_toasts_for_unlock_and_rainbow() -> void:
 	var name := Content.creature(&"glowcap").display_name
 	assert_str(texts[0]).contains(name)
 	assert_str(texts[1]).contains(name).contains("Rainbow")
+
+
+func test_signals_arrive_through_event_bus() -> void:
+	var arena := _arena()
+	var mat := _material_of(&"glowcap")
+	GameState.add_material(mat, 3)
+	EventBus.material_collected.emit(mat, 2)
+	assert_int(arena.hud.counter_value(mat)).is_equal(2)
+	EventBus.enemy_damaged.emit(&"glowcap", 9.0, Vector2(10, 10))
+	assert_int(arena.hud.damage_numbers().size()).is_equal(1)
+
+
+func test_toast_colour_follows_tier() -> void:
+	var arena := _arena()
+	var def := Content.creature(&"glowcap")
+	GameState.unlock_creature(&"glowcap")
+	assert_object(arena.hud.toast_colors()[0]).is_equal(Palette.rarity_color(def.tier))
+
+
+func test_rarity_colours_cover_all_tiers() -> void:
+	assert_object(Palette.rarity_color(CreatureDef.Tier.COMMON)).is_equal(Palette.RARITY_COMMON)
+	assert_object(Palette.rarity_color(CreatureDef.Tier.UNCOMMON)).is_equal(Palette.RARITY_UNCOMMON)
+	assert_object(Palette.rarity_color(CreatureDef.Tier.RARE)).is_equal(Palette.RARITY_RARE)
+	assert_bool(Palette.RARITY_COMMON == Palette.RARITY_RARE).is_false()

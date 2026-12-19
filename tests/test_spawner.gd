@@ -40,7 +40,7 @@ func test_spawn_places_enemy_with_hp_on_free_tile() -> void:
 	var expected := Stats.enemy_hp(enemy.creature.id, GameState.current_area, enemy.is_rainbow)
 	assert_float(enemy.max_hp).is_equal(expected)
 	assert_vector(Vector2(enemy.cell)).is_not_equal(Vector2(-1, -1))
-	assert_bool(enemy.is_in_group(&"enemies")).is_true()
+	assert_bool(enemy.is_in_group(Arena.ENEMY_GROUP)).is_true()
 
 
 func test_spawn_cap() -> void:

@@ -36,7 +36,7 @@ Status: `done` (in the starter project), `partial` (started in the starter, fini
 | P2-3 | Spawner: tier weights, rainbow roll (`Stats.rainbow_chance`), free-tile placement, spawn cap | P1-1, P2-1 | 5 | done |
 | P2-4 | Team units: follow cursor, pick nearest target, auto-fire with SINGLE / SPREAD / PULSE, projectiles | P1-2, P2-1 | 6 | done |
 | P2-7 | Area 1 content (7 creatures, 3 materials) | P0-4, P2-2 | 5 | done |
-| P2-5 | Defeat flow: call `GameState.on_enemy_defeated`, drop pickup animation, enemy removal | P2-3, P2-4 | 7 | todo |
+| P2-5 | Defeat flow: call `GameState.on_enemy_defeated`, drop pickup animation, enemy removal | P2-3, P2-4 | 7 | done |
 | P2-6 | Arena HUD: material counters, damage numbers, unlock and rainbow toasts | P1-4, P2-5 | 8 | todo |
 | P2-8 | BUFF attack style: support creatures that multiply the team's stats (see DESIGN.md, Creatures) | P1-2, P2-4 | 7 | todo |
 | P2-9 | Party HUD: column on the left listing team creatures with portrait, attack style icon, level and XP bar | P2-2, P2-8 | 8 | todo |

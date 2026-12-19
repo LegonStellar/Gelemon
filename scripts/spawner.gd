@@ -1,15 +1,32 @@
 class_name Spawner
 extends Node2D
-## Spawns enemies on free arena tiles. Child of the Arena.
+## Spawns enemies on free arena tiles and runs their defeat flow. Child of the Arena.
 ## Timing comes from Stats.spawn_interval(); tier weights and the spawn cap from StatMath.
+## Defeat: GameState.on_enemy_defeated (unlock, rainbow, XP, material), a MaterialDrop per
+## material gained, the CreatureView defeat pop, then the enemy is removed and its tile freed.
+
+## Emitted after an enemy's defeat has been handed to GameState and its drops spawned.
+signal enemy_defeated(enemy: Enemy)
 
 ## Random source; tests replace it with a seeded one.
 var rng := RandomNumberGenerator.new()
 ## Turn off to stop timed spawning (tests call spawn() by hand).
 var active: bool = true
+## Returns the global position drops fly to (Arena sets it to the team). Unset = drops
+## shrink where they land.
+var pickup_target: Callable
 
 var _enemies: Array[Enemy] = []
 var _timer: float = 0.0
+## Material drops, drawn above enemies and team units.
+var _drop_layer: Node2D
+
+
+func _init() -> void:
+	_drop_layer = Node2D.new()
+	_drop_layer.name = "Drops"
+	_drop_layer.z_index = 1
+	add_child(_drop_layer)
 
 
 func _ready() -> void:
@@ -49,12 +66,22 @@ func spawn() -> Enemy:
 	if def == null or cell_opt.is_empty():
 		return null
 	var rainbow := rng.randf() < Stats.rainbow_chance(def, GameState.current_area)
+	return add_enemy(def, rainbow, cell_opt[0])
+
+
+## Places one enemy of `def` on `cell` with its HP from Stats, and wires its defeat flow.
+## spawn() uses it after its rolls; tests call it to place a known creature.
+## Does not check the cap or whether the cell is free.
+func add_enemy(def: CreatureDef, rainbow: bool, cell: Vector2i) -> Enemy:
+	var arena := get_parent() as Arena
 	var enemy := Enemy.new()
-	enemy.setup(def, rainbow, Stats.enemy_hp(def.id, GameState.current_area, rainbow), cell_opt[0])
-	enemy.position = to_local(arena.cell_to_world(cell_opt[0]))
+	enemy.setup(def, rainbow, Stats.enemy_hp(def.id, GameState.current_area, rainbow), cell)
+	if arena != null:
+		enemy.position = to_local(arena.cell_to_world(cell))
 	add_child(enemy)
 	_enemies.append(enemy)
 	enemy.tree_exiting.connect(_on_enemy_exiting.bind(enemy))
+	enemy.defeated.connect(_on_enemy_defeated)
 	return enemy
 
 
@@ -93,21 +120,63 @@ func pick_free_cell(arena: Arena) -> Array[Vector2i]:
 	return result
 
 
-## Removes an enemy and frees its tile (P2-5 calls this after a defeat).
+## Removes an enemy and frees its tile (the defeat flow calls this when the pop ends).
 func remove_enemy(enemy: Enemy) -> void:
 	_enemies.erase(enemy)
 	if is_instance_valid(enemy):
 		enemy.queue_free()
 
 
-## Removes every enemy and restarts the spawn timer.
+## Material drops still animating.
+func drops() -> Array[MaterialDrop]:
+	var out: Array[MaterialDrop] = []
+	for child in _drop_layer.get_children():
+		if child is MaterialDrop and not child.is_queued_for_deletion():
+			out.append(child)
+	return out
+
+
+## Removes every enemy and drop, and restarts the spawn timer.
 func clear() -> void:
 	var old := _enemies.duplicate()
 	_enemies.clear()
 	for enemy: Enemy in old:
 		if is_instance_valid(enemy):
 			enemy.queue_free()
+	for drop in _drop_layer.get_children():
+		_drop_layer.remove_child(drop)
+		drop.queue_free()
 	_timer = 0.0
+
+
+## The defeat flow for one enemy (connected to Enemy.defeated).
+func _on_enemy_defeated(enemy: Enemy) -> void:
+	if not _enemies.has(enemy) or enemy.creature == null:
+		return
+	# Note exactly what GameState hands out, so the drops show the real material.
+	var gained: Array[Dictionary] = []
+	var listener := func(material_id: StringName, amount: int) -> void:
+		gained.append({"id": material_id, "amount": amount})
+	EventBus.material_gained.connect(listener)
+	GameState.on_enemy_defeated(enemy.creature.id, enemy.is_rainbow)
+	EventBus.material_gained.disconnect(listener)
+	for gain in gained:
+		_spawn_drop(Content.material(gain.id), gain.amount, enemy.global_position)
+	enemy_defeated.emit(enemy)
+	# The enemy keeps its tile until the pop ends, so nothing spawns on top of it.
+	if enemy.view == null:
+		remove_enemy(enemy)
+		return
+	enemy.view.defeat_finished.connect(remove_enemy.bind(enemy), CONNECT_ONE_SHOT)
+	enemy.view.play_defeat()
+
+
+func _spawn_drop(def: MaterialDef, amount: int, at: Vector2) -> void:
+	if def == null:
+		return
+	var drop := MaterialDrop.new()
+	drop.setup(def, amount, _drop_layer.to_local(at), pickup_target)
+	_drop_layer.add_child(drop)
 
 
 func _on_enemy_exiting(enemy: Enemy) -> void:

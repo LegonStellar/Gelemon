@@ -14,11 +14,19 @@ signal settings_requested
 const TOOLTIP_OFFSET := Vector2(18, 18)
 const PANEL_MARGIN := 16.0
 const TOOLTIP_WIDTH := 280.0
+const GRID_COLUMNS := 3
+const GRID_SEPARATION := 14
+const ICON_BOX := 24.0
 
 var _canvas: SkillTreeCanvas
 var _tooltip: PanelContainer
 var _tooltip_label: Label
-var _materials_label: Label
+var _tooltip_cost_row: HBoxContainer
+var _tooltip_cost_label: Label
+var _tooltip_cost_icon: Control
+var _tooltip_extra_label: Label
+## Corner grid of material squares, one row per area with collected materials.
+var _grid: GridContainer
 var _close_button: Button
 ## Bottom-right row with the Team button and the settings cog.
 var _nav_row: HBoxContainer
@@ -32,11 +40,12 @@ func _ready() -> void:
 	_canvas.node_clicked.connect(_on_node_clicked)
 	_canvas.node_hovered.connect(_on_hovered)
 
-	_materials_label = Label.new()
-	_materials_label.position = Vector2(PANEL_MARGIN, PANEL_MARGIN)
-	_materials_label.add_theme_color_override("font_color", Palette.UI_TEXT)
-	_materials_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(_materials_label)
+	_grid = GridContainer.new()
+	_grid.columns = GRID_COLUMNS
+	_grid.position = Vector2(PANEL_MARGIN, PANEL_MARGIN)
+	_grid.add_theme_constant_override("h_separation", GRID_SEPARATION)
+	_grid.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(_grid)
 
 	_close_button = Button.new()
 	_close_button.text = "X"
@@ -64,6 +73,16 @@ func _ready() -> void:
 	_tooltip_label.custom_minimum_size.x = TOOLTIP_WIDTH
 	_tooltip_label.add_theme_color_override("font_color", Palette.UI_TEXT)
 	_tooltip.get_child(0).add_child(_tooltip_label)
+	_tooltip_cost_row = HBoxContainer.new()
+	_tooltip_cost_label = _plain_label()
+	_tooltip_cost_row.add_child(_tooltip_cost_label)
+	_tooltip_cost_icon = _icon_holder(null)
+	_tooltip_cost_row.add_child(_tooltip_cost_icon)
+	_tooltip.get_child(0).add_child(_tooltip_cost_row)
+	_tooltip_extra_label = _plain_label()
+	_tooltip_extra_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_tooltip_extra_label.custom_minimum_size.x = TOOLTIP_WIDTH
+	_tooltip.get_child(0).add_child(_tooltip_extra_label)
 	_tooltip.visible = false
 
 	for sig in [EventBus.skill_bought, EventBus.material_gained]:
@@ -72,21 +91,68 @@ func _ready() -> void:
 	_refresh()
 
 
-## Text of the hover tooltip for one node.
+## Text of the hover tooltip for one node. The cost shows no material name: the tooltip
+## draws the material's icon after it.
 func describe(def: SkillNodeDef) -> String:
+	var parts := _tooltip_parts(def)
+	var lines: Array[String] = [parts.head]
+	if parts.cost != "":
+		lines.append(parts.cost)
+	if parts.extra != "":
+		lines.append(parts.extra)
+	return "\n".join(lines)
+
+
+func _tooltip_parts(def: SkillNodeDef) -> Dictionary:
 	var rank := GameState.skill_rank(def.id)
-	var lines: Array[String] = [def.description, "Rank %d / %d" % [rank, def.max_rank]]
+	var head := "%s\nRank %d / %d" % [def.description, rank, def.max_rank]
+	var cost := ""
+	var extra: Array[String] = []
 	if rank < def.max_rank:
-		var mat := Content.material(def.cost_material)
-		var mat_name := mat.display_name if mat else String(def.cost_material)
-		lines.append("Cost: %s %s" % [NumberFormat.short(def.cost_at(rank)), mat_name])
+		cost = "Cost: %s" % NumberFormat.short(def.cost_at(rank))
 	else:
-		lines.append("Max rank")
+		head += "\nMax rank"
 	for pre in def.prerequisites:
 		if GameState.skill_rank(pre) < 1:
 			var pre_def := Content.skill(pre)
-			lines.append("Requires: %s" % (pre_def.display_name if pre_def else String(pre)))
-	return "\n".join(lines)
+			extra.append("Requires: %s" % (pre_def.display_name if pre_def else String(pre)))
+	return {"head": head, "cost": cost, "extra": "\n".join(extra)}
+
+
+func _plain_label() -> Label:
+	var label := Label.new()
+	label.add_theme_color_override("font_color", Palette.UI_TEXT)
+	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	return label
+
+
+## A fixed-size box with a MaterialView centred in it.
+func _icon_holder(def: MaterialDef) -> Control:
+	var holder := Control.new()
+	holder.custom_minimum_size = Vector2.ONE * ICON_BOX
+	holder.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var icon := MaterialView.new()
+	icon.material_def = def
+	icon.position = holder.custom_minimum_size / 2.0
+	holder.add_child(icon)
+	return holder
+
+
+func _set_icon(holder: Control, def: MaterialDef) -> void:
+	(holder.get_child(0) as MaterialView).material_def = def
+
+
+## Material ids shown in the grid, row by row: every material of an area (in tier order)
+## once any of that area's materials has been collected (a key in GameState.materials).
+func grid_material_ids() -> Array[StringName]:
+	var ids: Array[StringName] = []
+	for area in Content.areas_in_order():
+		var collected := false
+		for id in area.material_ids:
+			collected = collected or GameState.materials.has(id)
+		if collected:
+			ids.append_array(area.material_ids)
+	return ids
 
 
 func _make_panel(min_width: float) -> PanelContainer:
@@ -123,7 +189,13 @@ func _on_hovered(id: StringName) -> void:
 	if def == null:
 		_tooltip.visible = false
 		return
-	_tooltip_label.text = "%s\n%s" % [def.display_name, describe(def)]
+	var parts := _tooltip_parts(def)
+	_tooltip_label.text = "%s\n%s" % [def.display_name, parts.head]
+	_tooltip_cost_row.visible = parts.cost != ""
+	_tooltip_cost_label.text = parts.cost
+	_set_icon(_tooltip_cost_icon, Content.material(def.cost_material))
+	_tooltip_extra_label.visible = parts.extra != ""
+	_tooltip_extra_label.text = parts.extra
 	_tooltip_label.custom_minimum_size.x = TOOLTIP_WIDTH
 	_tooltip_label.size.x = TOOLTIP_WIDTH
 	_tooltip.visible = true
@@ -155,12 +227,16 @@ func _on_node_clicked(id: StringName) -> void:
 
 
 func _refresh() -> void:
-	var parts: Array[String] = []
-	for id in Content.materials:
-		var def: MaterialDef = Content.materials[id]
-		var count := GameState.material_count(id)
-		if count > 0:
-			parts.append("%s: %s" % [def.display_name, NumberFormat.short(count)])
-	_materials_label.text = "  ".join(parts) if not parts.is_empty() else "No materials yet"
+	for child in _grid.get_children():
+		_grid.remove_child(child)
+		child.queue_free()
+	for id in grid_material_ids():
+		var square := HBoxContainer.new()
+		square.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		square.add_child(_icon_holder(Content.material(id)))
+		var label := _plain_label()
+		label.text = ": %s" % NumberFormat.short(GameState.material_count(id))
+		square.add_child(label)
+		_grid.add_child(square)
 	if _tooltip.visible:
 		_on_hovered(_canvas.hovered)

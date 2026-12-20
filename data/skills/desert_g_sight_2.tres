@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="SkillNodeDef" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/skill_effect.gd" id="1_eff"]
+[ext_resource type="Script" path="res://scripts/data/skill_node_def.gd" id="2_def"]
+
+[sub_resource type="Resource" id="Resource_eff"]
+script = ExtResource("1_eff")
+stat = &"attack_range"
+value_per_rank = 0.03
+
+[resource]
+script = ExtResource("2_def")
+id = &"desert_g_sight_2"
+display_name = "Scarab Sight II"
+description = "+3% range for every creature per rank."
+tree_position = Vector2i(-7, 11)
+prerequisites = Array[StringName]([&"desert_g_anthem_2"])
+cost_material = &"sunstone"
+base_cost = 3
+max_rank = 5
+effects = Array[ExtResource("1_eff")]([SubResource("Resource_eff")])

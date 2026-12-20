@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="SkillNodeDef" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/skill_effect.gd" id="1_eff"]
+[ext_resource type="Script" path="res://scripts/data/skill_node_def.gd" id="2_def"]
+
+[sub_resource type="Resource" id="Resource_eff"]
+script = ExtResource("1_eff")
+kind = 8
+value_per_rank = 0.02
+
+[resource]
+script = ExtResource("2_def")
+id = &"lagoon_g_anthem_2"
+display_name = "Pearl Anthem II"
+description = "+2% BUFF power for every BUFF creature per rank."
+tree_position = Vector2i(10, -3)
+prerequisites = Array[StringName]([&"lagoon_might_2"])
+cost_material = &"sea_glass"
+base_cost = 16
+max_rank = 5
+effects = Array[ExtResource("1_eff")]([SubResource("Resource_eff")])

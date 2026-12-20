@@ -1,7 +1,7 @@
 class_name StartScreen
 extends Control
 ## Start screen (P3-5), the first screen of the game. Left: the drawn title (TitleArt) above
-## the menu (Continue, New game, Settings, Quit), a little below the middle. Right: a big
+## the menu (Continue, New game, Settings, Credits, Quit), a little below the middle. Right: a big
 ## mossling. Behind everything: a faint scrolling grid of creatures from the unlocked areas
 ## (CreatureWall). Autosave is off here (SaveManager.session_active); starting a game turns it
 ## on, emits game_started and, when this screen is the running scene, switches to scenes/main.
@@ -12,6 +12,7 @@ signal game_started
 ## The in-game screen flow (arena, skill tree, team).
 const GAME_SCENE := "res://scenes/main/main.tscn"
 const SETTINGS_SCENE := preload("res://scenes/settings/settings_panel.tscn")
+const CREDITS_SCENE := preload("res://scenes/credits/credits_screen.tscn")
 ## The creature shown big on the right.
 const HERO_CREATURE := GameState.STARTER_CREATURE
 ## Share of the screen width where the hero's area starts.
@@ -48,10 +49,12 @@ var _menu_panel: PanelContainer
 var _continue_button: Button
 var _new_game_button: Button
 var _settings_button: Button
+var _credits_button: Button
 var _quit_button: Button
 var _status_label: Label
 var _confirm: ConfirmationDialog
 var _settings: SettingsPanel
+var _credits: CreditsScreen
 
 
 func _ready() -> void:
@@ -104,6 +107,7 @@ func _ready() -> void:
 	_continue_button = _menu_button(menu, "Continue", continue_game)
 	_new_game_button = _menu_button(menu, "New game", _on_new_game_pressed)
 	_settings_button = _menu_button(menu, "Settings", show_settings)
+	_credits_button = _menu_button(menu, "Credits", show_credits)
 	_quit_button = _menu_button(menu, "Quit", _quit)
 	# A web page cannot close itself.
 	_quit_button.visible = not OS.has_feature("web")
@@ -196,6 +200,30 @@ func close_settings() -> void:
 ## True while the settings panel is shown.
 func is_settings_open() -> bool:
 	return _settings != null
+
+
+## Opens the credits screen over the menu.
+func show_credits() -> void:
+	if _credits != null:
+		return
+	_credits = CREDITS_SCENE.instantiate()
+	_credits.closed.connect(close_credits, CONNECT_DEFERRED)
+	add_child(_credits)
+
+
+## Closes the credits screen, if open.
+func close_credits() -> void:
+	if _credits == null:
+		return
+	remove_child(_credits)
+	_credits.queue_free()
+	_credits = null
+	_credits_button.grab_focus()
+
+
+## The credits screen while it is open, else null.
+func credits_screen() -> CreditsScreen:
+	return _credits
 
 
 ## The settings panel while it is open, else null.

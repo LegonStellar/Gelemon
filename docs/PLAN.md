@@ -243,7 +243,7 @@ Task notes:
 | ID | Task | Depends on | Wave | Status |
 | --- | --- | --- | --- | --- |
 | P5-1 | Sound effects and music from approved free sources, each in `credits.json` | P4-7 | 13 | todo |
-| P5-2 | Credits screen and `CREDITS.md` generated from `credits.json`, plus Godot's license | P0-5 | 13 | todo |
+| P5-2 | Credits screen and `CREDITS.md` generated from `credits.json`, plus Godot's license | P0-5 | 13 | done |
 | P5-3 | First-time hints: move, first unlock, first skill, first team change | P4-7 | 13 | todo |
 | P5-4 | Windows and web export presets, itch.io page draft (publishing waits for the designer) | P4-7 | 13 | todo |
 | P5-5 | Bug bash: full playthrough of all 6 areas, fix list, regression tests | P5-1, P5-3 | 14 | todo |

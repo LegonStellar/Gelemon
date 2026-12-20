@@ -51,17 +51,34 @@ Confirmed with the designer on 2026-12-19. Agents follow this; change it only wh
 - The rift is the sixth and, for now, last area. It follows the same step: its difficulty is 4^5 = 1024, taken from the constant (not stored in its data), so retuning the step moves it too.
 - Area 6 is special: any of the 35 creatures can spawn there. It is the endgame.
 - Each area looks like its place: its own decorations on the board (trees in the forest, cacti in the desert, lava in the volcano, ice in the frost ...) and its own drawn background behind it.
-- Areas 2 to 6 are unlocked by skill nodes, in order. The node that unlocks an area costs materials of the area before it, preferably that area's rare material, and requires the previous area's unlock node.
+- Areas 2 to 6 are unlocked by skill nodes, in order. The node that unlocks an area costs the rare material of the area before it, so it can only be bought after playing that area. Every area unlock node hangs straight off the centre of the skill tree (see Skill tree).
+- The rift drop: in the rift only, each defeated enemy may also drop a rift drop, alongside its normal material (2 % common, 5 % uncommon, 10 % rare, placeholders). A rainbow enemy always drops one. It pays for the rift arm's final upgrades.
 - The player travels between unlocked areas with the arena's area bar (see Screens). Travelling reloads the arena in the new area.
 
 ## Team
 
 - 1 slot at the start, up to 6, extra slots bought in the skill tree. No duplicates.
+- The first slot is the centre node of the skill tree. Slots 2 to 6 are one node each in the forest, lagoon, desert, volcano and frost arms.
 
 ## Skill tree
 
 - Many small, cheap nodes. Early upgrades should arrive every 20 to 60 seconds of play.
-- Effect kinds: stat boost (all, one area, one creature), XP rate, material yield, rainbow chance, spawn rate, team slot, area unlock.
+- Effect kinds and what they can target:
+  - Stat boost (damage, fire rate, range, speed), XP rate, material yield and rainbow chance: all creatures, one area's creatures, or one rarity (common, uncommon, rare).
+  - Spawn rate and spawn limit (the most enemies on the board at once): everywhere, or one named area.
+  - BUFF power: every BUFF creature, or one area's BUFF creature. It grows only the bonus part of the boost, and its values are kept small because BUFF creatures are already strong.
+  - Rift drop chance, team slot, area unlock.
+- No upgrade targets a single creature. Boosts go to everyone, an area or a rarity, so levelling and finding rare rainbows is a little easier for a whole group.
+- An area-targeted effect always names a specific area. There is no "current area" effect: you are only ever in one area, so that would be the same as "all".
+- Shape: a six-armed star that looks like a snowflake.
+  - **Centre:** the first team slot node.
+  - **Arms**, one per area, 60 degrees apart: forest down, lagoon down-right, desert down-left, volcano up-right, frost up-left, rift (final upgrades) up.
+  - Each arm starts at its area's unlock node, which is linked straight to the centre. Each arm has a spine running out from the centre with mirrored side branches at 60 degrees, shorter towards the tip.
+  - Every node that costs an area's material sits in that area's arm, and its prerequisites lead back to that area's unlock node. The rift arm's nodes cost the rift drop.
+  - The arms are balanced: about 40 nodes each.
+- A new game owns 2 nodes: the centre and the forest unlock node below it.
+- Each node's body is filled in its area's main colour (forest green, lagoon blue, desert sand, volcano red, frost ice, rift prism). Its outline shows its state: grey when it can't be afforded, green when it can, gold at max rank.
+- The rift arm holds the final upgrades: big boosts for every game stat (team damage, fire rate, range, speed, spawn rate, spawn limit, rainbow chance, rift drop chance, XP, material yield).
 - Cost of rank r: `base_cost x cost_growth^r` with cost_growth about 1.15.
 
 ## Screens

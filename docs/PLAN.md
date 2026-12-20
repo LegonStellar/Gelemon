@@ -149,7 +149,7 @@ Task notes:
 | --- | --- | --- | --- | --- |
 | P4-1 | Area 2 (lagoon): 7 creatures, 3 materials | milestone | 9 | done |
 | P4-2 | Area 3 (desert): 7 creatures, 3 materials | milestone | 9 | done |
-| P4-3 | Area 4 (volcano): 7 creatures, 3 materials | milestone | 9 | todo |
+| P4-3 | Area 4 (volcano): 7 creatures, 3 materials | milestone | 9 | done |
 | P4-4 | Area 5 (frost): 7 creatures, 3 materials | milestone | 10 | todo |
 | P4-5 | About 100 more skill nodes: area unlocks, area boosts, global boosts; every area's materials get a use | P4-1 to P4-4 | 10 | todo |
 | P4-6 | Special area 6 (rift): spawns all 35 creatures, endgame boosts, completion bar, ending screen at 100 % | P4-1 to P4-4 | 11 | todo |

@@ -2,9 +2,10 @@ class_name SkillTreeCanvas
 extends Control
 ## Pan and zoom canvas that draws the skill tree from Content.skills.
 ## Read-only: buying goes through GameState.buy_skill (see SkillTree screen).
-## Drag to pan, wheel to zoom (around the cursor), click a node to select it.
+## Drag to pan, wheel to zoom (around the cursor), click a node to ask to buy it.
 
-signal node_selected(skill_id: StringName)
+## A left click (not a pan) landed on a node that is not maxed.
+signal node_clicked(skill_id: StringName)
 signal node_hovered(skill_id: StringName)
 
 enum State { LOCKED, UNAFFORDABLE, AFFORDABLE, MAXED }
@@ -16,21 +17,23 @@ const ZOOM_MAX := 2.5
 const ZOOM_STEP := 1.12
 const DRAG_THRESHOLD := 6.0
 const LINK_WIDTH := 4.0
-const GLOW_RINGS := 4
-const GLOW_SPEED := 3.0
+## Length of the red blink on a failed buy, in seconds.
+const BLINK_SECONDS := 0.35
 const RING_ARC_POINTS := 48
 const FONT_SIZE := 14
 
 var zoom: float = 1.0
 ## Screen position of tree unit (0, 0).
 var origin: Vector2 = Vector2.ZERO
-var selected: StringName = &""
 var hovered: StringName = &""
 
 var _drag_button: int = 0 ## mouse button that started the current press/drag, 0 = none
 var _press_pos: Vector2 = Vector2.ZERO
 var _moved: bool = false
-var _time: float = 0.0
+## Node id -> blink strength 1..0, while a red blink is running.
+var _blinks: Dictionary = {}
+## Node id -> its running blink tween, so a repeat click restarts the blink.
+var _blink_tweens: Dictionary = {}
 ## True once the user has panned or zoomed; until then the tree stays centred on resize.
 var _view_moved: bool = false
 
@@ -57,20 +60,28 @@ func _centre_if_untouched() -> void:
 	origin = size / 2.0
 
 
-func _process(delta: float) -> void:
-	if needs_animation():
-		_time += delta
-		queue_redraw()
+## Starts the short red blink on a node (a failed buy).
+func blink(id: StringName) -> void:
+	if _blink_tweens.has(id):
+		_blink_tweens[id].kill()
+	var tween := create_tween()
+	_blink_tweens[id] = tween
+	tween.tween_method(_set_blink.bind(id), 1.0, 0.0, BLINK_SECONDS)
+	tween.finished.connect(_set_blink.bind(0.0, id))
+	_set_blink(1.0, id)
 
 
-## True when the canvas is on screen and a node is glowing, so it must redraw every frame.
-func needs_animation() -> bool:
-	if not is_visible_in_tree():
-		return false
-	for id in Content.skills:
-		if state_of(Content.skills[id]) == State.AFFORDABLE:
-			return true
-	return false
+## True while the node's red blink is running.
+func is_blinking(id: StringName) -> bool:
+	return _blinks.has(id)
+
+
+func _set_blink(strength: float, id: StringName) -> void:
+	if strength <= 0.0:
+		_blinks.erase(id)
+	else:
+		_blinks[id] = strength
+	queue_redraw()
 
 
 ## Screen position of the centre of a node.
@@ -106,6 +117,16 @@ func state_of(def: SkillNodeDef) -> State:
 	return State.AFFORDABLE if GameState.can_buy_skill(def.id) else State.UNAFFORDABLE
 
 
+## Outline colour of a node by state: grey (cannot afford, or locked), green, golden at max.
+func outline_colour(def: SkillNodeDef) -> Color:
+	match state_of(def):
+		State.AFFORDABLE:
+			return Palette.SKILL_OUTLINE_AFFORDABLE
+		State.MAXED:
+			return Palette.SKILL_OUTLINE_MAXED
+	return Palette.SKILL_OUTLINE_UNAFFORDABLE
+
+
 func _gui_input(event: InputEvent) -> void:
 	if event is InputEventMouseButton:
 		var button := event as InputEventMouseButton
@@ -128,8 +149,9 @@ func _gui_input(event: InputEvent) -> void:
 						_press_pos = button.position
 				elif button.button_index == _drag_button:
 					if not _moved and _drag_button == MOUSE_BUTTON_LEFT:
-						selected = node_at(button.position)
-						node_selected.emit(selected)
+						var id := node_at(button.position)
+						if id != &"" and state_of(Content.skills[id]) != State.MAXED:
+							node_clicked.emit(id)
 					_drag_button = 0
 	elif event is InputEventMouseMotion:
 		var motion := event as InputEventMouseMotion
@@ -182,30 +204,20 @@ func _draw_node(def: SkillNodeDef, font: Font) -> void:
 	var mat := Content.material(def.cost_material)
 	var ramp: StringName = mat.ramp if mat else &"stone"
 	var fill := Palette.shade(ramp, 2)
-	var rim := Palette.shade(ramp, 0)
 	var alpha := 1.0
+	var ring_colour := outline_colour(def)
 	match state:
 		State.LOCKED:
 			fill = Palette.UI_PANEL
-			rim = Palette.UI_TEXT_DIM
 			alpha = 0.55
 		State.UNAFFORDABLE:
 			fill = fill.darkened(0.45)
-		State.AFFORDABLE:
-			var pulse := 0.5 + 0.5 * sin(_time * GLOW_SPEED)
-			for i in GLOW_RINGS:
-				var grow := radius * (0.12 * (i + 1)) * (0.6 + 0.4 * pulse)
-				draw_circle(centre, radius + grow, Color(Palette.UI_ACCENT, 0.18 * (1.0 - float(i) / GLOW_RINGS)))
-		State.MAXED:
-			rim = Palette.UI_GOOD
 	draw_circle(centre, radius, Color(Palette.OUTLINE, alpha))
 	draw_circle(centre, radius - Palette.OUTLINE_WIDTH * zoom, Color(fill, alpha))
-	var ring_colour := Color(rim, alpha)
-	if state == State.AFFORDABLE:
-		ring_colour = Palette.UI_ACCENT
-	if def.id == selected:
-		ring_colour = Palette.UI_TEXT
-	var ring_width := (3.0 if def.id == selected or def.id == hovered else 2.0) * zoom
+	ring_colour = Color(ring_colour, alpha)
+	if _blinks.has(def.id):
+		ring_colour = ring_colour.lerp(Palette.SKILL_OUTLINE_BLINK, _blinks[def.id])
+	var ring_width := (3.0 if def.id == hovered else 2.0) * zoom
 	draw_arc(centre, radius, 0.0, TAU, RING_ARC_POINTS, ring_colour, ring_width, true)
 	var text_colour := Color(Palette.UI_TEXT, alpha)
 	var name_size := maxi(int(FONT_SIZE * zoom), 8)

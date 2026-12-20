@@ -1,6 +1,6 @@
 class_name SkillTree
 extends Control
-## Skill tree screen: the pan/zoom canvas, a hover tooltip, and a buy panel for the selected node.
+## Skill tree screen: the pan/zoom canvas, a hover tooltip, and click-to-buy.
 ## P3-5 adds the screen buttons: X (top right, or Esc) closes it, and the bottom-right row opens
 ## the team screen and the settings. The screen flow (Main) acts on the signals below.
 
@@ -13,19 +13,14 @@ signal settings_requested
 
 const TOOLTIP_OFFSET := Vector2(18, 18)
 const PANEL_MARGIN := 16.0
-const PANEL_WIDTH := 320.0
 const TOOLTIP_WIDTH := 280.0
 
 var _canvas: SkillTreeCanvas
 var _tooltip: PanelContainer
 var _tooltip_label: Label
-var _buy_panel: PanelContainer
-var _buy_title: Label
-var _buy_info: Label
-var _buy_button: Button
 var _materials_label: Label
 var _close_button: Button
-## Bottom-right row with the Team button and the settings cog; the buy panel sits above it.
+## Bottom-right row with the Team button and the settings cog.
 var _nav_row: HBoxContainer
 
 
@@ -34,7 +29,7 @@ func _ready() -> void:
 	_canvas = SkillTreeCanvas.new()
 	_canvas.set_anchors_preset(Control.PRESET_FULL_RECT)
 	add_child(_canvas)
-	_canvas.node_selected.connect(func(_id: StringName) -> void: _refresh())
+	_canvas.node_clicked.connect(_on_node_clicked)
 	_canvas.node_hovered.connect(_on_hovered)
 
 	_materials_label = Label.new()
@@ -71,39 +66,13 @@ func _ready() -> void:
 	_tooltip.get_child(0).add_child(_tooltip_label)
 	_tooltip.visible = false
 
-	_buy_panel = _make_panel(PANEL_WIDTH)
-	var box: VBoxContainer = _buy_panel.get_child(0)
-	_buy_title = Label.new()
-	_buy_title.add_theme_color_override("font_color", Palette.UI_ACCENT)
-	_buy_info = Label.new()
-	_buy_info.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_buy_info.custom_minimum_size.x = PANEL_WIDTH
-	_buy_info.add_theme_color_override("font_color", Palette.UI_TEXT)
-	_buy_button = Button.new()
-	_buy_button.pressed.connect(_on_buy_pressed)
-	box.add_child(_buy_title)
-	box.add_child(_buy_info)
-	box.add_child(_buy_button)
-	_buy_panel.grow_horizontal = Control.GROW_DIRECTION_BEGIN
-	_buy_panel.grow_vertical = Control.GROW_DIRECTION_BEGIN
-	_place_buy_panel()
-	# The tooltip must draw above the buy panel.
-	_tooltip.move_to_front()
-
 	for sig in [EventBus.skill_bought, EventBus.material_gained]:
 		sig.connect(func(_a: Variant, _b: Variant) -> void: _refresh())
 	EventBus.game_loaded.connect(_refresh)
-	EventBus.area_changed.connect(func(_area: StringName) -> void: reset_view_state())
 	_refresh()
 
 
-## Clears the selection and refreshes; used when progress is replaced (new game).
-func reset_view_state() -> void:
-	_canvas.selected = &""
-	_refresh()
-
-
-## Text of the hover tooltip and buy panel for one node.
+## Text of the hover tooltip for one node.
 func describe(def: SkillNodeDef) -> String:
 	var rank := GameState.skill_rank(def.id)
 	var lines: Array[String] = [def.description, "Rank %d / %d" % [rank, def.max_rank]]
@@ -132,15 +101,6 @@ func _make_panel(min_width: float) -> PanelContainer:
 	panel.add_child(VBoxContainer.new())
 	add_child(panel)
 	return panel
-
-
-## Pins the buy panel to the bottom-right corner at its minimum size, just above the
-## Team / settings button row.
-func _place_buy_panel() -> void:
-	_buy_panel.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT, Control.PRESET_MODE_MINSIZE, int(PANEL_MARGIN))
-	var lift := _nav_row.get_combined_minimum_size().y + PANEL_MARGIN
-	_buy_panel.offset_top -= lift
-	_buy_panel.offset_bottom -= lift
 
 
 func _nav_button(text: String, tooltip: String, sig: Signal) -> Button:
@@ -188,8 +148,10 @@ func _process(_delta: float) -> void:
 		_place_tooltip()
 
 
-func _on_buy_pressed() -> void:
-	GameState.buy_skill(_canvas.selected)
+## A click on a node buys one rank, or blinks the node red when it cannot be bought.
+func _on_node_clicked(id: StringName) -> void:
+	if not GameState.buy_skill(id):
+		_canvas.blink(id)
 
 
 func _refresh() -> void:
@@ -200,15 +162,5 @@ func _refresh() -> void:
 		if count > 0:
 			parts.append("%s: %s" % [def.display_name, NumberFormat.short(count)])
 	_materials_label.text = "  ".join(parts) if not parts.is_empty() else "No materials yet"
-	var def := Content.skill(_canvas.selected)
-	_buy_panel.visible = def != null
-	if def == null:
-		return
-	_buy_title.text = def.display_name
-	_buy_info.text = describe(def)
-	var maxed := GameState.skill_rank(def.id) >= def.max_rank
-	_buy_button.text = "Maxed" if maxed else "Buy"
-	_buy_button.disabled = not GameState.can_buy_skill(def.id)
-	_place_buy_panel()
 	if _tooltip.visible:
 		_on_hovered(_canvas.hovered)

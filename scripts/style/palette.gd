@@ -42,6 +42,11 @@ const RAINBOW_BADGE := [Color("ef6f6c"), Color("ffcf5c"), Color("7bd389"), Color
 ## Team screen (P3-3): a drop target being hovered, and a slot that is not bought yet.
 const UI_DROP_HIGHLIGHT := Color("ffcf5c")
 const UI_LOCKED := Color("322d45")
+
+## Enemy health bar fill by HP left.
+const HEALTH_HIGH := Color("7bd389")
+const HEALTH_MID := Color("ffd23f")
+const HEALTH_LOW := Color("ef6f6c")
 ## Dark backing for HUD counters and toasts.
 const UI_PANEL_ALPHA := Color(0.14, 0.125, 0.2, 0.8)
 

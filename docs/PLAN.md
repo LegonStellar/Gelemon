@@ -93,7 +93,7 @@ Task notes:
 | P3-4 | Area select screen with lock state and difficulty | P1-1 | 5 | done |
 | P3-5 | Start screen with game menu (New game, Continue/Load from the save) that opens the arena; screen switching (replace `scenes/main`), settings (volume) | P3-1, P3-3, P3-4 | 7 | done |
 | P3-6 | About 40 skill nodes for area 1 | P3-1, P3-2 | 7 | done |
-| P3-7 | Enemy health bar: shown over an enemy once it is damaged, green / yellow / red by HP left | P2-5 | 8 | todo |
+| P3-7 | Enemy health bar: shown over an enemy once it is damaged, green / yellow / red by HP left | P2-5 | 8 | done |
 | P3-8 | Lower area 1 enemy HP so early fights feel quick; rebalance pacing with the simulator | P1-5, P2-7, P3-6 | 8 | todo |
 
 Task notes:

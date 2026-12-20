@@ -81,6 +81,8 @@ func _ready() -> void:
 	_hero_area.anchor_bottom = 1.0
 	add_child(_hero_area)
 	_hero = CreatureView.new()
+	# One big view: drawn live, a baked frame this size would be a huge texture (P5-8).
+	_hero.live = true
 	_hero.creature = Content.creature(HERO_CREATURE)
 	_hero_area.add_child(_hero)
 	_hero_area.resized.connect(_place_hero)

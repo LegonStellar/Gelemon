@@ -1,14 +1,20 @@
 shader_type canvas_item;
-// The rainbow effect of rainbow.gdshader for premultiplied-alpha textures (P5-6): creature
-// drawings baked by DrawingBake. Undoes the premultiplication, shifts the hue exactly as
-// rainbow.gdshader does (same uniforms and defaults: keep the two in step), then premultiplies again.
+// The rainbow and hit flash of rainbow.gdshader for premultiplied-alpha textures (P5-6, P5-8):
+// creature drawings baked by DrawingBake. Undoes the premultiplication, shifts the hue and adds
+// the flash exactly as rainbow.gdshader does (same uniforms and defaults: keep the two in step),
+// applies the node's modulate, then premultiplies again.
 render_mode blend_premul_alpha;
 
-uniform bool rainbow_on = true;
+uniform bool rainbow_on = false;
 uniform float hue_speed = 0.25;
+uniform float flash : hint_range(0.0, 1.0) = 0.0;
 uniform float rainbow_boost : hint_range(0.0, 1.0) = 0.15;
 // Pixels darker than this (the outline) keep their colour.
 uniform float outline_value = 0.3;
+
+// Vertex colour times modulate, kept apart from the texture so it can be applied to the
+// premultiplied texture correctly.
+varying vec4 tint;
 
 vec3 rgb2hsv(vec3 c) {
 	vec4 K = vec4(0.0, -1.0 / 3.0, 2.0 / 3.0, -1.0);
@@ -25,14 +31,21 @@ vec3 hsv2rgb(vec3 c) {
 	return c.z * mix(K.xxx, clamp(p - K.xxx, 0.0, 1.0), c.y);
 }
 
+void vertex() {
+	tint = COLOR;
+}
+
 void fragment() {
-	vec4 col = COLOR;
-	if (rainbow_on && col.a > 0.0) {
-		vec3 hsv = rgb2hsv(col.rgb / col.a);
+	vec4 tex = texture(TEXTURE, UV);
+	float alpha = tex.a * tint.a;
+	vec3 col = tex.rgb / max(tex.a, 1.0e-5) * tint.rgb;
+	if (rainbow_on) {
+		vec3 hsv = rgb2hsv(col);
 		float body = step(outline_value, hsv.z);
 		hsv.x = fract(hsv.x + TIME * hue_speed * body);
 		hsv.y = clamp(hsv.y + rainbow_boost * step(0.2, hsv.y) * body, 0.0, 1.0);
-		col.rgb = hsv2rgb(hsv) * col.a;
+		col = hsv2rgb(hsv);
 	}
-	COLOR = col;
+	col = mix(col, vec3(1.0), flash * alpha);
+	COLOR = vec4(col * alpha, alpha);
 }

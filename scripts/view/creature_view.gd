@@ -3,11 +3,29 @@ class_name CreatureView
 extends Node2D
 ## Draws a CreatureDef from its recipe, in code. Every colour comes from Palette (ART.md).
 ## Rainbow and the hit flash are one shared shader. Call play_hit() and play_defeat().
+##
+## Baked drawing (P5-8): drawing the shapes every frame is slow, so by default the view shows
+## frames of its creature drawn once into shared textures (CreatureBakeCache): the ground shadow,
+## then the body (eyes open or blinking, and the ripple step of a BLOB body) squashed by the
+## wobble and hit squash. Rainbow and the hit flash then use the premultiplied shader, shared by
+## every view that is not flashing. While the frames are not ready yet, when the view is shown
+## bigger than DrawingBake.MAX_DENSITY, while faded (the defeat pop), or with `live` on, it draws
+## its shapes itself as before.
+
+## Parts of the drawing, for the frames the cache draws.
+enum Part { ALL, SHADOW, BODY }
 
 ## Emitted when the defeat pop has finished; the view is then invisible.
 signal defeat_finished
 
 const RAINBOW_SHADER := preload("res://scripts/view/rainbow.gdshader")
+const BAKED_SHADER := preload("res://scripts/view/rainbow_premul.gdshader")
+## Time between two blinks, and how long the eyes stay shut, in seconds.
+const BLINK_PERIOD := 4.0
+const BLINK_TIME := 0.12
+## Baked frames are drawn at up to this many times the density they are shown at, so the
+## wobble's squash shrinks them instead of blowing them up and stays as sharp as live drawing.
+const BAKE_SUPERSAMPLE := 2.0
 const HIT_FLASH_TIME := 0.12
 ## ART.md: nothing flashes more than 3 times per second.
 const HIT_FLASH_COOLDOWN := 0.34
@@ -84,6 +102,12 @@ const SPINE_XS := [0.2, 0.35, 0.5, 0.65, 0.8]
 		_apply_material()
 ## Squash-and-stretch wobble speed; 0 turns it off.
 @export var wobble_speed: float = WOBBLE_SPEED
+## Always draw the shapes every frame instead of the shared baked frames (the cache's own
+## drawings, and single big views such as the start screen's hero).
+@export var live: bool = false
+
+static var _baked_plain: ShaderMaterial
+static var _baked_rainbow: ShaderMaterial
 
 var _time := randf() * 10.0
 var _material: ShaderMaterial
@@ -95,6 +119,14 @@ var _defeated: bool = false
 var _rest_scale: Vector2 = Vector2.ONE
 ## hold_pose(): no animation, the view is drawn once in its rest pose.
 var _held: bool = false
+## Which part _paint() draws (Part), and a forced blink: -1 follows the time, 0 open, 1 shut.
+var _part: Part = Part.ALL
+var _blink_override: int = -1
+## The baked frames drawn last frame (null while drawing live), and the flash amount.
+var _baked: CreatureBakeCache.Frames
+var _flash: float = 0.0
+## Own premultiplied material, used only while flashing in baked mode.
+var _baked_flash_material: ShaderMaterial
 ## measure() mode: the draw helpers only grow _bounds_min/_bounds_max instead of drawing.
 var _probing: bool = false
 var _bounds_min: Vector2 = Vector2(INF, INF)
@@ -105,6 +137,49 @@ func _ready() -> void:
 	_ensure_material()
 	if _held:
 		set_process(false)
+
+
+## Holds one part of the drawing still, for a frame of the bake cache: no wobble, ripple time
+## `time`, eyes shut if `blink`.
+func hold_part(part: Part, time: float, blink: bool) -> void:
+	hold_pose()
+	_part = part
+	_time = time
+	_blink_override = 1 if blink else 0
+
+
+## True while the view shows baked frames (not drawing its shapes itself).
+func is_baked() -> bool:
+	return _baked != null
+
+
+## True while the eyes are shut.
+func is_blinking() -> bool:
+	if _blink_override >= 0:
+		return _blink_override == 1
+	return fmod(_time, BLINK_PERIOD) < BLINK_TIME
+
+
+## True when neither the view nor any parent is faded (modulate alpha below 1).
+func is_opaque() -> bool:
+	var item: CanvasItem = self
+	while item != null:
+		if item.modulate.a < 1.0 or (item == self and self_modulate.a < 1.0):
+			return false
+		item = item.get_parent() as CanvasItem
+	return true
+
+
+## Screen pixels per body unit of this view at rest (the defeat pop's scale left out): the
+## density its baked frames need.
+func pixel_density() -> float:
+	if not is_inside_tree():
+		return 1.0
+	var s := get_global_transform_with_canvas().get_scale()
+	var own := absf(scale.x)
+	var rest := absf(_rest_scale.x) if _defeated else own
+	var d := maxf(absf(s.x), absf(s.y)) * (rest / own if own > 0.0 else 1.0)
+	return d * DrawingBake.screen_density(self)
 
 
 ## Stops the animation and holds the rest pose (no wobble, eyes open), so the view is only drawn
@@ -253,12 +328,45 @@ func _on_defeat_done(rest: Vector2) -> void:
 
 func _set_flash(amount: float) -> void:
 	_ensure_material()
+	_flash = amount
 	_material.set_shader_parameter("flash", amount)
+	_update_material()
 
 
 func _apply_material() -> void:
 	_ensure_material()
 	_material.set_shader_parameter("rainbow_on", rainbow)
+	_update_material()
+
+
+## Live drawing uses the view's own material; baked frames use a shared premultiplied one, or
+## the view's own premultiplied copy while it flashes.
+func _update_material() -> void:
+	if _material == null:
+		return
+	if _baked == null:
+		material = _material
+	elif _flash > 0.0:
+		if _baked_flash_material == null:
+			_baked_flash_material = ShaderMaterial.new()
+			_baked_flash_material.shader = BAKED_SHADER
+		_baked_flash_material.set_shader_parameter("rainbow_on", rainbow)
+		_baked_flash_material.set_shader_parameter("flash", _flash)
+		material = _baked_flash_material
+	else:
+		material = baked_material(rainbow)
+
+
+## The premultiplied material every baked view that is not flashing shares (one for rainbow).
+static func baked_material(rainbow_look: bool) -> ShaderMaterial:
+	if _baked_plain == null:
+		_baked_plain = ShaderMaterial.new()
+		_baked_plain.shader = BAKED_SHADER
+		_baked_plain.set_shader_parameter("rainbow_on", false)
+		_baked_rainbow = ShaderMaterial.new()
+		_baked_rainbow.shader = BAKED_SHADER
+		_baked_rainbow.set_shader_parameter("rainbow_on", true)
+	return _baked_rainbow if rainbow_look else _baked_plain
 
 
 func _ensure_material() -> void:
@@ -278,7 +386,51 @@ func _process(delta: float) -> void:
 
 
 func _draw() -> void:
-	_paint()
+	var frames: CreatureBakeCache.Frames = null
+	# A faded view (the defeat pop, a drag preview) shows every shape see-through on its own,
+	# which a baked frame cannot do, so it draws live while faded.
+	if not live and not _probing and not _defeated and creature != null and is_opaque():
+		var need := pixel_density()
+		var cache := CreatureBakeCache.shared()
+		if cache != null and need <= DrawingBake.MAX_DENSITY:
+			frames = cache.frames(creature, minf(need * BAKE_SUPERSAMPLE, DrawingBake.MAX_DENSITY))
+	_show_frames(frames)
+	if frames != null:
+		_draw_baked(frames)
+	else:
+		_paint()
+
+
+## Switches to `frames` (null: live drawing), holding them in the cache so their page stays
+## while this view shows them, even when it is paused and no longer drawn.
+func _show_frames(frames: CreatureBakeCache.Frames) -> void:
+	if frames == _baked:
+		return
+	var was_baked := _baked != null
+	CreatureBakeCache.release(_baked)
+	CreatureBakeCache.hold(frames)
+	_baked = frames
+	if was_baked != (frames != null):
+		_update_material()
+
+
+func _notification(what: int) -> void:
+	# Out of the tree the view is not drawn: let the cache free its frames' page if it must.
+	if what == NOTIFICATION_EXIT_TREE or what == NOTIFICATION_PREDELETE:
+		_show_frames(null)
+
+
+## Draws the baked frames: the shadow as it is, the body squashed by the wobble and hit squash.
+func _draw_baked(frames: CreatureBakeCache.Frames) -> void:
+	var squash := 1.0 + WOBBLE_AMOUNT * sin(_time * wobble_speed) + _hit_squash
+	draw_texture_rect_region(frames.textures[0], frames.rect, frames.sources[0])
+	var phase := 0
+	if frames.phases > 1:
+		phase = roundi(fposmod(_time, TAU) / TAU * frames.phases) % frames.phases
+	var i := frames.body_index(phase, is_blinking())
+	draw_set_transform(Vector2.ZERO, 0.0, Vector2(1.0 / squash, squash))
+	draw_texture_rect_region(frames.textures[i], frames.rect, frames.sources[i])
+	draw_set_transform(Vector2.ZERO)
 
 
 ## Draws the whole creature (or, when _probing, only collects its bounds).
@@ -293,9 +445,13 @@ func _paint() -> void:
 	var base := Palette.shade(ramp, 1)
 
 	# Ground shadow.
-	if not _probing:
+	if not _probing and _part != Part.BODY:
 		draw_set_transform(Vector2(0, r * SHADOW_OFFSET), 0.0, Vector2(1.0, SHADOW_SQUASH))
 		draw_circle(Vector2.ZERO, r * SHADOW_RADIUS, Color(Palette.OUTLINE, 0.25))
+	if _part == Part.SHADOW:
+		draw_set_transform(Vector2.ZERO)
+		return
+	if not _probing:
 		draw_set_transform(Vector2.ZERO, 0.0, scale_v)
 
 	var body := _body_points(recipe.body_shape, r)
@@ -511,7 +667,7 @@ func _draw_face(recipe: CreatureRecipe, r: float) -> void:
 	var count := recipe.eye_count
 	var spacing := er * (0.62 if style == CreatureRecipe.EyeStyle.CYCLOPS else 0.42)
 	var start := -spacing * (count - 1) / 2.0
-	var blink := fmod(_time, 4.0) < 0.12
+	var blink := is_blinking()
 	for i in count:
 		var side := signf(i - (count - 1) / 2.0)
 		_draw_eye(centre + Vector2(start + spacing * i, 0.0), er * 0.19, style, side, blink, recipe)

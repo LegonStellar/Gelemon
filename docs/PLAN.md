@@ -252,6 +252,7 @@ Task notes:
 | P5-5 | Bug bash: full playthrough of all 6 areas, fix list, regression tests | P5-1, P5-3 | 14 | todo |
 | P5-6 | Start screen lag: find what makes the title screen stutter and fix it | P3-5 | 13 | done |
 | P5-7 | Credits screen fixes: license text in a RichTextLabel, keyboard focus kept inside the overlay | P5-2 | 13 | todo |
+| P5-8 | Arena creature drawing: draw creatures once into shared textures (DrawingBake) instead of redrawing every CreatureView each frame | P5-6 | 13 | done |
 
 Task notes:
 

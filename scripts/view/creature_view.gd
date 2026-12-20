@@ -19,9 +19,10 @@ const DEFEAT_SHRINK_TIME := 0.2
 const BASE_RADIUS := 22.0
 const POINTS := 48
 ## Worst-case extent of everything _draw() can put on screen, in units of the body radius
-## (BASE_RADIUS * recipe.size): wings and the LONG body reach 1.5 sideways (x 1 / 0.94 wobble
-## squash = 1.6), the tallest accessory (flame) and the DROP tip reach 1.65 up (x 1.24 wobble
-## and hit squash = 2.05), and the ground shadow reaches 1.22 down.
+## (BASE_RADIUS * recipe.size): wings, the RAY body and the LONG body reach 1.5 sideways (x 1 / 0.94
+## wobble squash = 1.6), the tallest parts (flame, antennae, ears, the DROP tip) reach 1.65 up
+## (x 1.24 wobble and hit squash = 2.05), and the ground shadow reaches 1.22 down. New parts
+## must stay inside this box: measure() reports what a recipe really draws, and a test checks it.
 const EXTENT_HALF_WIDTH := 1.6
 const EXTENT_UP := 2.05
 const EXTENT_DOWN := 1.25
@@ -34,6 +35,41 @@ const SHADOW_SQUASH := 0.3
 const SHADOW_POINTS := 24
 ## Name of the node anchor_on_ground() puts between a creature node and its view.
 const FOOTING_NAME := &"Footing"
+## Animation time used by measure() (not blinking).
+const PROBE_TIME := 1.0
+
+## Fixed outlines in body radii (x, y; y grows downward, the flat bottom is at 0.8).
+## QUAD: the legs, left side up to the top; the arched back is added in _body_points().
+const QUAD_POINTS: Array[Vector2] = [
+	Vector2(1.2, -0.05), Vector2(1.15, 0.8), Vector2(0.75, 0.8), Vector2(0.7, 0.4), Vector2(0.5, 0.4),
+	Vector2(0.45, 0.8), Vector2(0.15, 0.8), Vector2(0.1, 0.4), Vector2(-0.1, 0.4), Vector2(-0.15, 0.8),
+	Vector2(-0.5, 0.8), Vector2(-0.55, 0.4), Vector2(-0.75, 0.4), Vector2(-0.8, 0.8), Vector2(-1.15, 0.8),
+	Vector2(-1.2, -0.05),
+]
+const RAY_POINTS: Array[Vector2] = [
+	Vector2(-1.5, 0.05), Vector2(-0.8, -0.4), Vector2(0.0, -0.6), Vector2(0.8, -0.4), Vector2(1.5, 0.05),
+	Vector2(0.9, 0.3), Vector2(0.2, 0.45), Vector2(0.06, 0.8), Vector2(-0.06, 0.8), Vector2(-0.2, 0.45),
+	Vector2(-0.9, 0.3),
+]
+const TOWER_POINTS: Array[Vector2] = [
+	Vector2(0.0, -0.95), Vector2(0.2, -0.9), Vector2(0.35, -0.65), Vector2(0.5, -0.3), Vector2(0.65, 0.1),
+	Vector2(0.78, 0.5), Vector2(0.85, 0.8), Vector2(-0.85, 0.8), Vector2(-0.78, 0.5), Vector2(-0.65, 0.1),
+	Vector2(-0.5, -0.3), Vector2(-0.35, -0.65), Vector2(-0.2, -0.9),
+]
+const TAIL_POINTS: Array[Vector2] = [
+	Vector2(0.1, 0.2), Vector2(-0.2, 0.15), Vector2(-0.38, -0.2), Vector2(-0.35, -0.5), Vector2(-0.18, -0.2),
+	Vector2(0.05, -0.1),
+]
+const SERPENT_STEPS := 14
+## Direction (radians) of the BIRD tail point.
+const BIRD_TAIL_ANGLE := 2.7
+## Marking layout, as fractions of the body's bounding box: spots are x, y, radius (in body radii).
+const SPOTS := [
+	Vector3(0.2, 0.35, 0.13), Vector3(0.78, 0.3, 0.13), Vector3(0.5, 0.12, 0.1),
+	Vector3(0.3, 0.75, 0.12), Vector3(0.7, 0.72, 0.12), Vector3(0.1, 0.6, 0.09),
+]
+const STRIPE_XS := [0.15, 0.33, 0.67, 0.85]
+const SPINE_XS := [0.2, 0.35, 0.5, 0.65, 0.8]
 
 @export var creature: CreatureDef:
 	set(value):
@@ -54,6 +90,10 @@ var _hit_squash: float = 0.0
 var _last_flash_msec: int = -100000
 var _defeated: bool = false
 var _rest_scale: Vector2 = Vector2.ONE
+## measure() mode: the draw helpers only grow _bounds_min/_bounds_max instead of drawing.
+var _probing: bool = false
+var _bounds_min: Vector2 = Vector2(INF, INF)
+var _bounds_max: Vector2 = Vector2(-INF, -INF)
 
 
 func _ready() -> void:
@@ -63,6 +103,20 @@ func _ready() -> void:
 ## Body radius in pixels (BASE_RADIUS * recipe.size; 1 when the recipe is missing).
 static func body_radius(def: CreatureDef) -> float:
 	return BASE_RADIUS * (def.recipe.size if def != null and def.recipe != null else 1.0)
+
+
+## Bounding box of everything the recipe draws (no ground shadow), in units of the body radius,
+## relative to the body centre, at rest (no wobble or hit squash). Tests check it against EXTENT_*.
+static func measure(def: CreatureDef) -> Rect2:
+	var view := CreatureView.new()
+	view.creature = def
+	view._probing = true
+	view._time = PROBE_TIME
+	view._paint()
+	var r := body_radius(def)
+	var box := Rect2(view._bounds_min / r, (view._bounds_max - view._bounds_min) / r)
+	view.free()
+	return box
 
 
 ## Centre of the ground shadow, relative to the body centre (the creature node's position).
@@ -204,7 +258,14 @@ func _process(delta: float) -> void:
 	queue_redraw()
 
 
+
+
 func _draw() -> void:
+	_paint()
+
+
+## Draws the whole creature (or, when _probing, only collects its bounds).
+func _paint() -> void:
 	if creature == null or creature.recipe == null:
 		return
 	var recipe := creature.recipe
@@ -215,26 +276,29 @@ func _draw() -> void:
 	var base := Palette.shade(ramp, 1)
 
 	# Ground shadow.
-	draw_set_transform(Vector2(0, r * SHADOW_OFFSET), 0.0, Vector2(1.0, SHADOW_SQUASH))
-	draw_circle(Vector2.ZERO, r * SHADOW_RADIUS, Color(Palette.OUTLINE, 0.25))
-	draw_set_transform(Vector2.ZERO, 0.0, scale_v)
+	if not _probing:
+		draw_set_transform(Vector2(0, r * SHADOW_OFFSET), 0.0, Vector2(1.0, SHADOW_SQUASH))
+		draw_circle(Vector2.ZERO, r * SHADOW_RADIUS, Color(Palette.OUTLINE, 0.25))
+		draw_set_transform(Vector2.ZERO, 0.0, scale_v)
 
 	var body := _body_points(recipe.body_shape, r)
-	_draw_accessories_back(recipe, r)
+	_draw_accessories_back(recipe, r, body)
 	# One shadow and one highlight per shape, light from the top left.
 	# Whole body in the shadow colour, then the lit part on top. Intersection does not
 	# depend on polygon winding, unlike drawing a clipped crescent.
-	draw_colored_polygon(body, Palette.shade(ramp, 0).lerp(base, 0.35))
+	_fill(body, Palette.shade(ramp, 0).lerp(base, 0.35))
 	for piece in lit_pieces(body, r):
-		draw_colored_polygon(piece, base)
-	draw_circle(Palette.LIGHT_DIR * r * 0.5, r * 0.2, Palette.shade(ramp, 3))
-	draw_circle(Palette.LIGHT_DIR * r * 0.5 + Vector2(r * 0.22, r * 0.14), r * 0.08, Palette.shade(ramp, 3))
+		_fill(piece, base)
+	_disc(Palette.LIGHT_DIR * r * 0.5, r * 0.2, Palette.shade(ramp, 3))
+	_disc(Palette.LIGHT_DIR * r * 0.5 + Vector2(r * 0.22, r * 0.14), r * 0.08, Palette.shade(ramp, 3))
+	_draw_marking(recipe, body, r)
 	var outline := body.duplicate()
 	outline.append(body[0])
-	draw_polyline(outline, Palette.OUTLINE, Palette.OUTLINE_WIDTH, true)
-	_draw_eyes(recipe.eye_count, r)
-	_draw_accessories_front(recipe, r)
-	draw_set_transform(Vector2.ZERO)
+	_lines(outline, Palette.OUTLINE, Palette.OUTLINE_WIDTH)
+	_draw_face(recipe, r)
+	_draw_accessories_front(recipe, r, body)
+	if not _probing:
+		draw_set_transform(Vector2.ZERO)
 
 
 ## The part of the body that faces the light: the body cut by a copy shifted toward the light.
@@ -249,7 +313,79 @@ func lit_pieces(body: PackedVector2Array, r: float) -> Array[PackedVector2Array]
 	return out
 
 
+# --- Draw helpers: every drawing call goes through these so measure() can probe them. ---
+
+func _grow(p: Vector2) -> void:
+	_bounds_min = _bounds_min.min(p)
+	_bounds_max = _bounds_max.max(p)
+
+
+func _grow_all(pts: PackedVector2Array) -> void:
+	for p in pts:
+		_grow(p)
+
+
+func _fill(pts: PackedVector2Array, color: Color) -> void:
+	if _probing:
+		_grow_all(pts)
+	else:
+		draw_colored_polygon(pts, color)
+
+
+func _lines(pts: PackedVector2Array, color: Color, width: float) -> void:
+	if _probing:
+		_grow_all(pts)
+	else:
+		draw_polyline(pts, color, width, true)
+
+
+func _line(a: Vector2, b: Vector2, color: Color, width: float) -> void:
+	_lines(PackedVector2Array([a, b]), color, width)
+
+
+func _disc(c: Vector2, radius: float, color: Color) -> void:
+	if _probing:
+		_grow(c - Vector2(radius, radius))
+		_grow(c + Vector2(radius, radius))
+	else:
+		draw_circle(c, radius, color)
+
+
+func _ring(c: Vector2, radius: float, color: Color, width: float) -> void:
+	if not _probing:
+		draw_circle(c, radius, color, false, width)
+
+
+## Filled polygon with the outline round it.
+func _shape(pts: PackedVector2Array, color: Color, width: float = Palette.OUTLINE_WIDTH) -> void:
+	_fill(pts, color)
+	var closed := pts.duplicate()
+	closed.append(pts[0])
+	_lines(closed, Palette.OUTLINE, width)
+
+
+## Points of an ellipse (or an arc of it, angles in radians) around `c`.
+static func _arc(c: Vector2, rx: float, ry: float, from: float, to: float, steps: int) -> PackedVector2Array:
+	var pts := PackedVector2Array()
+	for i in steps + 1:
+		var a := lerpf(from, to, float(i) / steps)
+		pts.append(c + Vector2(cos(a) * rx, sin(a) * ry))
+	return pts
+
+
+# --- Bodies ---
+
 func _body_points(shape: CreatureRecipe.BodyShape, r: float) -> PackedVector2Array:
+	match shape:
+		CreatureRecipe.BodyShape.SERPENT:
+			return _serpent_points(r)
+		CreatureRecipe.BodyShape.QUAD:
+			var arch := _arc(Vector2(0.0, -0.05), 1.2, 0.75, PI, TAU, 12)
+			return _scaled(PackedVector2Array(QUAD_POINTS) + arch.slice(1, arch.size() - 1), r)
+		CreatureRecipe.BodyShape.RAY:
+			return _scaled(PackedVector2Array(RAY_POINTS), r)
+		CreatureRecipe.BodyShape.TOWER:
+			return _scaled(PackedVector2Array(TOWER_POINTS), r)
 	var pts := PackedVector2Array()
 	for i in POINTS:
 		var a := TAU * i / POINTS
@@ -265,6 +401,9 @@ func _body_points(shape: CreatureRecipe.BodyShape, r: float) -> PackedVector2Arr
 				d = r * (1.0 + 0.18 * maxf(0.0, cos(a * 7.0)))
 			CreatureRecipe.BodyShape.LONG:
 				d = r
+			CreatureRecipe.BodyShape.BIRD:
+				# Round, with a pointed tail low on the left.
+				d = r * (0.95 + 0.4 * maxf(0.0, cos(a - BIRD_TAIL_ANGLE)) ** 8)
 		var p := Vector2(cos(a), sin(a)) * d
 		if shape == CreatureRecipe.BodyShape.LONG:
 			p.x *= 1.45
@@ -275,43 +414,227 @@ func _body_points(shape: CreatureRecipe.BodyShape, r: float) -> PackedVector2Arr
 	return pts
 
 
-func _draw_eyes(count: int, r: float) -> void:
-	var spacing := r * 0.42
+## A fixed outline given in body radii.
+static func _scaled(unit_points: PackedVector2Array, r: float) -> PackedVector2Array:
+	var pts := PackedVector2Array()
+	for p in unit_points:
+		pts.append(p * r)
+	return pts
+
+
+## A worm that rises into a head on the right: a ribbon along an S curve, thicker toward the head.
+func _serpent_points(r: float) -> PackedVector2Array:
+	var top := PackedVector2Array()
+	var bottom := PackedVector2Array()
+	for i in SERPENT_STEPS + 1:
+		var t := float(i) / SERPENT_STEPS
+		var c := Vector2(-1.3 + 2.0 * t, 0.3 - 0.3 * sin(TAU * 1.25 * t)) * r
+		var half := (0.17 + 0.28 * t ** 1.5) * r
+		top.append(c + Vector2(0.0, -half))
+		bottom.append(c + Vector2(0.0, half))
+	var head := Vector2(0.7, 0.0) * r
+	var pts := top
+	pts.append_array(_arc(head, 0.45 * r, 0.45 * r, -PI / 2.0, PI / 2.0, 6))
+	bottom.reverse()
+	pts.append_array(bottom)
+	pts.append(Vector2(-1.4, 0.3) * r)
+	for i in pts.size():
+		pts[i].y = minf(pts[i].y, r * 0.8)
+	return pts
+
+
+## Where hats, horns, ears and antennae sit: the top of the head, in body radii.
+static func _top(shape: CreatureRecipe.BodyShape) -> Vector2:
+	match shape:
+		CreatureRecipe.BodyShape.LONG:
+			return Vector2(0.0, -0.7)
+		CreatureRecipe.BodyShape.SERPENT:
+			return Vector2(0.7, -0.45)
+		CreatureRecipe.BodyShape.QUAD:
+			return Vector2(0.55, -0.78)
+		CreatureRecipe.BodyShape.RAY:
+			return Vector2(0.0, -0.5)
+		CreatureRecipe.BodyShape.TOWER:
+			return Vector2(0.0, -0.9)
+	return Vector2(0.0, -0.95)
+
+
+## Where the face sits: x and y in body radii, z = face scale.
+static func _face(shape: CreatureRecipe.BodyShape) -> Vector3:
+	match shape:
+		CreatureRecipe.BodyShape.SERPENT:
+			return Vector3(0.7, 0.0, 0.8)
+		CreatureRecipe.BodyShape.QUAD:
+			return Vector3(0.55, -0.3, 0.75)
+		CreatureRecipe.BodyShape.RAY:
+			return Vector3(0.0, -0.2, 0.9)
+		CreatureRecipe.BodyShape.TOWER:
+			return Vector3(0.0, -0.25, 0.9)
+		CreatureRecipe.BodyShape.BIRD:
+			return Vector3(0.0, -0.2, 1.0)
+	return Vector3(0.0, -0.15, 1.0)
+
+
+## Colour for markings and the new accessories: the accent ramp when the recipe has one,
+## else the body ramp. `light` picks the ramp shade used with an accent; without one the
+## body ramp's `plain` shade.
+func _accent_color(recipe: CreatureRecipe, light: int, plain: int) -> Color:
+	if recipe.accent_ramp != &"":
+		return Palette.shade(recipe.accent_ramp, light)
+	return Palette.shade(recipe.ramp, plain)
+
+
+# --- Face ---
+
+func _draw_face(recipe: CreatureRecipe, r: float) -> void:
+	var f := _face(recipe.body_shape)
+	var centre := Vector2(f.x, f.y) * r
+	var er := r * f.z
+	var style := recipe.eye_style
+	var count := recipe.eye_count
+	var spacing := er * (0.62 if style == CreatureRecipe.EyeStyle.CYCLOPS else 0.42)
 	var start := -spacing * (count - 1) / 2.0
 	var blink := fmod(_time, 4.0) < 0.12
 	for i in count:
-		var c := Vector2(start + spacing * i, -r * 0.15)
-		if blink:
-			draw_line(c - Vector2(r * 0.12, 0), c + Vector2(r * 0.12, 0), Palette.OUTLINE, 2.0)
-		else:
-			draw_circle(c, r * 0.19, Palette.EYE_WHITE)
-			draw_circle(c + Vector2(r * 0.03, r * 0.03), r * 0.1, Palette.EYE_PUPIL)
-			draw_circle(c, r * 0.19, Palette.OUTLINE, false, 1.5)
+		var side := signf(i - (count - 1) / 2.0)
+		_draw_eye(centre + Vector2(start + spacing * i, 0.0), er * 0.19, style, side, blink, recipe)
+	_draw_mouth(recipe.mouth, centre + Vector2(0.0, er * 0.5), er)
 
 
-func _draw_accessories_back(recipe: CreatureRecipe, r: float) -> void:
-	if &"wings" in recipe.accessories:
-		var wing := Palette.shade(recipe.ramp, 3)
-		for side in [-1.0, 1.0]:
-			var pts := PackedVector2Array([
-				Vector2(side * r * 0.6, -r * 0.2),
-				Vector2(side * r * 1.5, -r * 0.9),
-				Vector2(side * r * 1.3, -r * 0.1),
-			])
-			draw_colored_polygon(pts, wing)
-			pts.append(pts[0])
-			draw_polyline(pts, Palette.OUTLINE, Palette.OUTLINE_WIDTH, true)
+func _draw_eye(c: Vector2, rad: float, style: CreatureRecipe.EyeStyle, side: float, blink: bool, recipe: CreatureRecipe) -> void:
+	if style == CreatureRecipe.EyeStyle.HAPPY:
+		_lines(_arc(c + Vector2(0.0, rad * 0.5), rad * 1.1, rad * 0.9, PI, TAU, 8), Palette.OUTLINE, 2.5)
+		return
+	if style == CreatureRecipe.EyeStyle.CYCLOPS:
+		rad *= 1.6
+	if blink:
+		_line(c - Vector2(rad * 0.6, 0), c + Vector2(rad * 0.6, 0), Palette.OUTLINE, 2.0)
+		return
+	match style:
+		CreatureRecipe.EyeStyle.BEADY:
+			_disc(c, rad * 0.65, Palette.EYE_PUPIL)
+			_disc(c + Vector2(-rad * 0.2, -rad * 0.2), rad * 0.2, Palette.EYE_WHITE)
+		CreatureRecipe.EyeStyle.SPARKLE:
+			_disc(c, rad * 1.2, Palette.EYE_PUPIL)
+			_disc(c + Vector2(-rad * 0.4, -rad * 0.45), rad * 0.45, Palette.EYE_WHITE)
+			_disc(c + Vector2(rad * 0.4, rad * 0.35), rad * 0.22, Palette.EYE_WHITE)
+		_:
+			_disc(c, rad, Palette.EYE_WHITE)
+			_disc(c + Vector2(rad * 0.15, rad * 0.15), rad * (0.7 if style == CreatureRecipe.EyeStyle.CYCLOPS else 0.55), Palette.EYE_PUPIL)
+			_ring(c, rad, Palette.OUTLINE, 1.5)
+			if style == CreatureRecipe.EyeStyle.SLEEPY:
+				_fill(_arc(c, rad, rad, PI, TAU, 8), Palette.shade(recipe.ramp, 1))
+				_line(c - Vector2(rad * 1.05, 0), c + Vector2(rad * 1.05, 0), Palette.OUTLINE, 2.0)
+			elif style == CreatureRecipe.EyeStyle.ANGRY:
+				var s := side if side != 0.0 else 1.0
+				_line(c + Vector2(s * rad * 1.3, -rad * 1.5), c + Vector2(-s * rad * 1.0, -rad * 0.6), Palette.OUTLINE, 3.0)
 
 
-func _draw_accessories_front(recipe: CreatureRecipe, r: float) -> void:
-	var top := Vector2(0, -r * 0.95)
+func _draw_mouth(mouth: CreatureRecipe.Mouth, m: Vector2, er: float) -> void:
+	var white := Palette.EYE_WHITE
+	match mouth:
+		CreatureRecipe.Mouth.SMILE:
+			_lines(_arc(m, er * 0.3, er * 0.2, PI * 0.12, PI * 0.88, 8), Palette.OUTLINE, 2.0)
+		CreatureRecipe.Mouth.FANGS:
+			_line(m + Vector2(-er * 0.32, 0), m + Vector2(er * 0.32, 0), Palette.OUTLINE, 2.0)
+			for x in [-0.2, 0.2]:
+				_shape(PackedVector2Array([m + Vector2(x - 0.08, 0.0) * er, m + Vector2(x + 0.08, 0.0) * er, m + Vector2(x, 0.24) * er]), white, 1.5)
+		CreatureRecipe.Mouth.BEAK:
+			_shape(PackedVector2Array([m + Vector2(-0.22, -0.12) * er, m + Vector2(0.22, -0.12) * er, m + Vector2(0.0, 0.25) * er]), Palette.shade(&"volcano", 3), 2.0)
+		CreatureRecipe.Mouth.OPEN:
+			_disc(m + Vector2(0.0, er * 0.05), er * 0.15, Palette.OUTLINE)
+			_disc(m + Vector2(0.0, er * 0.1), er * 0.08, Palette.shade(&"bloom", 2))
+		CreatureRecipe.Mouth.TUSKS:
+			_line(m + Vector2(-er * 0.3, 0), m + Vector2(er * 0.3, 0), Palette.OUTLINE, 2.0)
+			for x in [-0.3, 0.3]:
+				_shape(PackedVector2Array([m + Vector2(x - 0.08, 0.04) * er, m + Vector2(x + 0.08, 0.04) * er, m + Vector2(x * 1.2, -0.3) * er]), white, 1.5)
+
+
+# --- Markings ---
+
+func _draw_marking(recipe: CreatureRecipe, body: PackedVector2Array, r: float) -> void:
+	if recipe.marking == CreatureRecipe.Marking.NONE:
+		return
+	var lo := Vector2(INF, INF)
+	var hi := Vector2(-INF, -INF)
+	for p in body:
+		lo = lo.min(p)
+		hi = hi.max(p)
+	var box := Rect2(lo, hi - lo)
+	var at := func(fx: float, fy: float) -> Vector2:
+		return box.position + Vector2(box.size.x * fx, box.size.y * fy)
+	var polys: Array[PackedVector2Array] = []
+	var color: Color
+	match recipe.marking:
+		CreatureRecipe.Marking.SPOTS:
+			color = _accent_color(recipe, 2, 3)
+			for spot: Vector3 in SPOTS:
+				polys.append(_arc(at.call(spot.x, spot.y), r * spot.z, r * spot.z, 0.0, TAU, 12))
+		CreatureRecipe.Marking.STRIPES:
+			color = _accent_color(recipe, 0, 0)
+			for fx in STRIPE_XS:
+				var w := box.size.x * 0.045
+				var slant := box.size.x * 0.06
+				var a: Vector2 = at.call(fx, -0.05)
+				var b: Vector2 = at.call(fx, 1.05)
+				polys.append(PackedVector2Array([a + Vector2(-w, 0), a + Vector2(w, 0), b + Vector2(w + slant, 0), b + Vector2(-w + slant, 0)]))
+		CreatureRecipe.Marking.BELLY:
+			color = _accent_color(recipe, 3, 3)
+			polys.append(_arc(at.call(0.5, 0.8), box.size.x * 0.3, box.size.y * 0.22, 0.0, TAU, 16))
+		CreatureRecipe.Marking.MASK:
+			color = _accent_color(recipe, 0, 0)
+			var f := _face(recipe.body_shape)
+			polys.append(_arc(Vector2(f.x, f.y) * r, r * f.z * 0.95, r * f.z * 0.36, 0.0, TAU, 16))
+	for poly in polys:
+		for piece in Geometry2D.intersect_polygons(poly, body):
+			_fill(piece, color)
+
+
+# --- Accessories ---
+
+func _draw_accessories_back(recipe: CreatureRecipe, r: float, body: PackedVector2Array) -> void:
+	var accent := _accent_color(recipe, 2, 0)
+	var top := _top(recipe.body_shape) * r
+	for acc in recipe.accessories:
+		match acc:
+			&"wings":
+				var wing := Palette.shade(recipe.ramp, 3)
+				for side in [-1.0, 1.0]:
+					_shape(PackedVector2Array([
+						Vector2(side * r * 0.6, -r * 0.2),
+						Vector2(side * r * 1.5, -r * 0.9),
+						Vector2(side * r * 1.3, -r * 0.1),
+					]), wing)
+			&"tail":
+				var b := Vector2(-1.1, 0.0) * r if recipe.body_shape == CreatureRecipe.BodyShape.QUAD else Vector2(-0.85, 0.35) * r
+				_shape(_placed(PackedVector2Array(TAIL_POINTS), b, r), accent)
+			&"fins":
+				for side in [-1.0, 1.0]:
+					_shape(PackedVector2Array([
+						Vector2(side * r * 0.8, 0.0),
+						Vector2(side * r * 1.35, -r * 0.15),
+						Vector2(side * r * 1.2, r * 0.5),
+					]), accent)
+				_shape(PackedVector2Array([top + Vector2(-0.25, 0.1) * r, top + Vector2(0.1, -0.5) * r, top + Vector2(0.35, 0.1) * r]), accent)
+			&"spines":
+				for fx in SPINE_XS:
+					var x := lerpf(_min_x(body), _max_x(body), fx)
+					var y := _upper_y(body, x)
+					if is_nan(y):
+						continue
+					_shape(PackedVector2Array([Vector2(x - r * 0.12, y + r * 0.12), Vector2(x + r * 0.12, y + r * 0.12), Vector2(x, y - r * 0.35)]), accent, 2.0)
+
+
+func _draw_accessories_front(recipe: CreatureRecipe, r: float, _body: PackedVector2Array) -> void:
+	var top := _top(recipe.body_shape) * r
+	var accent := _accent_color(recipe, 2, 0)
 	for acc in recipe.accessories:
 		match acc:
 			&"leaf":
 				_shape(PackedVector2Array([top + Vector2(-r * 0.1, r * 0.1), top + Vector2(r * 0.7, -r * 0.6), top + Vector2(r * 0.35, r * 0.05)]), Palette.shade(&"forest", 3))
 			&"horns":
 				for side in [-1.0, 1.0]:
-					var b := Vector2(side * r * 0.45, -r * 0.8)
+					var b := top + Vector2(side * r * 0.45, r * 0.15)
 					_shape(PackedVector2Array([b, b + Vector2(side * r * 0.25, -r * 0.5), b + Vector2(side * r * 0.25, 0)]), Palette.shade(&"stone", 3))
 			&"flame":
 				_shape(PackedVector2Array([top + Vector2(-r * 0.3, 0), top + Vector2(0, -r * 0.7), top + Vector2(r * 0.3, 0)]), Palette.shade(&"volcano", 3))
@@ -323,12 +646,63 @@ func _draw_accessories_front(recipe: CreatureRecipe, r: float) -> void:
 					var a := PI + PI * i / 12.0
 					cap.append(top + Vector2(cos(a) * r * 0.8, sin(a) * r * 0.55 + r * 0.25))
 				_shape(cap, Palette.shade(&"bloom", 1))
-				draw_circle(top + Vector2(-r * 0.25, -r * 0.05), r * 0.08, Palette.EYE_WHITE)
-				draw_circle(top + Vector2(r * 0.2, -r * 0.15), r * 0.06, Palette.EYE_WHITE)
+				_disc(top + Vector2(-r * 0.25, -r * 0.05), r * 0.08, Palette.EYE_WHITE)
+				_disc(top + Vector2(r * 0.2, -r * 0.15), r * 0.06, Palette.EYE_WHITE)
+			&"ears":
+				for side in [-1.0, 1.0]:
+					_shape(PackedVector2Array([top + Vector2(side * 0.15, 0.1) * r, top + Vector2(side * 0.75, 0.2) * r, top + Vector2(side * 0.5, -0.6) * r]), accent)
+			&"antennae":
+				for side in [-1.0, 1.0]:
+					var tip := top + Vector2(side * 0.55, -0.55) * r
+					var stalk := PackedVector2Array([top + Vector2(side * 0.25, 0.1) * r, top + Vector2(side * 0.3, -0.3) * r, tip])
+					_lines(stalk, Palette.OUTLINE, 4.0)
+					_lines(stalk, accent, 2.0)
+					_disc(tip, r * 0.1, accent)
+			&"antlers":
+				var bone := Palette.shade(&"desert", 3)
+				for side in [-1.0, 1.0]:
+					var trunk := PackedVector2Array([top + Vector2(side * 0.3, 0.05) * r, top + Vector2(side * 0.38, -0.3) * r, top + Vector2(side * 0.45, -0.55) * r])
+					var branch := PackedVector2Array([top + Vector2(side * 0.38, -0.3) * r, top + Vector2(side * 0.75, -0.45) * r])
+					for line in [trunk, branch]:
+						_lines(line, Palette.OUTLINE, 5.0)
+					for line in [trunk, branch]:
+						_lines(line, bone, 2.5)
+			&"feet":
+				for side in [-1.0, 1.0]:
+					_shape(_arc(Vector2(side * 0.45, 0.8) * r, r * 0.26, r * 0.14, 0.0, TAU, 12), accent, 2.0)
 
 
-func _shape(pts: PackedVector2Array, color: Color) -> void:
-	draw_colored_polygon(pts, color)
-	var closed := pts.duplicate()
-	closed.append(pts[0])
-	draw_polyline(closed, Palette.OUTLINE, Palette.OUTLINE_WIDTH, true)
+## A fixed outline in body radii, moved to `origin` (pixels).
+static func _placed(unit_points: PackedVector2Array, origin: Vector2, r: float) -> PackedVector2Array:
+	var pts := _scaled(unit_points, r)
+	for i in pts.size():
+		pts[i] += origin
+	return pts
+
+
+static func _min_x(pts: PackedVector2Array) -> float:
+	var v := INF
+	for p in pts:
+		v = minf(v, p.x)
+	return v
+
+
+static func _max_x(pts: PackedVector2Array) -> float:
+	var v := -INF
+	for p in pts:
+		v = maxf(v, p.x)
+	return v
+
+
+## Highest outline point of a polygon at a given x (NAN when the polygon is not there).
+static func _upper_y(pts: PackedVector2Array, x: float) -> float:
+	var best := NAN
+	for i in pts.size():
+		var a := pts[i]
+		var b := pts[(i + 1) % pts.size()]
+		if (a.x - x) * (b.x - x) > 0.0 or a.x == b.x:
+			continue
+		var y := lerpf(a.y, b.y, (x - a.x) / (b.x - a.x))
+		if is_nan(best) or y < best:
+			best = y
+	return best

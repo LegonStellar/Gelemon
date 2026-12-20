@@ -8,8 +8,12 @@ script = ExtResource("1_rcp")
 body_shape = 0
 size = 0.9
 ramp = &"volcano"
+accent_ramp = &"stone"
 eye_count = 2
-accessories = Array[StringName]([])
+eye_style = 2
+mouth = 0
+marking = 1
+accessories = Array[StringName]([&"spines", &"feet"])
 
 [resource]
 script = ExtResource("2_def")

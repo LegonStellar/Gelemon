@@ -159,7 +159,7 @@ Task notes:
 | P4-10 | Skill tree star: centre node and forest unlock owned at the start, 6 area arms, unlock nodes linked to the centre, nodes filled in their area's colour, snowflake layout | P3-9, P4-1 to P4-4 | 10 | done |
 | P4-11 | Rift drop and the rift arm: a rare extra drop in the rift that pays for about 40 final upgrades, one or more for every game stat | P4-6, P4-10, P4-12 | 12 | todo |
 | P4-12 | Skill effects: no single-creature target (tier scope instead), a spawn limit effect, a BUFF power effect; area scope always names an area | P1-2 | 9 | todo |
-| P4-13 | Creature variety: new body shapes, eye styles, mouths, markings and accessories so every creature has its own silhouette and face | P4-1 to P4-4 | 11 | todo |
+| P4-13 | Creature variety: new body shapes, eye styles, mouths, markings and accessories so every creature has its own silhouette and face | P4-1 to P4-4 | 11 | done |
 
 
 Task notes:

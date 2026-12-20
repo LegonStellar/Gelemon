@@ -34,7 +34,7 @@ func test_creatures_are_drawable() -> void:
 		assert_object(c.recipe).override_failure_message("%s has no recipe" % c.id).is_not_null()
 		if c.recipe:
 			assert_bool(Palette.RAMPS.has(c.recipe.ramp)).override_failure_message("%s: unknown ramp %s" % [c.id, c.recipe.ramp]).is_true()
-			assert_int(c.recipe.accessories.size()).is_less_equal(2)
+			assert_int(c.recipe.accessories.size()).is_less_equal(CreatureRecipe.MAX_ACCESSORIES)
 
 
 func test_skill_references_exist() -> void:

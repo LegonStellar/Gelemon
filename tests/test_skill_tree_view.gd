@@ -49,6 +49,51 @@ func test_describe_shows_rank() -> void:
 	assert_str(screen.describe(might)).contains("Rank 0 / %d" % might.max_rank)
 
 
+func test_describe_cost_has_no_material_name() -> void:
+	var screen := _screen()
+	var might := Content.skill(&"forest_might")
+	var mat := Content.material(might.cost_material)
+	assert_str(screen.describe(might)).contains("Cost: ")
+	assert_str(screen.describe(might)).not_contains(mat.display_name)
+
+
+func test_grid_one_row_for_area_one() -> void:
+	var screen := _screen()
+	var areas := Content.areas_in_order()
+	GameState.add_material(areas[0].material_ids[0], 5)
+	assert_array(screen.grid_material_ids()).is_equal(areas[0].material_ids)
+	assert_int(screen._grid.get_child_count()).is_equal(SkillTree.GRID_COLUMNS)
+
+
+func test_grid_second_row_after_area_two_material() -> void:
+	var screen := _screen()
+	var areas := Content.areas_in_order()
+	GameState.add_material(areas[0].material_ids[0], 5)
+	GameState.add_material(areas[1].material_ids[2], 1)
+	assert_int(screen._grid.get_child_count()).is_equal(SkillTree.GRID_COLUMNS * 2)
+	var ids := screen.grid_material_ids()
+	assert_array(ids.slice(SkillTree.GRID_COLUMNS)).is_equal(areas[1].material_ids)
+
+
+func test_grid_row_stays_after_spending_to_zero() -> void:
+	var screen := _screen()
+	var areas := Content.areas_in_order()
+	var id: StringName = areas[1].material_ids[0]
+	GameState.add_material(id, 3)
+	GameState.materials[id] = 0
+	screen._refresh()
+	assert_array(screen.grid_material_ids()).contains(areas[1].material_ids)
+
+
+func test_grid_square_shows_amount() -> void:
+	var screen := _screen()
+	var id: StringName = Content.areas_in_order()[0].material_ids[0]
+	GameState.add_material(id, 1200)
+	var square := screen._grid.get_child(0) as HBoxContainer
+	assert_str((square.get_child(1) as Label).text).is_equal(": " + NumberFormat.short(1200))
+	assert_str((screen._grid.get_child(1).get_child(1) as Label).text).is_equal(": 0")
+
+
 func _screen() -> SkillTree:
 	var screen: SkillTree = auto_free(load("res://scenes/skill_tree/skill_tree.tscn").instantiate())
 	add_child(screen)

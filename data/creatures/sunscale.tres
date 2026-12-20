@@ -1,0 +1,26 @@
+[gd_resource type="Resource" script_class="CreatureDef" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/creature_recipe.gd" id="1_rcp"]
+[ext_resource type="Script" path="res://scripts/data/creature_def.gd" id="2_def"]
+
+[sub_resource type="Resource" id="Resource_rcp"]
+script = ExtResource("1_rcp")
+body_shape = 4
+size = 1.1
+ramp = &"desert"
+eye_count = 2
+accessories = Array[StringName]([&"flame"])
+
+[resource]
+script = ExtResource("2_def")
+id = &"sunscale"
+display_name = "Sunscale"
+area_id = &"desert"
+tier = 1
+attack_style = 1
+hp = 6.0
+damage = 1.2
+fire_rate = 1.1
+attack_range = 170.0
+move_speed = 125.0
+recipe = SubResource("Resource_rcp")

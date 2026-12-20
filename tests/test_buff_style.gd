@@ -228,14 +228,23 @@ func test_fernfox_is_the_area_1_buff_creature() -> void:
 		assert_array(Stats.TEAM_STATS).contains([stat])
 
 
-func test_other_shipped_creatures_still_attack() -> void:
+func test_each_main_area_has_one_buff_creature() -> void:
+	# DESIGN.md, Creatures: every main area has exactly one BUFF creature; its other creatures attack.
 	# The starter must deal damage at the start of a new game.
 	assert_bool(Content.creature(GameState.STARTER_CREATURE).is_buff()).is_false()
-	for id in Content.creatures:
-		if id == &"fernfox" or id == BUFF_A or id == BUFF_B:
+	for area_id in Content.areas:
+		var area: AreaDef = Content.areas[area_id]
+		if area.is_special:
 			continue
-		assert_bool(Content.creature(id).is_buff()).override_failure_message(String(id)).is_false()
-		assert_dict(Content.creature(id).buffs).is_empty()
+		var buff_count := 0
+		for id in area.creature_ids:
+			var def: CreatureDef = Content.creature(id)
+			if def.is_buff():
+				buff_count += 1
+				assert_dict(def.buffs).override_failure_message(String(id)).is_not_empty()
+			else:
+				assert_dict(def.buffs).override_failure_message(String(id)).is_empty()
+		assert_int(buff_count).override_failure_message(String(area_id)).is_equal(1)
 
 
 func test_fernfox_on_team_speeds_up_mossling() -> void:

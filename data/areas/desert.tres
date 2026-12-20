@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="AreaDef" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/area_def.gd" id="1_area"]
+
+[resource]
+script = ExtResource("1_area")
+id = &"desert"
+display_name = "Sunscar Dunes"
+order = 3
+creature_ids = Array[StringName]([&"dunemite", &"sandpup", &"scarabel", &"cactling", &"sunscale", &"mirageling", &"duneking"])
+material_ids = Array[StringName]([&"dune_grit", &"scarab_shell", &"sunstone"])
+tile_ramp = &"desert"
+unlock_skill_id = &"dune_passage"
+decorations = {
+"bush": 3,
+"grass": 6,
+"path": 1,
+"rock": 6
+}

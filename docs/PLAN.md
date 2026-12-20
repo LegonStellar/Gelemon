@@ -148,7 +148,7 @@ Task notes:
 | ID | Task | Depends on | Wave | Status |
 | --- | --- | --- | --- | --- |
 | P4-1 | Area 2 (lagoon): 7 creatures, 3 materials | milestone | 9 | todo |
-| P4-2 | Area 3 (desert): 7 creatures, 3 materials | milestone | 9 | todo |
+| P4-2 | Area 3 (desert): 7 creatures, 3 materials | milestone | 9 | done |
 | P4-3 | Area 4 (volcano): 7 creatures, 3 materials | milestone | 9 | todo |
 | P4-4 | Area 5 (frost): 7 creatures, 3 materials | milestone | 10 | todo |
 | P4-5 | About 100 more skill nodes: area unlocks, area boosts, global boosts | milestone | 10 | todo |

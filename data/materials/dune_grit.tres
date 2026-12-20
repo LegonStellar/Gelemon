@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="MaterialDef" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/material_def.gd" id="1_mat"]
+
+[resource]
+script = ExtResource("1_mat")
+id = &"dune_grit"
+display_name = "Dune Grit"
+area_id = &"desert"
+tier = 0
+icon_shape = 4
+ramp = &"desert"

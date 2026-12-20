@@ -34,14 +34,17 @@ const KIND_NAMES: Dictionary[StringName, Kind] = {
 ## and draw y-sorted with the units. Everything else (small variants, kinds not listed) is
 ## flat: drawn on the ground under everything, never blocking.
 ## Rocks are low (about creature-foot height), so every rock is flat.
-## P4-9: the solid kinds of the other areas (pools, reeds, coral, cacti, lava, pillars, charred
-## trees, ice, pines, crystals, shards) block their tile too.
+## P4-9: the upright kinds of the other areas (reeds, coral, cacti, pillars, charred trees, ice,
+## pines, crystals, shards) block their tile too.
 const TALL_MIN_SCALE: Dictionary[Kind, float] = {
 	Kind.BUSH: 0.0, Kind.TREE: 0.0,
-	Kind.WATER: 0.0, Kind.REED: 0.0, Kind.CORAL: 0.0, Kind.CACTUS: 0.0,
-	Kind.LAVA: 0.0, Kind.PILLAR: 0.0, Kind.CHARRED: 0.0,
+	Kind.REED: 0.0, Kind.CORAL: 0.0, Kind.CACTUS: 0.0,
+	Kind.PILLAR: 0.0, Kind.CHARRED: 0.0,
 	Kind.ICE: 0.0, Kind.PINE: 0.0, Kind.CRYSTAL: 0.0, Kind.SHARD: 0.0,
 }
+## Ground-level kinds that block their tiles but are drawn flat, under every unit (a unit that
+## walks onto a pool or lava river must not sink below it): water pools and the lava river.
+const BLOCKING_FLAT: Array[Kind] = [Kind.WATER, Kind.LAVA]
 ## Free tiles kept per enemy of the spawn cap, so solid props never starve the Spawner.
 const FREE_TILES_PER_ENEMY := 2
 ## Tries to find a spot (free cell, footprint on the board) for one prop before it is dropped.
@@ -142,6 +145,11 @@ static func is_tall(kind: Kind, variant: int) -> bool:
 	return TALL_MIN_SCALE.has(kind) and prop_scale(kind, variant) >= TALL_MIN_SCALE[kind]
 
 
+## True when a prop blocks its tiles for enemies: every tall prop and the BLOCKING_FLAT kinds.
+static func blocks(kind: Kind, variant: int) -> bool:
+	return is_tall(kind, variant) or BLOCKING_FLAT.has(kind)
+
+
 ## Cells a tall prop hides or stands on: its own cell plus every grid cell whose centre lies
 ## inside the prop's drawn bounds (so an enemy never spawns behind a crown).
 static func covered_cells(prop: Dictionary, grid: Vector2i, cell_to_world: Callable) -> Array[Vector2i]:
@@ -215,13 +223,15 @@ static func plan(counts: Dictionary, grid: Vector2i, cell_to_world: Callable,
 			var prop := _place(kind, grid, cell_to_world, rng, board, blocked)
 			if prop.is_empty():
 				continue
-			if is_tall(kind, prop.variant):
+			if blocks(kind, prop.variant):
 				var covered := covered_cells(prop, grid, cell_to_world)
-				var added := 0
+				# Solid props never overlap: skip one that would cover a blocked cell.
+				var overlaps := false
 				for c in covered:
-					if not blocked.has(c):
-						added += 1
-				if blocked.size() + added > max_blocked_tiles:
+					if blocked.has(c):
+						overlaps = true
+						break
+				if overlaps or blocked.size() + covered.size() > max_blocked_tiles:
 					continue
 				for c in covered:
 					blocked[c] = true
@@ -317,8 +327,15 @@ static func _place(kind: Kind, grid: Vector2i, cell_to_world: Callable, rng: Ran
 	for t in PLACE_TRIES:
 		var cell := _random_cell(grid, rng, kind == Kind.TREE)
 		var prop := _prop(kind, cell, cell_to_world, rng)
-		if is_tall(kind, prop.variant) and blocked.has(cell):
-			continue
+		if blocks(kind, prop.variant):
+			# Solid props never overlap: every cell it would cover must be free.
+			var overlaps := false
+			for c in covered_cells(prop, grid, cell_to_world):
+				if blocked.has(c):
+					overlaps = true
+					break
+			if overlaps:
+				continue
 		if footprint_inside(kind, prop.pos, prop.variant, board):
 			return prop
 	return {}

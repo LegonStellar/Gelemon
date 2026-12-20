@@ -5,9 +5,9 @@ const ARENA_SCENE := preload("res://scenes/arena/arena.tscn")
 const GRID := Vector2i(16, 16)
 ## Solid kinds added in P4-9, by area.
 const SOLID_BY_AREA: Dictionary[StringName, Array] = {
-	&"lagoon": [ArenaDecor.Kind.WATER, ArenaDecor.Kind.REED, ArenaDecor.Kind.CORAL],
+	&"lagoon": [ArenaDecor.Kind.REED, ArenaDecor.Kind.CORAL],
 	&"desert": [ArenaDecor.Kind.CACTUS],
-	&"volcano": [ArenaDecor.Kind.LAVA, ArenaDecor.Kind.PILLAR, ArenaDecor.Kind.CHARRED],
+	&"volcano": [ArenaDecor.Kind.PILLAR, ArenaDecor.Kind.CHARRED],
 	&"frost": [ArenaDecor.Kind.ICE, ArenaDecor.Kind.PINE],
 	&"rift": [ArenaDecor.Kind.CRYSTAL, ArenaDecor.Kind.SHARD],
 }
@@ -63,16 +63,53 @@ func test_solid_kinds_are_tall_and_flat_kinds_are_not() -> void:
 
 
 func test_solid_kinds_block_their_tiles() -> void:
+	var kinds: Array = [ArenaDecor.Kind.WATER, ArenaDecor.Kind.LAVA]
 	for area_id: StringName in SOLID_BY_AREA:
-		for kind: ArenaDecor.Kind in SOLID_BY_AREA[area_id]:
-			var name: StringName = ArenaDecor.KIND_NAMES.find_key(kind)
-			var rng := RandomNumberGenerator.new()
-			rng.seed = 3
-			var props := ArenaDecor.plan({name: 3}, GRID, _to_world, rng)
-			assert_int(props.size()).is_greater(0)
-			for prop in props:
+		kinds.append_array(SOLID_BY_AREA[area_id])
+	for kind: ArenaDecor.Kind in kinds:
+		var name: StringName = ArenaDecor.KIND_NAMES.find_key(kind)
+		var rng := RandomNumberGenerator.new()
+		rng.seed = 3
+		var props := ArenaDecor.plan({name: 3}, GRID, _to_world, rng)
+		assert_int(props.size()).is_greater(0)
+		for prop in props:
+			assert_bool(prop.has("blocked")).is_true()
+			assert_bool((prop.blocked as Array).has(prop.cell)).is_true()
+
+
+func test_pools_block_but_are_drawn_flat_under_units() -> void:
+	var arena := ARENA_SCENE.instantiate() as Arena
+	add_child(arena)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 6
+	for kind: ArenaDecor.Kind in [ArenaDecor.Kind.WATER, ArenaDecor.Kind.LAVA]:
+		assert_bool(ArenaDecor.is_tall(kind, 0)).is_false()
+		assert_bool(ArenaDecor.blocks(kind, 0)).is_true()
+		var def := Content.area(&"forest").duplicate() as AreaDef
+		def.decorations = {ArenaDecor.KIND_NAMES.find_key(kind): 2}
+		arena.decor.rebuild(def, arena.cell_to_world, arena.board_polygon(), rng)
+		var pools := 0
+		for prop in arena.decor.props:
+			if prop.kind == kind:
+				pools += 1
 				assert_bool(prop.has("blocked")).is_true()
-				assert_bool((prop.blocked as Array).has(prop.cell)).is_true()
+		assert_int(pools).is_greater(0)
+		# Flat: drawn by the decor node under the units, so no y-sorted DecorProp for them.
+		assert_int(arena.props.get_child_count()).is_equal(0)
+		assert_int(arena.blocked_cells().size()).is_greater(0)
+
+
+func test_solid_props_never_share_a_covered_cell() -> void:
+	for def in Content.areas_in_order():
+		for seed_value in 8:
+			var rng := RandomNumberGenerator.new()
+			rng.seed = seed_value
+			var props := ArenaDecor.plan(def.decorations, def.grid_size, _to_world, rng)
+			var seen: Dictionary = {}
+			for prop in props:
+				for c: Vector2i in prop.get("blocked", []):
+					assert_bool(seen.has(c)).is_false()
+					seen[c] = true
 
 
 func test_lava_river_blocks_every_tile_it_covers() -> void:

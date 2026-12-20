@@ -1,0 +1,23 @@
+[gd_resource type="Resource" script_class="SkillNodeDef" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/skill_effect.gd" id="1_eff"]
+[ext_resource type="Script" path="res://scripts/data/skill_node_def.gd" id="2_def"]
+
+[sub_resource type="Resource" id="Resource_e0"]
+script = ExtResource("1_eff")
+kind = 3
+scope = 2
+tier = 2
+value_per_rank = 1
+
+[resource]
+script = ExtResource("2_def")
+id = &"rift_rare_gleam"
+display_name = "Rare Gleam"
+description = "+100% rainbow chance for rare creatures per rank."
+tree_position = Vector2i(3, -12)
+prerequisites = Array[StringName]([&"rift_uncommon_gleam"])
+cost_material = &"prism_shard"
+base_cost = 4
+max_rank = 3
+effects = Array[ExtResource("1_eff")]([SubResource("Resource_e0")])

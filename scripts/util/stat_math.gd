@@ -47,6 +47,11 @@ const BASE_SPAWN_LIMIT := 5
 const MAX_SPAWN_LIMIT := 12
 ## Added before rounding the spawn limit down, so float sums like 0.1 x 10 ranks reach 1.
 const SPAWN_LIMIT_EPSILON := 0.000001
+## Chance that a defeat in the special area also drops a rift drop, by CreatureDef.Tier
+## (common, uncommon, rare), before RIFT_DROP_CHANCE skills (P4-11). Tuned in task P4-7.
+const RIFT_DROP_CHANCE_BY_TIER: Array[float] = [0.02, 0.05, 0.10]
+## Rift drops per successful roll. Material yield does not apply to it.
+const RIFT_DROP_AMOUNT := 1
 
 
 static func level_multiplier(level: int) -> float:
@@ -101,6 +106,16 @@ static func default_area_difficulty(order: int) -> float:
 
 static func rainbow_chance(skill_mult: float = 1.0) -> float:
 	return clampf(BASE_RAINBOW_CHANCE * skill_mult, 0.0, 1.0)
+
+
+## Chance that a defeated enemy of `tier` in the special area also drops a rift drop.
+## A rainbow enemy always drops one. Clamped to 0..1.
+static func rift_drop_chance(tier: int, is_rainbow: bool, skill_mult: float = 1.0) -> float:
+	if is_rainbow:
+		return 1.0
+	if tier < 0 or tier >= RIFT_DROP_CHANCE_BY_TIER.size():
+		return 0.0
+	return clampf(RIFT_DROP_CHANCE_BY_TIER[tier] * skill_mult, 0.0, 1.0)
 
 
 ## Seconds between spawns; a skill multiplier of 2.0 halves the base interval.

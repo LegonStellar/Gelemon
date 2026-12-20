@@ -3,7 +3,7 @@ extends Resource
 ## One material. Stored as res://data/materials/<id>.tres
 
 ## Appended only: the numbers are stored in .tres files.
-enum IconShape { LEAF, DROP, GEM, SHARD, ORE, FEATHER, HEART, PEARL, PEBBLE, CORAL, SHELL, CORE, FLAKE, FANG, SNOWFLAKE, RIBBON }
+enum IconShape { LEAF, DROP, GEM, SHARD, ORE, FEATHER, HEART, PEARL, PEBBLE, CORAL, SHELL, CORE, FLAKE, FANG, SNOWFLAKE, RIBBON, PRISM }
 
 @export var id: StringName
 @export var display_name: String

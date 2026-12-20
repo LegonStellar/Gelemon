@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="SkillNodeDef" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/skill_effect.gd" id="1_eff"]
+[ext_resource type="Script" path="res://scripts/data/skill_node_def.gd" id="2_def"]
+
+[sub_resource type="Resource" id="Resource_e0"]
+script = ExtResource("1_eff")
+kind = 9
+value_per_rank = 0.25
+
+[resource]
+script = ExtResource("2_def")
+id = &"rift_fortune"
+display_name = "Rift Fortune"
+description = "+25% Prism Shard chance per rank."
+tree_position = Vector2i(0, -10)
+prerequisites = Array[StringName]([&"rift_sight"])
+cost_material = &"prism_shard"
+base_cost = 3
+max_rank = 5
+effects = Array[ExtResource("1_eff")]([SubResource("Resource_e0")])

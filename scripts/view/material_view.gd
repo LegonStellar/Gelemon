@@ -21,6 +21,13 @@ const FANG_POINTS: Array[Vector2] = [
 	Vector2(-0.6, -0.95), Vector2(0.6, -0.95), Vector2(0.5, -0.3), Vector2(0.25, 0.35), Vector2(-0.05, 1.0),
 	Vector2(-0.2, 0.4), Vector2(-0.45, -0.3),
 ]
+## The rift drop (P4-11): a tall six-sided crystal, pointed at both ends.
+const PRISM_POINTS: Array[Vector2] = [
+	Vector2(0.0, -1.0), Vector2(0.55, -0.55), Vector2(0.55, 0.55), Vector2(0.0, 1.0),
+	Vector2(-0.55, 0.55), Vector2(-0.55, -0.55),
+]
+## Rainbow bands across a PRISM, as a share of the icon radius from the centre line.
+const PRISM_BAND_WIDTH := 0.22
 
 @export var material_def: MaterialDef:
 	set(value):
@@ -110,6 +117,8 @@ static func shape_points(shape: MaterialDef.IconShape, r: float) -> PackedVector
 			bottom.reverse()
 			top.append_array(bottom)
 			return top
+		MaterialDef.IconShape.PRISM:
+			return _units(PRISM_POINTS, r)
 	return PackedVector2Array()
 
 
@@ -169,3 +178,16 @@ func _draw_details(shape: MaterialDef.IconShape, ramp: StringName) -> void:
 			draw_line(Vector2(0.0, -r * 0.2), Vector2(0.0, r * 0.7), dark, 1.0)
 		MaterialDef.IconShape.PEARL:
 			draw_circle(Vector2(-r * 0.3, -r * 0.3), r * 0.2, Palette.EYE_WHITE)
+		MaterialDef.IconShape.PRISM:
+			# Rainbow bands slanting across the crystal, clipped to its outline, then the edges.
+			var body := shape_points(shape, r)
+			var bands: Array = Palette.PRISM_BANDS
+			for i in bands.size():
+				var y0 := (i - bands.size() / 2.0) * PRISM_BAND_WIDTH * r
+				var y1 := y0 + PRISM_BAND_WIDTH * r
+				var band := PackedVector2Array([Vector2(-r, y0 + r * 0.3), Vector2(r, y0 - r * 0.3),
+						Vector2(r, y1 - r * 0.3), Vector2(-r, y1 + r * 0.3)])
+				for piece in Geometry2D.intersect_polygons(body, band):
+					draw_colored_polygon(piece, (bands[i] as Color).lerp(Palette.shade(ramp, 3), 0.25))
+			draw_line(Vector2(0.0, -r), Vector2(0.0, r), dark, 1.0)
+			draw_line(Vector2(-r * 0.55, -r * 0.55), Vector2(r * 0.55, -r * 0.55), dark, 1.0)

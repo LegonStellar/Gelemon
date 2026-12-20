@@ -10,7 +10,18 @@ description: Add or change Gelemon skill tree nodes (SkillNodeDef .tres with Ski
    - `tree_position`: **hexagonal axial coordinates** `(q, r)` on the skill tree star (P4-10), centre node `first_slot` at `(0, 0)`. `SkillNodeDef.tree_point()` turns them into canvas units (every neighbour is 1 unit away). Check nothing overlaps (`grep -h tree_position data/skills/*.tres`).
    - `prerequisites`: ids that need rank 1 or more. Every node except the centre has at least one, and each prerequisite is a **neighbour** (one hex step away) so the links draw the snowflake.
    - `cost_material`: a material id of the area whose arm the node is in. `base_cost` small (1 to 20), `cost_growth` 1.1 to 1.2, `max_rank` 1 to 25.
-   - `effects`: one or more `SkillEffect` sub-resources. `kind`: 0 STAT_MULT, 1 XP_RATE, 2 MATERIAL_YIELD, 3 RAINBOW_CHANCE, 4 SPAWN_RATE, 5 TEAM_SLOT, 6 AREA_UNLOCK. `scope`: 0 ALL, 1 AREA, 2 CREATURE with `scope_id`. `value_per_rank` small: 0.02 to 0.1 for multipliers. SPAWN_RATE works with scope ALL (global rate) and AREA (only while that area is the current one); the two add up. CREATURE scope does nothing for SPAWN_RATE.
+   - `effects`: one or more `SkillEffect` sub-resources. `kind`: 0 STAT_MULT, 1 XP_RATE, 2 MATERIAL_YIELD, 3 RAINBOW_CHANCE, 4 SPAWN_RATE, 5 TEAM_SLOT, 6 AREA_UNLOCK, 7 SPAWN_LIMIT, 8 BUFF_POWER. `scope`: 0 ALL, 1 AREA with `scope_id` = an area id, 2 TIER with `tier` = 0 common, 1 uncommon, 2 rare (`CreatureDef.Tier`). `value_per_rank` small: 0.02 to 0.1 for multipliers.
+   - **What each kind can target (P4-12):**
+
+     | Kind | Scopes | Notes |
+     | --- | --- | --- |
+     | STAT_MULT, XP_RATE, MATERIAL_YIELD, RAINBOW_CHANCE | ALL, AREA, TIER | Stat boosts match the team creature's tier or home area; XP, yield and rainbow match the defeated enemy's tier, or the area being fought in. |
+     | SPAWN_RATE, SPAWN_LIMIT | ALL, AREA | AREA applies only while fighting in that area; ALL and AREA add up. TIER does nothing. SPAWN_LIMIT `value_per_rank` is whole extra enemies (use 1.0); the total is capped at `StatMath.MAX_SPAWN_LIMIT`. |
+     | BUFF_POWER | ALL, AREA | ALL: every BUFF creature; AREA: that area's BUFF creature (matched by its home area). Grows only the bonus part of each boost (x1.15 with +10 % power is x1.165). **Keep it small: 0.01 to 0.03 per rank** (about +2 % of the bonus), because BUFF creatures are already strong. |
+     | TEAM_SLOT, AREA_UNLOCK | - | AREA_UNLOCK names the area in `scope_id`. |
+
+   - **No single-creature target.** There is no CREATURE scope: boost everyone, an area or a rarity. An AREA-scoped effect always names a real area in `scope_id` (never empty: you are only ever in one area, so "the current area" would be the same as ALL). `tests/test_content.gd` checks both, and that spawn and BUFF kinds never use TIER.
+   - Renaming a node changes its id: map the old id to the new one in `SaveManager`'s migration and bump `SAVE_VERSION` (see `RENAMED_SKILLS_V4`).
 3. Design rule: upgrades are cheap and frequent. Prefer many small nodes with a few ranks over few big ones.
 4. Team slots: there are 5 TEAM_SLOT nodes in total (slots 2 to 6), one per area arm: slot 2 forest, 3 lagoon, 4 desert, 5 volcano, 6 frost, each costing its arm's material. The centre node `first_slot` is the first slot; it has no effect (a new game already has 1 slot).
 5. **The star (DESIGN.md, Skill tree).** Six arms, one per area, 60 degrees apart. Axial step of each arm's spine:

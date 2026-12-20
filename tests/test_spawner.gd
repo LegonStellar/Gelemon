@@ -45,15 +45,15 @@ func test_spawn_places_enemy_with_hp_on_free_tile() -> void:
 
 func test_spawn_cap() -> void:
 	var spawner := _make()
-	for i in StatMath.MAX_ENEMIES + 5:
+	for i in StatMath.BASE_SPAWN_LIMIT + 5:
 		spawner.spawn()
-	assert_int(spawner.enemies().size()).is_equal(StatMath.MAX_ENEMIES)
+	assert_int(spawner.enemies().size()).is_equal(StatMath.BASE_SPAWN_LIMIT)
 	assert_object(spawner.spawn()).is_null()
 
 
 func test_no_two_enemies_share_a_tile() -> void:
 	var spawner := _make()
-	for i in StatMath.MAX_ENEMIES:
+	for i in StatMath.BASE_SPAWN_LIMIT:
 		spawner.spawn()
 	var seen: Dictionary = {}
 	for enemy in spawner.enemies():
@@ -76,7 +76,7 @@ func test_fully_occupied_grid_spawns_nothing() -> void:
 
 func test_removed_enemy_frees_its_tile_and_cap_slot() -> void:
 	var spawner := _make()
-	for i in StatMath.MAX_ENEMIES:
+	for i in StatMath.BASE_SPAWN_LIMIT:
 		spawner.spawn()
 	spawner.remove_enemy(spawner.enemies()[0])
 	assert_object(spawner.spawn()).is_not_null()
@@ -152,12 +152,12 @@ func test_long_frame_spawns_only_once() -> void:
 
 func test_directly_freed_enemy_releases_cap_slot() -> void:
 	var spawner := _make()
-	for i in StatMath.MAX_ENEMIES:
+	for i in StatMath.BASE_SPAWN_LIMIT:
 		spawner.spawn()
 	assert_object(spawner.spawn()).is_null()
 	var victim := spawner.enemies()[0]
 	victim.free()
-	assert_int(spawner.enemies().size()).is_equal(StatMath.MAX_ENEMIES - 1)
+	assert_int(spawner.enemies().size()).is_equal(StatMath.BASE_SPAWN_LIMIT - 1)
 	assert_object(spawner.spawn()).is_not_null()
 
 
@@ -174,3 +174,20 @@ func test_enemy_take_hit_and_is_alive() -> void:
 	assert_bool(enemy.is_alive()).is_false()
 	assert_bool(is_instance_valid(enemy)).is_true()
 	assert_int(spawner.enemies().size()).is_equal(1)
+
+
+## P4-12: the spawn cap comes from Stats, so a SPAWN_LIMIT node raises it.
+func test_spawn_limit_skill_raises_cap() -> void:
+	var effect := SkillEffect.new()
+	effect.kind = SkillEffect.Kind.SPAWN_LIMIT
+	effect.value_per_rank = 1.0
+	var def := SkillNodeDef.new()
+	def.id = &"t_spawner_limit"
+	def.effects = [effect]
+	Content.skills[def.id] = def
+	GameState.skills[def.id] = 2
+	var spawner := _make()
+	for i in StatMath.BASE_SPAWN_LIMIT + 5:
+		spawner.spawn()
+	Content.skills.erase(def.id)
+	assert_int(spawner.enemies().size()).is_equal(StatMath.BASE_SPAWN_LIMIT + 2)

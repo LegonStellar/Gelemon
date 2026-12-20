@@ -193,9 +193,10 @@ static func drawn_bounds(kind: Kind, variant: int) -> Rect2:
 	return rect
 
 
-## Most tiles solid props may block on a grid, keeping FREE_TILES_PER_ENEMY per enemy free.
+## Most tiles solid props may block on a grid, keeping FREE_TILES_PER_ENEMY free for each
+## enemy of the highest possible spawn limit (StatMath.MAX_SPAWN_LIMIT, P4-12).
 static func max_blocked(grid: Vector2i) -> int:
-	return maxi(grid.x * grid.y - StatMath.MAX_ENEMIES * FREE_TILES_PER_ENEMY, 0)
+	return maxi(grid.x * grid.y - StatMath.MAX_SPAWN_LIMIT * FREE_TILES_PER_ENEMY, 0)
 
 
 ## Picks random props for `counts` (kind name -> amount) on a grid. `cell_to_world` maps a

@@ -7,14 +7,14 @@
 script = ExtResource("1_eff")
 stat = &"damage"
 scope = 2
-scope_id = &"mossling"
-value_per_rank = 0.08
+tier = 0
+value_per_rank = 0.04
 
 [resource]
 script = ExtResource("2_def")
-id = &"mossling_bond"
-display_name = "Mossling Bond"
-description = "+8% damage for Mossling per rank."
+id = &"common_strength"
+display_name = "Common Strength"
+description = "+4% damage for common creatures per rank."
 tree_position = Vector2i(-1, 6)
 prerequisites = Array[StringName]([&"long_branches"])
 cost_material = &"leaf_fiber"

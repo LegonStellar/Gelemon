@@ -5,19 +5,19 @@
 
 [sub_resource type="Resource" id="Resource_eff"]
 script = ExtResource("1_eff")
-stat = &"move_speed"
+stat = &"damage"
 scope = 2
-scope_id = &"fernfox"
-value_per_rank = 0.08
+tier = 2
+value_per_rank = 0.06
 
 [resource]
 script = ExtResource("2_def")
-id = &"fernfox_bond"
-display_name = "Fernfox Bond"
-description = "+8% move speed for Fernfox per rank."
-tree_position = Vector2i(-3, 8)
-prerequisites = Array[StringName]([&"sproutkin_bond"])
-cost_material = &"amber_sap"
-base_cost = 9
+id = &"rare_strength"
+display_name = "Rare Strength"
+description = "+6% damage for rare creatures per rank."
+tree_position = Vector2i(-3, 12)
+prerequisites = Array[StringName]([&"uncommon_rhythm"])
+cost_material = &"heartwood"
+base_cost = 3
 max_rank = 5
 effects = Array[ExtResource("1_eff")]([SubResource("Resource_eff")])

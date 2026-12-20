@@ -11,7 +11,19 @@ const SAVE_PATH := "user://save.json"
 ## 2 (P3-10): creature entries no longer have "banked_xp"; it is paid in when a v1 save loads.
 ## 3 (P4-10): the skill tree star. A new game owns the centre and starter area unlock nodes;
 ## older saves are given them when they load.
-const SAVE_VERSION := 3
+## 4 (P4-12): the forest "*_bond" nodes, which boosted one creature each, were renamed when
+## they became tier and area boosts; their ranks move to the new ids (RENAMED_SKILLS_V4).
+const SAVE_VERSION := 4
+## Old skill id -> new skill id, for the version 3 -> 4 migration (P4-12).
+const RENAMED_SKILLS_V4: Dictionary[String, String] = {
+	"mossling_bond": "common_strength",
+	"sproutkin_bond": "common_lessons",
+	"fernfox_bond": "forest_chorus",
+	"barkbeetle_bond": "uncommon_strength",
+	"glowcap_bond": "uncommon_rhythm",
+	"thornback_bond": "rare_strength",
+	"elderwisp_bond": "rare_glimmer",
+}
 const AUTOSAVE_SECONDS := 30.0
 ## Suffix for the temp file written before the real save is replaced.
 const TMP_SUFFIX := ".tmp"
@@ -159,6 +171,9 @@ func migrate(data: Dictionary) -> Dictionary:
 	if version == 2:
 		_grant_start_skills(data.state)
 		version = 3
+	if version == 3:
+		_rename_skills(data.state, RENAMED_SKILLS_V4)
+		version = 4
 	data.version = version
 	return data
 
@@ -200,6 +215,25 @@ func _grant_start_skills(state: Dictionary) -> void:
 		var rank: Variant = state.skills.get(key, 0)
 		if _is_number(rank) and rank < 1:
 			state.skills[key] = 1
+
+
+## Version 3 -> 4 (P4-12): moves the ranks of renamed skill nodes to their new ids. If a save
+## somehow holds both ids, the higher rank is kept. A bad "skills" entry is left for
+## state_problem to reject.
+func _rename_skills(state: Dictionary, renames: Dictionary[String, String]) -> void:
+	if not state.get("skills") is Dictionary:
+		return
+	var skills: Dictionary = state.skills
+	for old_id: String in renames:
+		if not skills.has(old_id):
+			continue
+		var rank: Variant = skills[old_id]
+		skills.erase(old_id)
+		var new_id: String = renames[old_id]
+		var existing: Variant = skills.get(new_id, 0)
+		if _is_number(rank) and _is_number(existing) and existing > rank:
+			continue
+		skills[new_id] = rank
 
 
 ## Returns "" if `state` can be given to GameState.from_dict, otherwise what is wrong.

@@ -461,7 +461,7 @@ func test_migrate_v2_grants_start_skills_and_keeps_bought_ones() -> void:
 	var state: Dictionary = _valid_state()
 	state.skills = {"forest_might": 3}
 	var data: Dictionary = SaveManager.migrate({"version": 2, "state": state})
-	assert_int(int(data.version)).is_equal(3)
+	assert_int(int(data.version)).is_equal(SaveManager.SAVE_VERSION)
 	assert_int(int(data.state.skills["forest_might"])).is_equal(3)
 	for id: StringName in GameState.start_skill_ids():
 		assert_int(int(data.state.skills[String(id)])).is_equal(1)
@@ -484,3 +484,32 @@ func test_load_v2_save_owns_start_skills() -> void:
 	assert_int(GameState.skill_rank(&"forest_might")).is_equal(2)
 	# Granting the nodes applies no effects: no extra team slot.
 	assert_int(GameState.team_slots).is_equal(int(state.get("team_slots", 1)))
+
+
+## P4-12: a version 3 save with the old single-creature "*_bond" nodes keeps their ranks
+## under the new ids.
+func test_migrate_v3_moves_bond_ranks_to_new_ids() -> void:
+	var state: Dictionary = _valid_state()
+	state.skills = {"mossling_bond": 3, "elderwisp_bond": 5, "forest_might": 2}
+	var data: Dictionary = SaveManager.migrate({"version": 3, "state": state})
+	assert_int(int(data.version)).is_equal(SaveManager.SAVE_VERSION)
+	assert_bool(data.state.skills.has("mossling_bond")).is_false()
+	assert_bool(data.state.skills.has("elderwisp_bond")).is_false()
+	assert_int(int(data.state.skills["common_strength"])).is_equal(3)
+	assert_int(int(data.state.skills["rare_glimmer"])).is_equal(5)
+	assert_int(int(data.state.skills["forest_might"])).is_equal(2)
+
+
+func test_every_renamed_bond_points_at_an_existing_node() -> void:
+	for old_id: String in SaveManager.RENAMED_SKILLS_V4:
+		assert_object(Content.skill(StringName(old_id))).is_null()
+		assert_object(Content.skill(StringName(SaveManager.RENAMED_SKILLS_V4[old_id]))).is_not_null()
+
+
+func test_load_v3_save_with_a_bond_keeps_its_ranks() -> void:
+	var state: Dictionary = _valid_state()
+	state.skills = {"first_slot": 1, "forest_passage": 1, "fernfox_bond": 4}
+	_write_text(_save_path, JSON.stringify({"version": 3, "state": state}))
+	assert_bool(SaveManager.load_game(_save_path)).is_true()
+	assert_int(GameState.skill_rank(&"forest_chorus")).is_equal(4)
+	assert_int(GameState.skill_rank(&"fernfox_bond")).is_equal(0)

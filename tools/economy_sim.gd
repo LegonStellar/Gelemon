@@ -5,13 +5,14 @@ extends RefCounted
 ## Run it with tools/simulate.gd (see that file for the command line).
 ##
 ## The arena (spawner P2-3, team P2-4) does not exist yet, so combat is a small model:
-## enemies spawn every Stats.spawn_interval() seconds up to SPAWN_CAP, the whole team focuses one
+## enemies spawn every Stats.spawn_interval() seconds up to _spawn_cap(), the whole team focuses one
 ## target, and a kill takes "seek time + enemy HP / team damage per second". Every game number
 ## (stats, levels, XP, HP, drops, costs, skill bonuses) comes from StatMath, Stats and the data,
 ## so the simulator follows balance changes without edits. Only the model constants below are
 ## the simulator's own; align them with the spawner once P2-3 lands.
 
-## Most enemies on the field at once. Model assumption.
+## Most enemies on the field at once before SPAWN_LIMIT skills. Model assumption; the
+## SPAWN_LIMIT ranks bought (Stats.spawn_limit above StatMath.BASE_SPAWN_LIMIT) add to it.
 const SPAWN_CAP := 10
 ## Relative spawn weight of each tier (common, uncommon, rare), shared by the creatures of that tier.
 const TIER_WEIGHTS: Array[float] = [70.0, 25.0, 5.0]
@@ -163,13 +164,19 @@ func _spawn_interval() -> float:
 	return Stats.spawn_interval()
 
 
+## The model's field cap in the current area: SPAWN_CAP plus the extra enemies from
+## SPAWN_LIMIT skills (P4-12), the same bonus the game's spawner gets from Stats.
+func _spawn_cap() -> int:
+	return SPAWN_CAP + Stats.spawn_limit() - StatMath.BASE_SPAWN_LIMIT
+
+
 func _advance(seconds: float) -> void:
 	time += seconds
 	_spawn_clock += seconds
 	var interval := _spawn_interval()
 	while _spawn_clock >= interval:
 		_spawn_clock -= interval
-		if _field.size() < SPAWN_CAP:
+		if _field.size() < _spawn_cap():
 			_spawn()
 
 
@@ -192,7 +199,7 @@ func _spawn() -> void:
 func _fill_field() -> void:
 	_field.clear()
 	_spawn_clock = 0.0
-	for i in SPAWN_CAP:
+	for i in _spawn_cap():
 		_spawn()
 
 

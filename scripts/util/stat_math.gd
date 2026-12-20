@@ -40,8 +40,13 @@ const MIN_FIRE_RATE := 0.01
 ## Chance weight of each tier (common, uncommon, rare) when the spawner picks an enemy.
 ## Tiers with no creature in the area's pool are skipped. Tuned in task P4-7.
 const SPAWN_TIER_WEIGHTS: Array[float] = [80.0, 17.0, 3.0]
-## Most enemies alive in the arena at once.
-const MAX_ENEMIES := 5
+## Most enemies alive in the arena at once before SPAWN_LIMIT skills.
+const BASE_SPAWN_LIMIT := 5
+## The spawn limit never goes above this, however many SPAWN_LIMIT ranks are bought. Arena
+## decorations keep free tiles for this many enemies (ArenaDecor.max_blocked, P2-11).
+const MAX_SPAWN_LIMIT := 12
+## Added before rounding the spawn limit down, so float sums like 0.1 x 10 ranks reach 1.
+const SPAWN_LIMIT_EPSILON := 0.000001
 
 
 static func level_multiplier(level: int) -> float:
@@ -69,16 +74,18 @@ static func team_stat(base: float, level: int, is_rainbow: bool, skill_mult: flo
 	return value * buff_mult
 
 
-## Multiplier one BUFF creature gives for one stat. Level and rainbow grow only the bonus
-## (the part of `base_mult` above x1), so the result is never below x1: each level past 1
-## adds BUFF_LEVEL_STEP of the base bonus, rainbow multiplies the bonus by RAINBOW_TEAM_MULT.
+## Multiplier one BUFF creature gives for one stat. Level, rainbow and BUFF_POWER skills grow
+## only the bonus (the part of `base_mult` above x1), so the result is never below x1: each
+## level past 1 adds BUFF_LEVEL_STEP of the base bonus, rainbow multiplies the bonus by
+## RAINBOW_TEAM_MULT, and `power_mult` (1 + BUFF_POWER bonus, P4-12) multiplies it too.
 ## Example: base x1.2 at level 50 gives 1 + 0.2 x 1.49 = x1.298; rainbow x1.447.
-static func buff_multiplier(base_mult: float, level: int, is_rainbow: bool) -> float:
+static func buff_multiplier(base_mult: float, level: int, is_rainbow: bool,
+		power_mult: float = 1.0) -> float:
 	var bonus := maxf(base_mult - 1.0, 0.0)
 	bonus *= 1.0 + BUFF_LEVEL_STEP * (clampi(level, 1, MAX_LEVEL) - 1)
 	if is_rainbow:
 		bonus *= RAINBOW_TEAM_MULT
-	return 1.0 + bonus
+	return 1.0 + bonus * maxf(power_mult, 0.0)
 
 
 static func enemy_hp(base_hp: float, area_difficulty: float, is_rainbow: bool) -> float:
@@ -99,6 +106,12 @@ static func rainbow_chance(skill_mult: float = 1.0) -> float:
 ## Seconds between spawns; a skill multiplier of 2.0 halves the base interval.
 static func spawn_interval(skill_mult: float = 1.0) -> float:
 	return maxf(BASE_SPAWN_INTERVAL / maxf(skill_mult, 0.01), MIN_SPAWN_INTERVAL)
+
+
+## Most enemies on the board at once with `bonus` extra enemies from SPAWN_LIMIT skills.
+## Fractions round down; the result stays from BASE_SPAWN_LIMIT to MAX_SPAWN_LIMIT.
+static func spawn_limit(bonus: float = 0.0) -> int:
+	return clampi(BASE_SPAWN_LIMIT + floori(bonus + SPAWN_LIMIT_EPSILON), BASE_SPAWN_LIMIT, MAX_SPAWN_LIMIT)
 
 
 ## Seconds between two attacks at `fire_rate` shots per second.

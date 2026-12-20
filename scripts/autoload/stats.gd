@@ -119,10 +119,39 @@ func enemy_hp(creature_id: StringName, area_id: StringName, is_rainbow: bool) ->
 
 
 ## Rainbow chance for one spawn. `spawn_area_id` is the area the enemy spawns in: AREA-scoped
-## effects match it instead of the creature's home area (matters in the special area).
+## effects match it instead of the creature's home area (matters in the special area), and
+## that area's rainbow boost (AreaDef.rainbow_boost, P4-6) applies. No area: no area boost.
 func rainbow_chance(creature: CreatureDef = null, spawn_area_id: StringName = &"") -> float:
 	return StatMath.rainbow_chance(
-		multiplier(SkillEffect.Kind.RAINBOW_CHANCE, creature, &"", spawn_area_id))
+		multiplier(SkillEffect.Kind.RAINBOW_CHANCE, creature, &"", spawn_area_id)
+		* area_rainbow_boost(spawn_area_id))
+
+
+## XP a creature gives when defeated in `area_id`: the tier's XP, times its XP_RATE skills,
+## times that area's XP boost (AreaDef.xp_boost, P4-6). No area: no area boost.
+func xp_for_defeat(creature: CreatureDef, area_id: StringName = &"") -> float:
+	if creature == null:
+		return 0.0
+	return StatMath.xp_for_defeat(creature.tier) * multiplier(SkillEffect.Kind.XP_RATE, creature) \
+			* area_xp_boost(area_id)
+
+
+## Multiplier on XP per defeat in an area (1 for an unknown area or no area).
+func area_xp_boost(area_id: StringName) -> float:
+	var area := Content.area(area_id)
+	return area.xp_boost if area != null else 1.0
+
+
+## Multiplier on the rainbow chance of a spawn in an area (1 for an unknown area or no area).
+func area_rainbow_boost(area_id: StringName) -> float:
+	var area := Content.area(area_id)
+	return area.rainbow_boost if area != null else 1.0
+
+
+## Multiplier on the material yield of a drop in an area (1 for an unknown area or no area).
+func area_yield_boost(area_id: StringName) -> float:
+	var area := Content.area(area_id)
+	return area.yield_boost if area != null else 1.0
 
 
 ## Seconds between enemy spawns in `area_id` (default: the current area). The spawner (P2-3)
@@ -146,8 +175,10 @@ func spawn_interval(area_id: StringName = &"") -> float:
 
 
 ## Whole materials per drop; a yield of 1.4 gives 1, plus 1 more 40 % of the time.
-func roll_material_amount(creature: CreatureDef) -> int:
-	var yield_amount := multiplier(SkillEffect.Kind.MATERIAL_YIELD, creature)
+## `area_id` is where the enemy was defeated: its yield boost (AreaDef.yield_boost, P4-6)
+## multiplies the yield. No area: no area boost.
+func roll_material_amount(creature: CreatureDef, area_id: StringName = &"") -> int:
+	var yield_amount := multiplier(SkillEffect.Kind.MATERIAL_YIELD, creature) * area_yield_boost(area_id)
 	var whole := floori(yield_amount)
 	return whole + (1 if randf() < yield_amount - whole else 0)
 

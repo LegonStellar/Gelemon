@@ -152,7 +152,7 @@ Task notes:
 | P4-3 | Area 4 (volcano): 7 creatures, 3 materials | milestone | 9 | done |
 | P4-4 | Area 5 (frost): 7 creatures, 3 materials | milestone | 10 | done |
 | P4-5 | Fill the star's area arms: about 40 nodes in each of the lagoon, desert, volcano and frost arms (area and global boosts, team slots 3 to 6); every area's materials get a use | P4-10, P4-12 | 10 | todo |
-| P4-6 | Special area 6 (rift): spawns all 35 creatures, endgame boosts, completion bar, ending screen at 100 % | P4-1 to P4-4 | 11 | todo |
+| P4-6 | Special area 6 (rift): spawns all 35 creatures, endgame boosts, completion bar, ending screen at 100 % | P4-1 to P4-4 | 11 | done |
 | P4-7 | Balance pass with the simulator: early upgrades every 20 to 60 s, rift to 100 % in about 1 to 2 hours | P4-5, P4-6, P4-11 | 12 | todo |
 | P4-8 | Skill tree material display: icons instead of names, a 3 x N grid in the corner with one row per area whose materials were collected | P3-9 | 9 | todo |
 | P4-9 | Area looks: new decoration kinds for each area and a background drawn for each area | P4-1 to P4-4 | 11 | todo |

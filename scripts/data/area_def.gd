@@ -21,6 +21,13 @@ extends Resource
 ## Skill node that unlocks this area. Empty for the first area.
 @export var unlock_skill_id: StringName
 @export var is_special: bool = false
+## Endgame boosts (P4-6): multipliers on XP per defeat, the rainbow chance of each spawn and
+## the material yield of each drop for enemies met in this area. 1 = no boost; main areas
+## keep 1, the special area raises them (DESIGN.md, Ending and 100 %). Applied by Stats.
+## Placeholders, tuned in task P4-7.
+@export var xp_boost: float = 1.0
+@export var rainbow_boost: float = 1.0
+@export var yield_boost: float = 1.0
 ## Decorations (P2-11): prop kind (see ArenaDecor.Kind names, e.g. "tree") -> how many are
 ## placed at random each time the area loads. Kinds an area does not list are not drawn.
 @export var decorations: Dictionary = {}

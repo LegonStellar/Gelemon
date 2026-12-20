@@ -16,6 +16,6 @@ description = "+3% fire rate for every creature per rank."
 tree_position = Vector2i(-3, 0)
 prerequisites = Array[StringName]([&"long_branches"])
 cost_material = &"amber_sap"
-base_cost = 20
+base_cost = 15
 max_rank = 5
 effects = Array[ExtResource("1_eff")]([SubResource("Resource_eff")])

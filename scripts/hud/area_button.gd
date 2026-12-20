@@ -58,7 +58,7 @@ func tooltip_for() -> String:
 	if not unlocked:
 		var skill := Content.skill(area.unlock_skill_id)
 		return "Locked area" + ("\nUnlocked by skill: %s" % skill.display_name if skill != null else "")
-	var lines: Array[String] = [area.display_name, "Enemy HP x%s" % NumberFormat.short(area.difficulty)]
+	var lines: Array[String] = [area.display_name, "Enemy HP x%s" % NumberFormat.short(area.enemy_difficulty())]
 	lines.append("You are here" if current else "Click to travel here")
 	return "\n".join(lines)
 

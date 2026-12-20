@@ -16,6 +16,6 @@ description = "Enemies spawn 3% faster everywhere per rank."
 tree_position = Vector2i(-1, -2)
 prerequisites = Array[StringName]([&"quick_sprouts"])
 cost_material = &"amber_sap"
-base_cost = 12
+base_cost = 9
 max_rank = 6
 effects = Array[ExtResource("1_eff")]([SubResource("Resource_eff")])

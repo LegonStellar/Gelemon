@@ -18,6 +18,6 @@ description = "+3% fire rate for Whisperwood creatures per rank."
 tree_position = Vector2i(-4, 0)
 prerequisites = Array[StringName]([&"forest_rhythm"])
 cost_material = &"amber_sap"
-base_cost = 24
+base_cost = 18
 max_rank = 5
 effects = Array[ExtResource("1_eff")]([SubResource("Resource_eff")])

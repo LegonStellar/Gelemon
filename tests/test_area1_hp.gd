@@ -1,38 +1,43 @@
 extends GdUnitTestSuite
-## P3-8: area 1 creatures are quick to defeat with the starting team, later areas stay tougher.
+## P3-8: tiered base HP, the area step and the rift following it.
 
-const COMMON_MAX_SECONDS := 1.5
-const ELDERWISP_MIN_SECONDS := 5.0
-const ELDERWISP_MAX_SECONDS := 8.0
+const BASE_HP_BY_TIER: Array[float] = [3.0, 6.0, 12.0]
 
 
 func before_test() -> void:
 	GameState.new_game()
 
 
-## Seconds the new game's team needs for one enemy of `id`, from the real stats.
-func _seconds_to_defeat(id: StringName, area_id: StringName = GameState.STARTER_AREA) -> float:
-	var dps := 0.0
-	for member in GameState.team_members():
-		dps += Stats.team_stat(member, &"damage") * Stats.team_stat(member, &"fire_rate")
-	return Stats.enemy_hp(id, area_id, false) / dps
-
-
-func test_common_forest_creatures_go_down_in_about_a_second() -> void:
+func test_forest_creatures_have_tiered_base_hp() -> void:
 	for def in Content.spawn_pool(&"forest"):
-		if def.tier == CreatureDef.Tier.COMMON:
-			assert_float(_seconds_to_defeat(def.id)).is_less_equal(COMMON_MAX_SECONDS)
+		assert_float(def.hp).is_equal(BASE_HP_BY_TIER[def.tier])
 
 
-func test_elderwisp_takes_five_to_eight_seconds() -> void:
-	var seconds := _seconds_to_defeat(&"elderwisp")
-	assert_float(seconds).is_between(ELDERWISP_MIN_SECONDS, ELDERWISP_MAX_SECONDS)
+func test_step_is_four_and_drives_difficulty() -> void:
+	assert_float(StatMath.AREA_DIFFICULTY_STEP).is_equal(4.0)
+	assert_float(StatMath.default_area_difficulty(1)).is_equal(1.0)
+	assert_float(StatMath.default_area_difficulty(2)).is_equal(4.0)
+	assert_float(StatMath.default_area_difficulty(6)).is_equal(1024.0)
 
 
-func test_tougher_tiers_take_longer() -> void:
-	assert_float(_seconds_to_defeat(&"glowcap")).is_greater(_seconds_to_defeat(&"mossling"))
-	assert_float(_seconds_to_defeat(&"elderwisp")).is_greater(_seconds_to_defeat(&"thornback"))
+func test_rift_is_order_six_and_uses_the_default_difficulty() -> void:
+	var rift := Content.area(&"rift")
+	assert_int(rift.order).is_equal(6)
+	assert_float(rift.difficulty).is_equal(0.0)
+	assert_float(rift.enemy_difficulty()).is_equal(StatMath.default_area_difficulty(6))
+	assert_float(Content.area(&"forest").enemy_difficulty()).is_equal(1.0)
 
 
-func test_later_areas_keep_the_difficulty_step() -> void:
-	assert_float(StatMath.default_area_difficulty(2)).is_equal(StatMath.AREA_DIFFICULTY_STEP)
+func test_enemy_difficulty_follows_a_retuned_step() -> void:
+	var area := AreaDef.new()
+	area.order = 6
+	var step := StatMath.AREA_DIFFICULTY_STEP
+	assert_float(area.enemy_difficulty()).is_equal_approx(pow(step, 5), 0.001)
+	area.difficulty = 7.0
+	assert_float(area.enemy_difficulty()).is_equal(7.0)
+
+
+func test_rift_enemy_hp_scales_with_the_step() -> void:
+	var common := Content.creature(&"mossling")
+	var hp := Stats.enemy_hp(common.id, &"rift", false)
+	assert_float(hp).is_equal_approx(common.hp * pow(StatMath.AREA_DIFFICULTY_STEP, 5), 0.001)

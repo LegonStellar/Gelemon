@@ -18,6 +18,6 @@ description = "+8% damage for Sproutkin per rank."
 tree_position = Vector2i(-1, 2)
 prerequisites = Array[StringName]([&"mossling_bond"])
 cost_material = &"leaf_fiber"
-base_cost = 20
+base_cost = 15
 max_rank = 5
 effects = Array[ExtResource("1_eff")]([SubResource("Resource_eff")])

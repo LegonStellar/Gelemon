@@ -16,6 +16,6 @@ description = "+5% materials from every drop per rank."
 tree_position = Vector2i(-3, -1)
 prerequisites = Array[StringName]([&"leaf_gatherer"])
 cost_material = &"amber_sap"
-base_cost = 16
+base_cost = 12
 max_rank = 5
 effects = Array[ExtResource("1_eff")]([SubResource("Resource_eff")])

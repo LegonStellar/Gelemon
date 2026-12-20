@@ -45,8 +45,9 @@ Confirmed with the designer on 2026-12-19. Agents follow this; change it only wh
 | 5 | frost | to be named | frost |
 | 6 | rift | The Prism Rift (special) | rift |
 
-- Main areas have 3 materials each (15 total). Enemy HP rises about 2.2x per area (`StatMath.AREA_DIFFICULTY_STEP`).
-- The first area's creatures are deliberately quick to defeat: with the starting team a common one goes down in about 1 second and the toughest (Elderwisp) in 5 to 8 seconds. Each area's creatures are stronger than the last, through the per-area HP step above.
+- Main areas have 3 materials each (15 total). Enemy HP rises 4x per area (`StatMath.AREA_DIFFICULTY_STEP`, a placeholder tuned in P4-7): each new area multiplies all of the previous area's values by 4.
+- Base HP by tier, the same for creatures of every area: common 3, uncommon 6, rare 12. The area's difficulty (4^(order-1)) makes them tougher, so area 1 is deliberately quick to defeat (the starting team does about 1 damage per hit) and each area's creatures are stronger than the last.
+- The rift is the sixth and, for now, last area. It follows the same step: its difficulty is 4^5 = 1024, taken from the constant (not stored in its data), so retuning the step moves it too.
 - Area 6 is special: any of the 35 creatures can spawn there. It is the endgame.
 - Areas 2 to 6 are unlocked by skill nodes.
 - The player travels between unlocked areas with the arena's area bar (see Screens). Travelling reloads the arena in the new area.

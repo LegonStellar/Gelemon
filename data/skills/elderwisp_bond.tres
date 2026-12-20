@@ -1,0 +1,23 @@
+[gd_resource type="Resource" script_class="SkillNodeDef" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/skill_effect.gd" id="1_eff"]
+[ext_resource type="Script" path="res://scripts/data/skill_node_def.gd" id="2_def"]
+
+[sub_resource type="Resource" id="Resource_eff"]
+script = ExtResource("1_eff")
+stat = &"attack_range"
+scope = 2
+scope_id = &"elderwisp"
+value_per_rank = 0.06
+
+[resource]
+script = ExtResource("2_def")
+id = &"elderwisp_bond"
+display_name = "Elderwisp Bond"
+description = "+6% range for Elderwisp per rank."
+tree_position = Vector2i(-6, 2)
+prerequisites = Array[StringName]([&"thornback_bond"])
+cost_material = &"heartwood"
+base_cost = 3
+max_rank = 5
+effects = Array[ExtResource("1_eff")]([SubResource("Resource_eff")])

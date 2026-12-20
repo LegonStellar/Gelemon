@@ -27,12 +27,39 @@ func test_xp_levels_team_creature() -> void:
 	assert_int(GameState.level_of(&"mossling")).is_equal(2)
 
 
-func test_xp_is_banked_off_team_and_paid_on_join() -> void:
+func test_xp_levels_creature_off_team() -> void:
 	GameState.unlock_creature(&"fernfox")
-	GameState.add_xp(&"fernfox", StatMath.xp_to_next(1))
-	assert_int(GameState.level_of(&"fernfox")).is_equal(1)
+	assert_bool(GameState.is_on_team(&"fernfox")).is_false()
+	var leveled: Array = []
+	var xp_events: Array = []
+	var on_level := func(id: StringName, lv: int) -> void: leveled.append([id, lv])
+	var on_xp := func(id: StringName, xp: float, lv: int) -> void: xp_events.append([id, xp, lv])
+	EventBus.creature_leveled.connect(on_level)
+	EventBus.xp_changed.connect(on_xp)
+	GameState.add_xp(&"fernfox", StatMath.xp_to_next(1) + 0.5)
+	EventBus.creature_leveled.disconnect(on_level)
+	EventBus.xp_changed.disconnect(on_xp)
+	assert_int(GameState.level_of(&"fernfox")).is_equal(2)
+	assert_float(GameState.creatures[&"fernfox"].xp).is_equal_approx(0.5, 0.0001)
+	assert_array(leveled).is_equal([[&"fernfox", 2]])
+	assert_int(xp_events.size()).is_equal(1)
+	# Joining the team changes nothing: there is no banked XP to pay.
 	GameState.set_team_slot(0, &"fernfox")
 	assert_int(GameState.level_of(&"fernfox")).is_equal(2)
+	assert_float(GameState.creatures[&"fernfox"].xp).is_equal_approx(0.5, 0.0001)
+
+
+func test_defeat_off_team_gives_xp_to_that_creature() -> void:
+	GameState.unlock_creature(&"fernfox")
+	GameState.on_enemy_defeated(&"fernfox", false)
+	assert_float(GameState.creatures[&"fernfox"].xp).is_greater(0.0)
+	assert_float(GameState.creatures[GameState.STARTER_CREATURE].xp).is_equal(0.0)
+
+
+func test_creature_entry_has_no_banked_xp() -> void:
+	GameState.unlock_creature(&"fernfox")
+	assert_bool(GameState.creatures[&"fernfox"].has("banked_xp")).is_false()
+	assert_bool(GameState.to_dict().creatures[&"mossling"].has("banked_xp")).is_false()
 
 
 func test_level_cap() -> void:

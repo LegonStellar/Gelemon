@@ -60,13 +60,24 @@ func test_game_state_emits_xp_changed() -> void:
 	EventBus.xp_changed.disconnect(cb)
 	assert_int(got.size()).is_equal(1)
 	assert_float(got[0][1]).is_equal_approx(1.0, 0.001)
-	# Banked XP (creature not on the team) changes nothing visible, so no signal.
+	# P3-10: a creature off the team gets its XP too, so the signal fires for it as well.
 	GameState.unlock_creature(&"fernfox")
 	got.clear()
 	EventBus.xp_changed.connect(cb)
 	GameState.add_xp(&"fernfox", 1.0)
 	EventBus.xp_changed.disconnect(cb)
-	assert_int(got.size()).is_equal(0)
+	assert_int(got.size()).is_equal(1)
+	assert_str(String(got[0][0])).is_equal("fernfox")
+
+
+func test_off_team_level_up_leaves_party_unchanged() -> void:
+	GameState.unlock_creature(&"fernfox")
+	var slot := _hud.slot_at(0)
+	GameState.add_xp(&"fernfox", StatMath.xp_to_next(1) + StatMath.xp_to_next(2))
+	assert_int(GameState.level_of(&"fernfox")).is_equal(3)
+	assert_int(_hud.slot_count()).is_equal(1)
+	assert_object(_hud.slot_at(0)).is_same(slot)
+	assert_str(String(slot.creature_id)).is_equal(String(GameState.STARTER_CREATURE))
 
 
 func test_portrait_stays_inside_free_region_for_every_size() -> void:

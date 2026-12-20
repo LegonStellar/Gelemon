@@ -96,7 +96,7 @@ Task notes:
 | P3-7 | Enemy health bar: shown over an enemy once it is damaged, green / yellow / red by HP left | P2-5 | 8 | done |
 | P3-8 | Lower area 1 enemy HP so early fights feel quick; rebalance pacing with the simulator | P1-5, P2-7, P3-6 | 8 | done |
 | P3-9 | Skill tree: click a node to buy it, no buy panel; outline colour by state, red blink when unaffordable | P3-1 | 9 | todo |
-| P3-10 | XP always goes to the creature: no more banked XP for creatures off the team | P1-1, P1-3 | 9 | todo |
+| P3-10 | XP always goes to the creature: no more banked XP for creatures off the team | P1-1, P1-3 | 9 | done |
 | P3-11 | Arena framing: tighter team ring, board centred in the space below the area bar | P2-10, P3-5 | 9 | todo |
 
 Task notes:

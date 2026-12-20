@@ -8,7 +8,8 @@ extends Node
 enum LoadResult { LOADED, MISSING, BAD, NEWER }
 
 const SAVE_PATH := "user://save.json"
-const SAVE_VERSION := 1
+## 2 (P3-10): creature entries no longer have "banked_xp"; it is paid in when a v1 save loads.
+const SAVE_VERSION := 2
 const AUTOSAVE_SECONDS := 30.0
 ## Suffix for the temp file written before the real save is replaced.
 const TMP_SUFFIX := ".tmp"
@@ -150,12 +151,35 @@ func delete_save(path: String = SAVE_PATH) -> void:
 ## A save without a "version" key is treated as version 1.
 func migrate(data: Dictionary) -> Dictionary:
 	var version: int = int(data.get("version", 1))
-	# Example for the future:
-	# if version == 1:
-	#     data.state["new_field"] = default_value
-	#     version = 2
+	if version == 1:
+		_pay_banked_xp(data.state)
+		version = 2
 	data.version = version
 	return data
+
+
+## Version 1 -> 2 (P3-10): XP is no longer banked for creatures off the team. Each creature's
+## "banked_xp" is paid into it (levelling it up as add_xp would) and the field is dropped.
+## Entries with a bad level, xp or banked_xp are left alone for state_problem to reject.
+func _pay_banked_xp(state: Dictionary) -> void:
+	var creature_entries: Variant = state.get("creatures")
+	if not creature_entries is Dictionary:
+		return
+	for key: Variant in creature_entries:
+		var entry: Variant = creature_entries[key]
+		if not entry is Dictionary or not entry.has("banked_xp"):
+			continue
+		var banked: Variant = entry.banked_xp
+		var level: Variant = entry.get("level", 1)
+		var xp: Variant = entry.get("xp", 0.0)
+		if not (_is_number(banked) and banked >= 0.0) or not _is_whole_in(level, 1, StatMath.MAX_LEVEL) \
+				or not (_is_number(xp) and xp >= 0.0):
+			continue
+		entry.level = int(level)
+		entry.xp = float(xp)
+		if banked > 0.0:
+			GameState.apply_xp(entry, float(banked))
+		entry.erase("banked_xp")
 
 
 ## Returns "" if `state` can be given to GameState.from_dict, otherwise what is wrong.

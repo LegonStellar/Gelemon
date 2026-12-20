@@ -151,9 +151,28 @@ Task notes:
 | P4-2 | Area 3 (desert): 7 creatures, 3 materials | milestone | 9 | todo |
 | P4-3 | Area 4 (volcano): 7 creatures, 3 materials | milestone | 9 | todo |
 | P4-4 | Area 5 (frost): 7 creatures, 3 materials | milestone | 10 | todo |
-| P4-5 | About 100 more skill nodes: area unlocks, area boosts, global boosts | milestone | 10 | todo |
+| P4-5 | About 100 more skill nodes: area unlocks, area boosts, global boosts; every area's materials get a use | P4-1 to P4-4 | 10 | todo |
 | P4-6 | Special area 6 (rift): spawns all 35 creatures, endgame boosts, completion bar, ending screen at 100 % | P4-1 to P4-4 | 11 | todo |
 | P4-7 | Balance pass with the simulator: early upgrades every 20 to 60 s, rift to 100 % in about 1 to 2 hours | P4-5, P4-6 | 12 | todo |
+| P4-8 | Skill tree material display: icons instead of names, a 3 x N grid in the corner with one row per area whose materials were collected | P3-9 | 9 | todo |
+
+
+Task notes:
+
+- **Designer decisions (2026-12-20), after the P4-1 and P4-2 reports:**
+  - **One BUFF creature per area:** every main area has exactly one BUFF creature (DESIGN.md, Creatures): forest `fernfox`, lagoon `tidesinger`, desert `mirageling`. P4-3 and P4-4 pick one of their own (the `add-area` skill says so), and `tests/test_buff_style.gd::test_each_main_area_has_one_buff_creature` checks it.
+  - **Names:** the placeholder area and creature names from P4-1 and P4-2 ("Azure Lagoon", "Sunscar Dunes", ...) are fine for now.
+- **P4-5:** owns every skill node that uses the new areas' materials. Create new nodes and edit the existing ones.
+  - **Area unlocks:** the node that unlocks an area costs the **previous** area's materials, preferably its rare (tier 2) material, and requires the previous area's unlock node, so areas open in order: forest -> lagoon -> desert -> volcano -> frost -> rift. Set `unlock_skill_id` on every area.
+  - **Fix the P4-1 review findings:** the lagoon has no unlock node and no `unlock_skill_id`, so it can never be reached; and no node costs `tide_pearl`, `sea_glass` or `abyss_coral`. Check the same for every area: each of the 15 main materials is the cost of some nodes.
+  - **Fix P4-2's placeholder:** `dune_passage` (desert unlock) costs heartwood and requires `elder_blessing`. Make it cost a lagoon material (preferably `abyss_coral`) and require the lagoon unlock node.
+  - Add a test that walks the unlock chain: each area's unlock node costs a material of the area before it and requires that area's unlock node. Run `balance-check` and report the numbers.
+- **P4-8 (designer, 2026-12-20):** the skill tree screen lists materials as names in text. Show them with icons instead.
+  - **Corner grid:** replace the text list in the skill tree's corner with a grid of 3 columns and one row per area, rows in area order and columns by material tier (common, uncommon, rare). Each square shows the material's icon (`MaterialView`, the same drawing as the arena HUD), then ":", then the amount (`NumberFormat.short`), for example `<icon>: 1.2K`.
+  - **Rows appear as the player goes:** an area's row is shown once any of its materials has been collected. On area 1 the grid has one row; collecting the first area 2 material adds a second row. Once a row is shown, all 3 squares in it are shown, at 0 for materials not collected yet. A row never disappears: `GameState.materials` keeps a material's key after it is spent down to 0, so "has a key" means "was collected". Rows update as materials change, without reopening the screen.
+  - **Tooltips:** where a node's tooltip names its cost material, show the material's icon instead of its name.
+  - Colours from `Palette`, drawing per ART.md. Tests: one row with only area 1 materials, a second row after an area 2 material is added, a row stays after its materials are spent to 0, a square shows the right amount. Look at it in the running game.
+  - DESIGN.md, Screens, Skill tree, already describes this.
 
 ## Phase 5: Polish and release
 

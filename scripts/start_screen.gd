@@ -208,6 +208,7 @@ func show_credits() -> void:
 		return
 	_credits = CREDITS_SCENE.instantiate()
 	_credits.closed.connect(close_credits, CONNECT_DEFERRED)
+	_set_menu_focusable(false)
 	add_child(_credits)
 
 
@@ -218,7 +219,14 @@ func close_credits() -> void:
 	remove_child(_credits)
 	_credits.queue_free()
 	_credits = null
+	_set_menu_focusable(true)
 	_credits_button.grab_focus()
+
+
+func _set_menu_focusable(focusable: bool) -> void:
+	var mode: Control.FocusMode = Control.FOCUS_ALL if focusable else Control.FOCUS_NONE
+	for button: Button in [_continue_button, _new_game_button, _settings_button, _credits_button, _quit_button]:
+		button.focus_mode = mode
 
 
 ## The credits screen while it is open, else null.

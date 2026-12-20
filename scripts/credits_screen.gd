@@ -11,6 +11,7 @@ const PANEL_WIDTH := 640.0
 const PANEL_HEIGHT_SHARE := 0.85
 const PADDING := 20.0
 const GAP := 10
+const SCROLL_STEP := 60
 const TITLE_FONT_SIZE := 22
 const HEADING_FONT_SIZE := 18
 const LICENSE_FONT_SIZE := 12
@@ -19,8 +20,8 @@ const THIRD_PARTY_TITLE := "Third-party software in the Godot Engine"
 
 var _close_button: Button
 var _scroll: ScrollContainer
-var _license_label: Label
-var _third_party_label: Label
+var _license_label: RichTextLabel
+var _third_party_label: RichTextLabel
 var _lines: Array[String] = []
 
 
@@ -74,11 +75,16 @@ func _ready() -> void:
 			_lines.append(line)
 			content.add_child(_wrapped(line, Palette.UI_TEXT, -1))
 	content.add_child(_label(LICENSE_TITLE, Palette.UI_ACCENT, HEADING_FONT_SIZE))
-	_license_label = _wrapped(license_text(), Palette.UI_TEXT_DIM, LICENSE_FONT_SIZE)
+	_license_label = _long_text(license_text())
 	content.add_child(_license_label)
 	content.add_child(_label(THIRD_PARTY_TITLE, Palette.UI_ACCENT, HEADING_FONT_SIZE))
-	_third_party_label = _wrapped(third_party_text(), Palette.UI_TEXT_DIM, LICENSE_FONT_SIZE)
+	_third_party_label = _long_text(third_party_text())
 	content.add_child(_third_party_label)
+	# Keep keyboard focus inside the panel: the X button is its own neighbour in every direction.
+	for side: Side in [SIDE_LEFT, SIDE_TOP, SIDE_RIGHT, SIDE_BOTTOM]:
+		_close_button.set_focus_neighbor(side, NodePath("."))
+	_close_button.focus_next = NodePath(".")
+	_close_button.focus_previous = NodePath(".")
 	_close_button.grab_focus()
 
 
@@ -107,7 +113,7 @@ static func third_party_text() -> String:
 
 
 ## The label holding the third-party notices.
-func third_party_label() -> Label:
+func third_party_label() -> RichTextLabel:
 	return _third_party_label
 
 
@@ -117,13 +123,28 @@ func credit_lines() -> Array[String]:
 
 
 ## The label holding Godot's license text.
-func license_label() -> Label:
+func license_label() -> RichTextLabel:
 	return _license_label
 
 
 ## The X button.
 func close_button() -> Button:
 	return _close_button
+
+
+func _input(event: InputEvent) -> void:
+	var step: int = 0
+	if event.is_action_pressed(&"ui_down"):
+		step = SCROLL_STEP
+	elif event.is_action_pressed(&"ui_up"):
+		step = -SCROLL_STEP
+	elif event.is_action_pressed(&"ui_page_down"):
+		step = int(_scroll.size.y)
+	elif event.is_action_pressed(&"ui_page_up"):
+		step = -int(_scroll.size.y)
+	if step != 0:
+		_scroll.scroll_vertical += step
+		get_viewport().set_input_as_handled()
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -149,4 +170,20 @@ func _wrapped(text: String, color: Color, font_size: int) -> Label:
 	label.add_theme_color_override("font_color", color)
 	if font_size > 0:
 		label.add_theme_font_size_override("font_size", font_size)
+	return label
+
+
+## Long plain text in a RichTextLabel, laid out on a thread so opening the screen does not stall.
+func _long_text(text: String) -> RichTextLabel:
+	var label := RichTextLabel.new()
+	label.bbcode_enabled = false
+	label.fit_content = true
+	label.scroll_active = false
+	label.threaded = true
+	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	label.custom_minimum_size.x = PANEL_WIDTH - PADDING * 4.0
+	label.add_theme_color_override("default_color", Palette.UI_TEXT_DIM)
+	label.add_theme_font_size_override("normal_font_size", LICENSE_FONT_SIZE)
+	label.text = text
 	return label

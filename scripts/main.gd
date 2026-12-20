@@ -9,7 +9,10 @@ extends Node
 ## - Arena area bar: travelling to another area reloads the arena there.
 ## - Settings cog (arena and skill tree): the settings panel over the screen. Its "Save and
 ##   return to main menu" saves the game and goes back to the start screen.
-## The arena is freed while the skill tree is open, and paused while the settings are open.
+## - Reaching 100 % (EventBus.game_completed, P4-6): the ending screen over whatever screen is
+##   open, with the arena paused under it. "Keep playing" or Esc closes it and play goes on.
+## The arena is freed while the skill tree is open, and paused while the settings or the
+## ending screen are open.
 
 enum Screen { ARENA, SKILL_TREE, TEAM }
 
@@ -20,6 +23,7 @@ const ARENA_SCENE := preload("res://scenes/arena/arena.tscn")
 const SKILL_TREE_SCENE := preload("res://scenes/skill_tree/skill_tree.tscn")
 const TEAM_SCENE := preload("res://scenes/team/team.tscn")
 const SETTINGS_SCENE := preload("res://scenes/settings/settings_panel.tscn")
+const ENDING_SCENE := preload("res://scenes/ending/ending_screen.tscn")
 const START_SCENE := "res://scenes/start/start_screen.tscn"
 ## Shown in the settings panel when "Save and return to main menu" cannot save.
 const SAVE_FAILED_TEXT := "The game could not be saved, so you are still in the game. Check the debug output."
@@ -27,6 +31,8 @@ const SAVE_FAILED_TEXT := "The game could not be saved, so you are still in the 
 const SCREEN_LAYER := 10
 ## Canvas layer of the settings panel, above the menu screens.
 const SETTINGS_LAYER := 20
+## Canvas layer of the ending screen, above everything else.
+const ENDING_LAYER := 30
 
 ## Save file written by "Save and return to main menu". Tests point it at a scratch file.
 var save_path: String = SaveManager.SAVE_PATH
@@ -41,9 +47,12 @@ var skill_tree: SkillTree
 var overlay: Control
 ## The settings panel, or null.
 var settings: SettingsPanel
+## The ending screen, or null.
+var ending: EndingScreen
 
 var _screens: CanvasLayer
 var _settings_layer: CanvasLayer
+var _ending_layer: CanvasLayer
 
 
 func _ready() -> void:
@@ -57,6 +66,11 @@ func _ready() -> void:
 	_settings_layer.name = "Settings"
 	_settings_layer.layer = SETTINGS_LAYER
 	add_child(_settings_layer)
+	_ending_layer = CanvasLayer.new()
+	_ending_layer.name = "Ending"
+	_ending_layer.layer = ENDING_LAYER
+	add_child(_ending_layer)
+	EventBus.game_completed.connect(show_ending, CONNECT_DEFERRED)
 	open_arena()
 
 
@@ -82,6 +96,7 @@ func open_arena() -> void:
 	arena.hud.skill_tree_requested.connect(open_skill_tree, CONNECT_DEFERRED)
 	arena.hud.settings_requested.connect(open_settings, CONNECT_DEFERRED)
 	arena.hud.area_chosen.connect(func(_id: StringName) -> void: open_arena(), CONNECT_DEFERRED)
+	_update_arena_pause()
 
 
 ## Frees the arena and opens the skill tree.
@@ -123,16 +138,39 @@ func open_settings() -> void:
 	_settings_layer.add_child(settings)
 	settings.closed.connect(close_settings, CONNECT_DEFERRED)
 	settings.return_to_menu_requested.connect(func() -> void: save_and_return_to_menu(), CONNECT_DEFERRED)
-	if arena != null:
-		arena.process_mode = Node.PROCESS_MODE_DISABLED
+	_update_arena_pause()
 
 
-## Closes the settings panel, if open, and resumes the arena.
+## Closes the settings panel, if open, and resumes the arena (unless the ending is open).
 func close_settings() -> void:
-	if arena != null:
-		arena.process_mode = Node.PROCESS_MODE_INHERIT
 	_drop(settings)
 	settings = null
+	_update_arena_pause()
+
+
+## Shows the ending screen over the current screen and pauses the arena under it.
+func show_ending() -> void:
+	if ending != null:
+		return
+	ending = ENDING_SCENE.instantiate()
+	_ending_layer.add_child(ending)
+	ending.closed.connect(close_ending, CONNECT_DEFERRED)
+	_update_arena_pause()
+
+
+## Closes the ending screen, if open; play goes on where it was.
+func close_ending() -> void:
+	_drop(ending)
+	ending = null
+	_update_arena_pause()
+
+
+## The arena runs only while no panel (settings, ending) is open over it.
+func _update_arena_pause() -> void:
+	if arena == null:
+		return
+	var paused := settings != null or ending != null
+	arena.process_mode = Node.PROCESS_MODE_DISABLED if paused else Node.PROCESS_MODE_INHERIT
 
 
 ## Saves the game, stops autosave and goes back to the start screen (settings are saved by

@@ -186,7 +186,7 @@ func _spawn() -> void:
 		if roll < 0.0:
 			def = _pool[i]
 			break
-	_field.append({"id": def.id, "rainbow": randf() < Stats.rainbow_chance(def)})
+	_field.append({"id": def.id, "rainbow": randf() < Stats.rainbow_chance(def, GameState.current_area)})
 
 
 func _fill_field() -> void:

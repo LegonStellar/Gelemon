@@ -33,6 +33,9 @@ const UI_BAD := Color("ef6f6c")
 const UI_XP_FILL := Color("5fc46a")
 const UI_XP_MAX := Color("ffd23f")
 const UI_XP_TROUGH := Color("1b1726")
+## Completion bar (P4-6): fill below 100 % (the rift's prism light), and at 100 %.
+const COMPLETION_FILL := Color("a874d6")
+const COMPLETION_DONE := Color("ffd23f")
 ## Rarity colours, one per CreatureDef.Tier (common, uncommon, rare). Use rarity_color().
 const RARITY_COMMON := Color("f2eee6")
 const RARITY_UNCOMMON := Color("7bd389")

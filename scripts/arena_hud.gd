@@ -7,6 +7,9 @@ extends CanvasLayer
 ## Counters move when a drop reaches its counter (P2-12: drops fly to counter_world_position),
 ## and are set straight
 ## from GameState on attach, area change and game_loaded so they never drift.
+## P4-6: the special area has no materials of its own, so there the counters list every
+## material the player has collected, in area order, and a counter appears the moment a new
+## one drops. The completion bar sits at the bottom middle, shown only in the special area.
 
 ## The player pressed the skill tree button. The screen flow (Main) opens the skill tree.
 signal skill_tree_requested
@@ -47,6 +50,7 @@ var _skill_tree_button: Button
 var _cog_button: CogButton
 var _button_row: HBoxContainer
 var _area_bar: AreaBar
+var _completion_bar: CompletionBar
 var _rng := RandomNumberGenerator.new()
 
 
@@ -83,8 +87,15 @@ func _ready() -> void:
 	_button_row.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT, Control.PRESET_MODE_MINSIZE, MARGIN)
 	_button_row.grow_horizontal = Control.GROW_DIRECTION_BEGIN
 	_button_row.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	_completion_bar = CompletionBar.new()
+	add_child(_completion_bar)
+	_completion_bar.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM, Control.PRESET_MODE_MINSIZE, MARGIN)
+	_completion_bar.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	_completion_bar.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	_update_completion_visibility(GameState.current_area)
 	EventBus.area_changed.connect(_on_area_changed)
-	EventBus.game_loaded.connect(refresh_counters)
+	EventBus.material_gained.connect(_on_material_gained)
+	EventBus.game_loaded.connect(_on_game_loaded)
 	EventBus.creature_unlocked.connect(_on_creature_unlocked)
 	EventBus.creature_became_rainbow.connect(_on_creature_rainbow)
 	EventBus.material_collected.connect(_on_drop_collected)
@@ -115,9 +126,30 @@ func refresh_counters(area_id: StringName = &"") -> void:
 	var area := Content.area(area_id)
 	if area == null:
 		return
-	for material_id in area.material_ids:
+	for material_id in counter_materials(area_id):
 		_add_counter(material_id)
 		_set_displayed(material_id, GameState.material_count(material_id))
+
+
+## Materials that get a counter in an area: a main area's own 3; in the special area, every
+## material the player has (or has had) collected, in area order (P4-6).
+func counter_materials(area_id: StringName) -> Array[StringName]:
+	var out: Array[StringName] = []
+	var area := Content.area(area_id)
+	if area == null:
+		return out
+	if not area.is_special:
+		out.assign(area.material_ids)
+		return out
+	for material_id in _all_materials_in_order():
+		if GameState.materials.has(material_id):
+			out.append(material_id)
+	return out
+
+
+## The completion bar (P4-6).
+func completion_bar() -> CompletionBar:
+	return _completion_bar
 
 
 ## Screen position (viewport pixels) of a material's counter icon. A material with no
@@ -271,6 +303,55 @@ func _on_enemy_damaged(_creature_id: StringName, amount: float, world_position: 
 
 func _on_area_changed(area_id: StringName) -> void:
 	refresh_counters(area_id)
+	_update_completion_visibility(area_id)
+
+
+## A load does not emit area_changed, so redo everything that depends on the current area.
+func _on_game_loaded() -> void:
+	refresh_counters()
+	_update_completion_visibility(GameState.current_area)
+
+
+func _update_completion_visibility(area_id: StringName) -> void:
+	var area := Content.area(area_id)
+	_completion_bar.visible = area != null and area.is_special
+	if _completion_bar.visible:
+		_completion_bar.refresh()
+
+
+## In the special area, a material collected for the first time gets its counter now, before
+## its drop flies, showing the amount without this drop (the drop adds it when it lands).
+func _on_material_gained(material_id: StringName, amount: int) -> void:
+	if _counter_labels.has(material_id):
+		return
+	var area := Content.area(GameState.current_area)
+	if area == null or not area.is_special:
+		return
+	_add_counter(material_id)
+	_set_displayed(material_id, maxi(GameState.material_count(material_id) - amount, 0))
+	var order := _all_materials_in_order()
+	var rows: Array[Node] = _counter_box.get_children()
+	rows.sort_custom(func(a: Node, b: Node) -> bool:
+		return order.find(_material_of_row(a)) < order.find(_material_of_row(b)))
+	for i in rows.size():
+		_counter_box.move_child(rows[i], i)
+
+
+func _material_of_row(row: Node) -> StringName:
+	for material_id: StringName in _counter_icons:
+		if (_counter_icons[material_id] as Node).get_parent() == row:
+			return material_id
+	return &""
+
+
+## Every main area's materials, in area order and tier order.
+func _all_materials_in_order() -> Array[StringName]:
+	var out: Array[StringName] = []
+	for area in Content.areas_in_order():
+		for material_id in area.material_ids:
+			if not out.has(material_id):
+				out.append(material_id)
+	return out
 
 
 func _on_creature_unlocked(creature_id: StringName) -> void:

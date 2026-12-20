@@ -9,3 +9,6 @@ display_name = "The Prism Rift"
 order = 6
 tile_ramp = &"rift"
 is_special = true
+xp_boost = 3.0
+rainbow_boost = 5.0
+yield_boost = 2.0

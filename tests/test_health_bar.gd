@@ -49,3 +49,13 @@ func test_removed_with_enemy_on_defeat_flow() -> void:
 	enemy.take_hit(10.0)
 	enemy.free()
 	assert_bool(is_instance_valid(bar)).is_false()
+
+
+func test_low_hp_fill_is_inside_outline_and_visible() -> void:
+	var enemy := _enemy()
+	enemy.take_hit(97.0)
+	var bar := enemy.health_bar
+	var fill := bar.fill_rect()
+	var inner := bar.outer_rect().grow(-Palette.OUTLINE_WIDTH)
+	assert_bool(inner.encloses(fill)).is_true()
+	assert_float(fill.size.x).is_greater_equal(HealthBar.MIN_FILL_WIDTH)

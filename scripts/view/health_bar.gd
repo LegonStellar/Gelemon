@@ -12,6 +12,10 @@ const HEIGHT := 6.0
 ## Distance of the bar's centre above the body centre, in body radii.
 const RISE_PER_RADIUS := 1.45
 const TROUGH_ALPHA := 0.85
+## The fill stays this far inside the outer rect on every side, so the outline never covers it.
+const FILL_INSET := Palette.OUTLINE_WIDTH
+## Narrowest fill shown while HP is above 0, so a living enemy never looks empty.
+const MIN_FILL_WIDTH := 2.0
 
 var fraction: float = 1.0
 var bar_width: float = MIN_WIDTH
@@ -42,9 +46,22 @@ func set_fraction(value: float) -> void:
 	queue_redraw()
 
 
+## The outer rect of the bar (the outline is drawn on its edge).
+func outer_rect() -> Rect2:
+	return Rect2(-bar_width * 0.5, -HEIGHT * 0.5, bar_width, HEIGHT)
+
+
+## The fill rect: inside the outline, at least MIN_FILL_WIDTH wide while HP is above 0.
+func fill_rect() -> Rect2:
+	var inner := outer_rect().grow(-FILL_INSET)
+	if fraction <= 0.0:
+		return Rect2(inner.position, Vector2(0.0, inner.size.y))
+	var width := clampf(inner.size.x * fraction, minf(MIN_FILL_WIDTH, inner.size.x), inner.size.x)
+	return Rect2(inner.position, Vector2(width, inner.size.y))
+
+
 func _draw() -> void:
-	var rect := Rect2(-bar_width * 0.5, -HEIGHT * 0.5, bar_width, HEIGHT)
+	var rect := outer_rect()
 	draw_rect(rect, Color(Palette.UI_XP_TROUGH, TROUGH_ALPHA))
-	var fill := Rect2(rect.position, Vector2(bar_width * fraction, HEIGHT))
-	draw_rect(fill, colour_for(fraction))
+	draw_rect(fill_rect(), colour_for(fraction))
 	draw_rect(rect, Palette.OUTLINE, false, Palette.OUTLINE_WIDTH)

@@ -146,15 +146,33 @@ func test_rarity_colours_cover_all_tiers() -> void:
 	assert_bool(Palette.RARITY_COMMON == Palette.RARITY_RARE).is_false()
 
 
-func test_skill_tree_button_sits_bottom_right_and_emits() -> void:
+func test_bottom_right_buttons_skill_tree_then_cog() -> void:
 	var arena := _arena()
 	await await_idle_frame()
-	var button: Button = arena.hud._skill_tree_button
 	var size := arena.get_viewport().get_visible_rect().size
-	var rect := button.get_global_rect()
-	assert_float(rect.end.x).is_equal_approx(size.x - ArenaHud.MARGIN, 1.0)
-	assert_float(rect.end.y).is_equal_approx(size.y - ArenaHud.MARGIN, 1.0)
-	var count := [0]
-	arena.hud.skill_tree_requested.connect(func() -> void: count[0] += 1)
-	button.pressed.emit()
-	assert_int(count[0]).is_equal(1)
+	var cog: CogButton = arena.hud._cog_button
+	var tree_button: Button = arena.hud._skill_tree_button
+	var cog_rect := cog.get_global_rect()
+	assert_float(cog_rect.end.x).is_equal_approx(size.x - ArenaHud.MARGIN, 1.0)
+	assert_float(cog_rect.end.y).is_equal_approx(size.y - ArenaHud.MARGIN, 1.0)
+	assert_float(cog_rect.size.x).is_equal_approx(cog_rect.size.y, 0.5)
+	assert_float(tree_button.get_global_rect().end.x).is_less(cog_rect.position.x)
+	var got: Array[String] = []
+	arena.hud.skill_tree_requested.connect(func() -> void: got.append("tree"))
+	arena.hud.settings_requested.connect(func() -> void: got.append("settings"))
+	tree_button.pressed.emit()
+	cog.pressed.emit()
+	assert_array(got).contains_exactly(["tree", "settings"])
+
+
+func test_area_bar_sits_top_middle_above_the_toasts() -> void:
+	var arena := _arena()
+	await await_idle_frame()
+	var bar: AreaBar = arena.hud._area_bar
+	var rect := bar.get_global_rect()
+	var size := arena.get_viewport().get_visible_rect().size
+	assert_float(rect.get_center().x).is_equal_approx(size.x / 2.0, 1.0)
+	assert_float(rect.position.y).is_equal_approx(ArenaHud.MARGIN, 1.0)
+	arena.hud.show_toast("hello")
+	await await_idle_frame()
+	assert_float(arena.hud._toast_box.get_global_rect().position.y).is_greater(rect.end.y)

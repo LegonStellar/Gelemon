@@ -1,20 +1,28 @@
 class_name ArenaHud
 extends CanvasLayer
 ## Arena HUD (P2-6): material counters at the top right, damage numbers over enemies,
-## toasts for new creatures and rainbow creatures, and the skill tree button at the bottom right
-## (P3-5). Child of the Arena; the Arena calls attach() once its own nodes exist.
+## toasts for new creatures and rainbow creatures, and (P3-5) the area bar at the top middle and
+## the Skill tree and settings buttons at the bottom right. Child of the Arena; the Arena calls
+## attach() once its own nodes exist. The buttons only emit signals; Main switches screens.
 ## Counters move when a drop reaches its counter (P2-12: drops fly to counter_world_position),
 ## and are set straight
 ## from GameState on attach, area change and game_loaded so they never drift.
 
 ## The player pressed the skill tree button. The screen flow (Main) opens the skill tree.
 signal skill_tree_requested
+## The player pressed the settings cog.
+signal settings_requested
+## The player travelled to another area with the area bar.
+signal area_chosen(area_id: StringName)
 
 const MARGIN := 16
 const COUNTER_ICON_SIZE := 28.0
 const COUNTER_FONT_SIZE := 22
 const TOAST_FONT_SIZE := 24
+## Gap between the area bar and the toasts below it.
 const TOAST_TOP := 24
+## Gap between the bottom-right buttons.
+const BUTTON_GAP := 8
 ## Seconds a toast stays fully visible, then fades.
 const TOAST_HOLD := 2.2
 const TOAST_FADE := 0.5
@@ -36,6 +44,9 @@ var _counter_icons: Dictionary = {}
 var _toast_box: VBoxContainer
 var _number_layer: Node2D
 var _skill_tree_button: Button
+var _cog_button: CogButton
+var _button_row: HBoxContainer
+var _area_bar: AreaBar
 var _rng := RandomNumberGenerator.new()
 
 
@@ -46,20 +57,32 @@ func _ready() -> void:
 	_counter_box.grow_horizontal = Control.GROW_DIRECTION_BEGIN
 	_counter_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_counter_box)
+	_area_bar = AreaBar.new()
+	_area_bar.area_chosen.connect(func(id: StringName) -> void: area_chosen.emit(id))
+	add_child(_area_bar)
+	_area_bar.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP, Control.PRESET_MODE_MINSIZE, MARGIN)
+	_area_bar.grow_horizontal = Control.GROW_DIRECTION_BOTH
 	_toast_box = VBoxContainer.new()
-	_toast_box.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP, Control.PRESET_MODE_MINSIZE, TOAST_TOP)
+	_toast_box.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP, Control.PRESET_MODE_MINSIZE,
+			MARGIN + int(AreaButton.SIZE) + TOAST_TOP)
 	_toast_box.grow_horizontal = Control.GROW_DIRECTION_BOTH
 	_toast_box.alignment = BoxContainer.ALIGNMENT_BEGIN
 	_toast_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_toast_box)
+	_button_row = HBoxContainer.new()
+	_button_row.add_theme_constant_override("separation", BUTTON_GAP)
 	_skill_tree_button = Button.new()
 	_skill_tree_button.text = "Skill tree"
 	_skill_tree_button.tooltip_text = "Open the skill tree"
 	_skill_tree_button.pressed.connect(func() -> void: skill_tree_requested.emit())
-	add_child(_skill_tree_button)
-	_skill_tree_button.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT, Control.PRESET_MODE_MINSIZE, MARGIN)
-	_skill_tree_button.grow_horizontal = Control.GROW_DIRECTION_BEGIN
-	_skill_tree_button.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	_button_row.add_child(_skill_tree_button)
+	_cog_button = CogButton.new()
+	_cog_button.pressed.connect(func() -> void: settings_requested.emit())
+	_button_row.add_child(_cog_button)
+	add_child(_button_row)
+	_button_row.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT, Control.PRESET_MODE_MINSIZE, MARGIN)
+	_button_row.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	_button_row.grow_vertical = Control.GROW_DIRECTION_BEGIN
 	EventBus.area_changed.connect(_on_area_changed)
 	EventBus.game_loaded.connect(refresh_counters)
 	EventBus.creature_unlocked.connect(_on_creature_unlocked)

@@ -3,46 +3,65 @@ extends Node
 ## In-game screen flow (P3-5). The start screen switches here once progress is ready.
 ##
 ## arena --(Skill tree button)--> skill tree --(Team button)--> team screen
-##                                           --(Areas button)--> area select
 ## - Team screen X / Esc: back to the skill tree.
-## - Area select X / Esc: back to the skill tree. Going to an area: back to the arena.
 ## - Skill tree X / Esc: back to the arena, which is built again (reloaded) so team changes
 ##   take effect; Arena.build places the team with TeamSquad.place_at.
-## The arena is freed while the skill tree is open, so nothing fights while in the menus.
+## - Arena area bar: travelling to another area reloads the arena there.
+## - Settings cog (arena and skill tree): the settings panel over the screen. Its "Save and
+##   return to main menu" saves the game and goes back to the start screen.
+## The arena is freed while the skill tree is open, and paused while the settings are open.
 
-enum Screen { ARENA, SKILL_TREE, TEAM, AREAS }
+enum Screen { ARENA, SKILL_TREE, TEAM }
+
+## Emitted after "Save and return to main menu" saved the game, before the scene switches.
+signal returned_to_menu
 
 const ARENA_SCENE := preload("res://scenes/arena/arena.tscn")
 const SKILL_TREE_SCENE := preload("res://scenes/skill_tree/skill_tree.tscn")
 const TEAM_SCENE := preload("res://scenes/team/team.tscn")
-const AREA_SELECT_SCENE := preload("res://scenes/area_select/area_select.tscn")
+const SETTINGS_SCENE := preload("res://scenes/settings/settings_panel.tscn")
+const START_SCENE := "res://scenes/start/start_screen.tscn"
 ## Canvas layer of the menu screens, above every arena layer.
 const SCREEN_LAYER := 10
+## Canvas layer of the settings panel, above the menu screens.
+const SETTINGS_LAYER := 20
+
+## Save file written by "Save and return to main menu". Tests point it at a scratch file.
+var save_path: String = SaveManager.SAVE_PATH
+## Settings file for the settings panel. Tests point it at a scratch file.
+var settings_path: String = Settings.SETTINGS_PATH
 
 ## The arena, or null while the skill tree is open.
 var arena: Arena
 ## The skill tree, or null while the arena is shown.
 var skill_tree: SkillTree
-## The team screen or area select open on top of the skill tree, or null.
+## The team screen open on top of the skill tree, or null.
 var overlay: Control
+## The settings panel, or null.
+var settings: SettingsPanel
 
 var _screens: CanvasLayer
+var _settings_layer: CanvasLayer
 
 
 func _ready() -> void:
+	# Being in the game means a game is running, also when this scene is run on its own.
+	SaveManager.session_active = true
 	_screens = CanvasLayer.new()
 	_screens.name = "Screens"
 	_screens.layer = SCREEN_LAYER
 	add_child(_screens)
+	_settings_layer = CanvasLayer.new()
+	_settings_layer.name = "Settings"
+	_settings_layer.layer = SETTINGS_LAYER
+	add_child(_settings_layer)
 	open_arena()
 
 
-## The screen the player sees now.
+## The screen the player sees now (under the settings panel, if that is open).
 func current_screen() -> Screen:
 	if overlay is TeamScreen:
 		return Screen.TEAM
-	if overlay is AreaSelect:
-		return Screen.AREAS
 	if skill_tree != null:
 		return Screen.SKILL_TREE
 	return Screen.ARENA
@@ -50,6 +69,7 @@ func current_screen() -> Screen:
 
 ## Closes every menu and builds a fresh arena for the current area.
 func open_arena() -> void:
+	close_settings()
 	_drop(overlay)
 	overlay = null
 	_drop(skill_tree)
@@ -58,10 +78,13 @@ func open_arena() -> void:
 	arena = ARENA_SCENE.instantiate()
 	add_child(arena)
 	arena.hud.skill_tree_requested.connect(open_skill_tree, CONNECT_DEFERRED)
+	arena.hud.settings_requested.connect(open_settings, CONNECT_DEFERRED)
+	arena.hud.area_chosen.connect(func(_id: StringName) -> void: open_arena(), CONNECT_DEFERRED)
 
 
 ## Frees the arena and opens the skill tree.
 func open_skill_tree() -> void:
+	close_settings()
 	_drop(arena)
 	arena = null
 	_drop(overlay)
@@ -71,33 +94,54 @@ func open_skill_tree() -> void:
 		_screens.add_child(skill_tree)
 		skill_tree.close_requested.connect(open_arena, CONNECT_DEFERRED)
 		skill_tree.team_requested.connect(open_team, CONNECT_DEFERRED)
-		skill_tree.areas_requested.connect(open_area_select, CONNECT_DEFERRED)
+		skill_tree.settings_requested.connect(open_settings, CONNECT_DEFERRED)
 	skill_tree.visible = true
 
 
 ## Opens the team screen on top of the skill tree.
 func open_team() -> void:
+	if skill_tree == null:
+		open_skill_tree()
+	close_settings()
+	_drop(overlay)
 	var team: TeamScreen = TEAM_SCENE.instantiate()
-	_open_overlay(team)
+	overlay = team
+	# Hidden, so its Esc and clicks go to the screen on top.
+	skill_tree.visible = false
+	_screens.add_child(team)
 	team.close_requested.connect(open_skill_tree, CONNECT_DEFERRED)
 
 
-## Opens the area select on top of the skill tree. Going to an area returns to the arena.
-func open_area_select() -> void:
-	var areas: AreaSelect = AREA_SELECT_SCENE.instantiate()
-	_open_overlay(areas)
-	areas.close_requested.connect(open_skill_tree, CONNECT_DEFERRED)
-	areas.area_chosen.connect(func(_id: StringName) -> void: open_arena(), CONNECT_DEFERRED)
+## Opens the settings panel over the current screen and pauses the arena under it.
+func open_settings() -> void:
+	if settings != null:
+		return
+	settings = SETTINGS_SCENE.instantiate()
+	settings.settings_path = settings_path
+	_settings_layer.add_child(settings)
+	settings.closed.connect(close_settings, CONNECT_DEFERRED)
+	settings.return_to_menu_requested.connect(save_and_return_to_menu, CONNECT_DEFERRED)
+	if arena != null:
+		arena.process_mode = Node.PROCESS_MODE_DISABLED
 
 
-func _open_overlay(screen: Control) -> void:
-	if skill_tree == null:
-		open_skill_tree()
-	_drop(overlay)
-	overlay = screen
-	# Hidden, so its Esc and clicks go to the screen on top.
-	skill_tree.visible = false
-	_screens.add_child(screen)
+## Closes the settings panel, if open, and resumes the arena.
+func close_settings() -> void:
+	if arena != null:
+		arena.process_mode = Node.PROCESS_MODE_INHERIT
+	_drop(settings)
+	settings = null
+
+
+## Saves the game, stops autosave and goes back to the start screen (settings are saved by
+## the panel).
+func save_and_return_to_menu() -> void:
+	SaveManager.save_game(save_path)
+	SaveManager.session_active = false
+	returned_to_menu.emit()
+	# Only switch scenes when this is the running scene (not inside a test).
+	if is_inside_tree() and get_tree().current_scene == self:
+		get_tree().change_scene_to_file(START_SCENE)
 
 
 ## Takes a node out of the tree at once (so it stops listening and drawing) and frees it.

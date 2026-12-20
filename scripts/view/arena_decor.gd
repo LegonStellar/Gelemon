@@ -363,6 +363,12 @@ func _draw() -> void:
 			draw_prop(self, prop.kind, prop.pos, prop.variant)
 
 
+## Sets the area ramp the props are drawn in, for drawing props without rebuild (the arena's
+## area bar, P3-5).
+func set_ramp(ramp_name: StringName) -> void:
+	_ramp = ramp_name
+
+
 ## Draws one prop on `ci` at `pos` (used by this node for flat props and by DecorProp).
 func draw_prop(ci: CanvasItem, kind: Kind, pos: Vector2, variant: int) -> void:
 	match kind:

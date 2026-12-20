@@ -17,6 +17,8 @@ const BADGE_STEP := 2.0
 const BADGE_ARC_WIDTH := 2.0
 const BADGE_MARGIN := 7.0
 const LOCK_FONT_SIZE := 28
+## Text on a card whose creature (or area) is not discovered or unlocked yet.
+const LOCKED_TEXT := "?"
 
 var kind: Kind = Kind.COLLECTION
 ## Slot index for SLOT cards.
@@ -138,29 +140,39 @@ func _draw() -> void:
 	var rect := Rect2(Vector2.ZERO, Vector2(SIZE, SIZE))
 	var shown := creature_id != &"" and GameState.is_unlocked(creature_id)
 	if not shown:
-		var style := StyleBoxFlat.new()
-		style.bg_color = Palette.UI_LOCKED if locked_slot else Palette.UI_PANEL
-		style.set_corner_radius_all(int(PartySlot.CORNER))
-		draw_style_box(style, rect)
-		var text := "" if kind == Kind.SLOT and not locked_slot else "?"
+		var text := "" if kind == Kind.SLOT and not locked_slot else LOCKED_TEXT
 		if locked_slot:
 			text = "x"
-		_draw_centered(text)
+		draw_card_face(self, rect, text, locked_slot)
 
 
 func _draw_top() -> void:
 	var rect := Rect2(Vector2.ZERO, Vector2(SIZE, SIZE))
 	if creature_id != &"" and GameState.is_unlocked(creature_id) and GameState.is_rainbow(creature_id):
 		_draw_badge(Vector2(BADGE_MARGIN + BADGE_RADIUS, BADGE_MARGIN + BADGE_RADIUS))
-	var border := Palette.UI_DROP_HIGHLIGHT if _hover_drop else Palette.OUTLINE
-	_top.draw_rect(rect, border, false, Palette.OUTLINE_WIDTH * (2.0 if _hover_drop else 1.0))
+	draw_card_frame(_top, rect, _hover_drop)
 
 
-func _draw_centered(text: String) -> void:
+## Card background with centred text, e.g. LOCKED_TEXT for something not discovered yet.
+## `dark` is the locked-slot background. Shared with AreaButton (P3-5).
+static func draw_card_face(ci: CanvasItem, rect: Rect2, text: String, dark: bool = false) -> void:
+	var style := StyleBoxFlat.new()
+	style.bg_color = Palette.UI_LOCKED if dark else Palette.UI_PANEL
+	style.set_corner_radius_all(int(PartySlot.CORNER))
+	ci.draw_style_box(style, rect)
+	if text == "":
+		return
 	var font := ThemeDB.fallback_font
 	var ts := font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, LOCK_FONT_SIZE)
-	var pos := Vector2((SIZE - ts.x) / 2.0, (SIZE + font.get_ascent(LOCK_FONT_SIZE) - font.get_descent(LOCK_FONT_SIZE)) / 2.0)
-	draw_string(font, pos, text, HORIZONTAL_ALIGNMENT_LEFT, -1, LOCK_FONT_SIZE, Palette.UI_TEXT_DIM)
+	var pos := rect.position + Vector2((rect.size.x - ts.x) / 2.0,
+			(rect.size.y + font.get_ascent(LOCK_FONT_SIZE) - font.get_descent(LOCK_FONT_SIZE)) / 2.0)
+	ci.draw_string(font, pos, text, HORIZONTAL_ALIGNMENT_LEFT, -1, LOCK_FONT_SIZE, Palette.UI_TEXT_DIM)
+
+
+## Card border: the outline, or a thicker highlight. Shared with AreaButton (P3-5).
+static func draw_card_frame(ci: CanvasItem, rect: Rect2, highlight: bool = false) -> void:
+	var border := Palette.UI_DROP_HIGHLIGHT if highlight else Palette.OUTLINE
+	ci.draw_rect(rect, border, false, Palette.OUTLINE_WIDTH * (2.0 if highlight else 1.0))
 
 
 ## Rainbow badge: nested arcs over the top half, outlined.

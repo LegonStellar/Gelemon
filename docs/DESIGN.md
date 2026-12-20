@@ -4,7 +4,7 @@ Confirmed with the designer on 2026-12-19. Agents follow this; change it only wh
 
 ## Core loop
 
-1. The player picks an unlocked area. The area decides which creatures spawn on its isometric grid.
+1. The player picks an unlocked area from the area bar at the top of the arena. The area decides which creatures spawn on its isometric grid.
 2. The player's team (1 to 6 slots) follows the mouse cursor in a loose cluster and fires automatically at the nearest enemy in range.
 3. Enemies stand still on grid tiles and never attack. The team cannot be hurt.
 4. A defeated enemy:
@@ -12,7 +12,7 @@ Confirmed with the designer on 2026-12-19. Agents follow this; change it only wh
    - gives XP to the same creature (if it is not on the team, the XP is banked and paid when it joins),
    - turns your copy rainbow if the enemy was rainbow,
    - drops the area material of its tier (common -> material 1, uncommon -> 2, rare -> 3).
-5. The skill tree is open at any time from the arena (button in the bottom-right corner); the team screen opens from the skill tree (button in the same corner). The X button in the top-right corner, or Esc, goes back one step: team screen -> skill tree -> arena. Leaving the skill tree reloads the arena so team changes take effect. The arena is endless; there are no runs.
+5. The skill tree is open at any time from the arena, and the team screen opens from the skill tree (see Screens). The arena is endless; there are no runs.
 6. Gelemon is an **active** incremental: there is **no offline progress**.
 
 ## Creatures
@@ -48,6 +48,7 @@ Confirmed with the designer on 2026-12-19. Agents follow this; change it only wh
 - Main areas have 3 materials each (15 total). Enemy HP rises about 2.2x per area (`StatMath.AREA_DIFFICULTY_STEP`).
 - Area 6 is special: any of the 35 creatures can spawn there. It is the endgame.
 - Areas 2 to 6 are unlocked by skill nodes.
+- The player travels between unlocked areas with the arena's area bar (see Screens). Travelling reloads the arena in the new area.
 
 ## Team
 
@@ -58,6 +59,43 @@ Confirmed with the designer on 2026-12-19. Agents follow this; change it only wh
 - Many small, cheap nodes. Early upgrades should arrive every 20 to 60 seconds of play.
 - Effect kinds: stat boost (all, one area, one creature), XP rate, material yield, rainbow chance, spawn rate, team slot, area unlock.
 - Cost of rank r: `base_cost x cost_growth^r` with cost_growth about 1.15.
+
+## Screens
+
+### Start screen
+
+- The game opens on the start screen, never straight into the arena.
+- Menu: **Continue** (loads the save; greyed out when there is no save), **New game** (asks first when a save exists, then replaces it), **Settings**, **Quit** (not in the web build).
+- Layout: the menu buttons on the left, a little below the middle of the screen. Above them, the title "Gelemon" drawn in the creature style (outlined rounded shapes with shadow, base and highlight shades), not plain text. On the right, a big mossling fills most of that side.
+- Background, faint behind everything: a grid of creatures that slowly scrolls sideways. Each creature in it is picked with equal chance from the creatures of every area the save has unlocked (area 1 only on a new save or with no save; the special area adds every creature). Each one also rolls the game's rainbow chance and shows rainbow if it hits. New creatures roll as they scroll into view.
+
+### Screen flow
+
+- arena -> skill tree -> team screen. The arena has no direct way into the team screen.
+- Arena, bottom-right corner: **Skill tree** button, then the settings cog.
+- Skill tree, bottom-right corner: **Team** button, then the settings cog. Top-right corner: **X**.
+- Team screen, top-right corner: **X**.
+- X or Esc goes back one step: team screen -> skill tree -> arena. Leaving the skill tree reloads the arena so team changes take effect there.
+- The arena does not run while the skill tree or team screen is open.
+
+### Area bar
+
+- At the top middle of the arena: one square button per area, in area order, styled like the creature cards of the team screen.
+- A locked area shows the same question mark as an undiscovered creature; hovering it names the skill node that unlocks it.
+- An unlocked area shows one ground tile of that area with a small decoration from that area. The current area has a highlighted frame.
+- Clicking another unlocked area travels there and reloads the arena. Clicking a locked area or the current area does nothing.
+
+### Settings
+
+- The settings cog is a square button with a drawn cog. It opens the settings panel over the arena or the skill tree; the start screen opens the same panel from its Settings button.
+- The panel holds the master volume (0 to 100 %, 0 mutes). Settings are kept apart from the save, so New game does not reset them.
+- **Save and return to main menu**: saves the settings. In the game it also saves the game and goes back to the start screen; on the start screen it just closes the panel.
+- X or Esc closes the panel. The arena does not run while the panel is open over it.
+
+### Saving
+
+- Autosave (every 30 s, on closing the window and when the app is paused) runs only while a game is being played.
+- It is off on the start screen: nothing is saved there until the player picks New game or Continue. It turns on when a game starts and off again on returning to the main menu.
 
 ## Ending and 100 %
 

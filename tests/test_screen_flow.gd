@@ -1,15 +1,41 @@
 extends GdUnitTestSuite
-## P3-5: screen switching in Main: arena -> skill tree -> team / area select, and back.
+## P3-5: screen switching in Main: arena -> skill tree -> team, the area bar, the settings
+## panel from the arena and the skill tree, and "Save and return to main menu".
 
 const MAIN_SCENE := preload("res://scenes/main/main.tscn")
+const TEST_ROOT := "user://test_flow"
 
+var _dir: String = ""
 var _main: Main
+var _volume_before: float = 1.0
+
+
+func before() -> void:
+	var run_id: String = "%d_%d_%d" % [OS.get_process_id(), Time.get_ticks_usec(), randi()]
+	_dir = TEST_ROOT.path_join("flow_" + run_id)
+	DirAccess.make_dir_recursive_absolute(_dir)
+
+
+func after() -> void:
+	DirAccess.remove_absolute(_dir)
+	DirAccess.remove_absolute(TEST_ROOT)
 
 
 func before_test() -> void:
+	_volume_before = Settings.current_volume()
 	GameState.new_game()
 	_main = auto_free(MAIN_SCENE.instantiate())
+	_main.save_path = _dir.path_join("save.json")
+	_main.settings_path = _dir.path_join("settings.cfg")
 	add_child(_main)
+
+
+func after_test() -> void:
+	Settings.apply_volume(_volume_before)
+	SaveManager.session_active = false
+	SaveManager.delete_save(_main.save_path)
+	for file: String in DirAccess.get_files_at(_dir):
+		DirAccess.remove_absolute(_dir.path_join(file))
 
 
 func _press(button: Button) -> void:
@@ -17,10 +43,18 @@ func _press(button: Button) -> void:
 	await await_idle_frame()
 
 
-func test_starts_on_the_arena() -> void:
+func _esc() -> InputEventAction:
+	var esc := InputEventAction.new()
+	esc.action = &"ui_cancel"
+	esc.pressed = true
+	return esc
+
+
+func test_starts_on_the_arena_with_autosave_on() -> void:
 	assert_int(_main.current_screen()).is_equal(Main.Screen.ARENA)
 	assert_object(_main.arena).is_not_null()
 	assert_bool(_main.arena.is_inside_tree()).is_true()
+	assert_bool(SaveManager.session_active).is_true()
 
 
 func test_arena_button_opens_the_skill_tree_and_frees_the_arena() -> void:
@@ -46,10 +80,7 @@ func test_skill_tree_close_button_and_esc() -> void:
 	await _press(_main.skill_tree._close_button)
 	assert_int(_main.current_screen()).is_equal(Main.Screen.ARENA)
 	_main.open_skill_tree()
-	var esc := InputEventAction.new()
-	esc.action = &"ui_cancel"
-	esc.pressed = true
-	_main.skill_tree._unhandled_input(esc)
+	_main.skill_tree._unhandled_input(_esc())
 	await await_idle_frame()
 	assert_int(_main.current_screen()).is_equal(Main.Screen.ARENA)
 
@@ -81,34 +112,61 @@ func test_team_change_shows_in_the_reloaded_arena() -> void:
 	assert_object(_main.arena.team.unit_for(&"fernfox")).is_not_null()
 
 
-func test_area_select_opens_from_skill_tree() -> void:
-	_main.open_skill_tree()
-	_main.skill_tree.areas_requested.emit()
-	await await_idle_frame()
-	assert_int(_main.current_screen()).is_equal(Main.Screen.AREAS)
-	(_main.overlay as AreaSelect).close_requested.emit()
-	await await_idle_frame()
-	assert_int(_main.current_screen()).is_equal(Main.Screen.SKILL_TREE)
-
-
-func test_choosing_an_area_returns_to_its_arena() -> void:
+func test_area_bar_travel_reloads_the_arena_there() -> void:
 	var target: AreaDef = Content.areas_in_order()[1]
 	GameState.unlock_area(target.id)
-	_main.open_skill_tree()
-	_main.open_area_select()
-	assert_bool((_main.overlay as AreaSelect).choose_area(target.id)).is_true()
+	var old_arena := _main.arena
+	_main.arena.hud._area_bar.button_for(target.id).pressed.emit()
 	await await_idle_frame()
 	assert_int(_main.current_screen()).is_equal(Main.Screen.ARENA)
+	assert_object(_main.arena).is_not_same(old_arena)
 	assert_str(String(_main.arena.area_id)).is_equal(String(target.id))
 
 
 func test_only_one_screen_receives_esc() -> void:
 	_main.open_skill_tree()
 	_main.open_team()
-	var esc := InputEventAction.new()
-	esc.action = &"ui_cancel"
-	esc.pressed = true
 	# The hidden skill tree ignores Esc; only the team screen acts on it.
-	_main.skill_tree._unhandled_input(esc)
+	_main.skill_tree._unhandled_input(_esc())
 	await await_idle_frame()
 	assert_int(_main.current_screen()).is_equal(Main.Screen.TEAM)
+
+
+func test_cog_in_arena_opens_settings_and_pauses_the_arena() -> void:
+	await _press(_main.arena.hud._cog_button)
+	assert_object(_main.settings).is_not_null()
+	assert_bool(_main.settings.is_inside_tree()).is_true()
+	assert_int(_main.arena.process_mode).is_equal(Node.PROCESS_MODE_DISABLED)
+	assert_int(_main.current_screen()).is_equal(Main.Screen.ARENA)
+	# Esc closes the panel and the arena runs again.
+	_main.settings._unhandled_input(_esc())
+	await await_idle_frame()
+	assert_object(_main.settings).is_null()
+	assert_int(_main.arena.process_mode).is_equal(Node.PROCESS_MODE_INHERIT)
+
+
+func test_cog_in_skill_tree_opens_settings_over_it() -> void:
+	_main.open_skill_tree()
+	_main.skill_tree.settings_requested.emit()
+	await await_idle_frame()
+	assert_object(_main.settings).is_not_null()
+	assert_int(_main.current_screen()).is_equal(Main.Screen.SKILL_TREE)
+	await _press(_main.settings._close_button)
+	assert_object(_main.settings).is_null()
+	assert_int(_main.current_screen()).is_equal(Main.Screen.SKILL_TREE)
+
+
+func test_save_and_return_saves_game_and_settings() -> void:
+	GameState.add_material(&"leaf_fiber", 31)
+	_main.open_settings()
+	_main.settings.set_volume(0.4)
+	var returned := [0]
+	_main.returned_to_menu.connect(func() -> void: returned[0] += 1)
+	await _press(_main.settings._return_button)
+	assert_int(returned[0]).is_equal(1)
+	assert_bool(SaveManager.session_active).is_false()
+	assert_bool(FileAccess.file_exists(_main.save_path)).is_true()
+	assert_float(Settings.load_volume(_main.settings_path)).is_equal_approx(0.4, 0.001)
+	GameState.new_game()
+	assert_bool(SaveManager.load_game(_main.save_path)).is_true()
+	assert_int(GameState.material_count(&"leaf_fiber")).is_equal(31)

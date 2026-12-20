@@ -2,14 +2,14 @@ class_name SkillTree
 extends Control
 ## Skill tree screen: the pan/zoom canvas, a hover tooltip, and a buy panel for the selected node.
 ## P3-5 adds the screen buttons: X (top right, or Esc) closes it, and the bottom-right row opens
-## the area select and team screens. The screen flow (Main) acts on the signals below.
+## the team screen and the settings. The screen flow (Main) acts on the signals below.
 
 ## The player pressed the X button or the ui_cancel action.
 signal close_requested
 ## The player pressed the Team button.
 signal team_requested
-## The player pressed the Areas button.
-signal areas_requested
+## The player pressed the settings cog.
+signal settings_requested
 
 const TOOLTIP_OFFSET := Vector2(18, 18)
 const PANEL_MARGIN := 16.0
@@ -25,7 +25,7 @@ var _buy_info: Label
 var _buy_button: Button
 var _materials_label: Label
 var _close_button: Button
-## Bottom-right row with the Areas and Team buttons; the buy panel sits above it.
+## Bottom-right row with the Team button and the settings cog; the buy panel sits above it.
 var _nav_row: HBoxContainer
 
 
@@ -53,8 +53,10 @@ func _ready() -> void:
 
 	_nav_row = HBoxContainer.new()
 	_nav_row.add_theme_constant_override("separation", int(PANEL_MARGIN / 2.0))
-	_nav_row.add_child(_nav_button("Areas", "Choose an area", areas_requested))
 	_nav_row.add_child(_nav_button("Team", "Manage your team", team_requested))
+	var cog := CogButton.new()
+	cog.pressed.connect(func() -> void: settings_requested.emit())
+	_nav_row.add_child(cog)
 	add_child(_nav_row)
 	_nav_row.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT, Control.PRESET_MODE_MINSIZE, int(PANEL_MARGIN))
 	_nav_row.grow_horizontal = Control.GROW_DIRECTION_BEGIN
@@ -133,7 +135,7 @@ func _make_panel(min_width: float) -> PanelContainer:
 
 
 ## Pins the buy panel to the bottom-right corner at its minimum size, just above the
-## Areas/Team button row.
+## Team / settings button row.
 func _place_buy_panel() -> void:
 	_buy_panel.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT, Control.PRESET_MODE_MINSIZE, int(PANEL_MARGIN))
 	var lift := _nav_row.get_combined_minimum_size().y + PANEL_MARGIN

@@ -76,7 +76,7 @@ func test_buy_panel_sits_in_bottom_right_corner_above_the_buttons() -> void:
 	var rect := screen._buy_panel.get_rect()
 	var row := screen._nav_row.get_rect()
 	var corner := screen.size - Vector2(SkillTree.PANEL_MARGIN, SkillTree.PANEL_MARGIN)
-	# P3-5: the Areas/Team row takes the corner; the buy panel sits just above it.
+	# P3-5: the Team/settings row takes the corner; the buy panel sits just above it.
 	assert_float(row.end.distance_to(corner)).is_less(1.0)
 	assert_float(rect.end.x).is_equal_approx(corner.x, 1.0)
 	assert_float(rect.end.y).is_equal_approx(row.position.y - SkillTree.PANEL_MARGIN, 1.0)
@@ -88,17 +88,20 @@ func test_screen_buttons_emit_their_signals() -> void:
 	var got: Array[String] = []
 	screen.close_requested.connect(func() -> void: got.append("close"))
 	screen.team_requested.connect(func() -> void: got.append("team"))
-	screen.areas_requested.connect(func() -> void: got.append("areas"))
+	screen.settings_requested.connect(func() -> void: got.append("settings"))
 	screen._close_button.pressed.emit()
 	for button: Button in screen._nav_row.get_children():
 		button.pressed.emit()
-	assert_array(got).contains_exactly(["close", "areas", "team"])
+	assert_array(got).contains_exactly(["close", "team", "settings"])
 	await await_idle_frame()
-	# X sits in the top-right corner, Team is the bottom-right button.
+	# X sits in the top-right corner; the row is Team, then the settings cog in the corner.
 	var x_rect := screen._close_button.get_rect()
 	assert_float(x_rect.end.x).is_equal_approx(screen.size.x - SkillTree.PANEL_MARGIN, 1.0)
 	assert_float(x_rect.position.y).is_equal_approx(SkillTree.PANEL_MARGIN, 1.0)
-	assert_str((screen._nav_row.get_child(screen._nav_row.get_child_count() - 1) as Button).text).is_equal("Team")
+	assert_str((screen._nav_row.get_child(0) as Button).text).is_equal("Team")
+	var cog: Control = screen._nav_row.get_child(screen._nav_row.get_child_count() - 1)
+	assert_object(cog).is_instanceof(CogButton)
+	assert_float(cog.size.x).is_equal_approx(cog.size.y, 0.5)
 
 
 func test_tooltip_draws_above_buy_panel() -> void:

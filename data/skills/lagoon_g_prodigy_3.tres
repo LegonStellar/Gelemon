@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="SkillNodeDef" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/skill_effect.gd" id="1_eff"]
+[ext_resource type="Script" path="res://scripts/data/skill_node_def.gd" id="2_def"]
+
+[sub_resource type="Resource" id="Resource_eff"]
+script = ExtResource("1_eff")
+kind = 1
+scope = 2
+tier = 2
+
+[resource]
+script = ExtResource("2_def")
+id = &"lagoon_g_prodigy_3"
+display_name = "Pearl Prodigy III"
+description = "+5% XP from defeating rare enemies per rank."
+tree_position = Vector2i(13, -2)
+prerequisites = Array[StringName]([&"lagoon_g_throng_2"])
+cost_material = &"abyss_coral"
+base_cost = 5
+max_rank = 5
+effects = Array[ExtResource("1_eff")]([SubResource("Resource_eff")])

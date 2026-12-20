@@ -247,3 +247,12 @@ Task notes:
 | P5-3 | First-time hints: move, first unlock, first skill, first team change | P4-7 | 13 | todo |
 | P5-4 | Windows and web export presets, itch.io page draft (publishing waits for the designer) | P4-7 | 13 | todo |
 | P5-5 | Bug bash: full playthrough of all 6 areas, fix list, regression tests | P5-1, P5-3 | 14 | todo |
+| P5-6 | Start screen lag: find what makes the title screen stutter and fix it | P3-5 | 13 | todo |
+
+Task notes:
+
+- **P5-6 (designer, 2026-12-20):** found in a playtest. The start (title) screen lags.
+  - Measure first, then fix: find the cause with the profiler or frame-time logging before changing code. Likely places to look, not a diagnosis: the scrolling creature grid behind the menu (`scripts/view/creature_wall.gd`: how many `CreatureView`s it keeps, whether it redraws them every frame, rainbow shader instances), the title art (`scripts/view/title_art.gd`) and the big mossling in `scripts/start_screen.gd`.
+  - Keep the look described in P3-5 (title in the creature style, big mossling, faint slowly scrolling grid with rainbow rolls). If the fix needs a visible change, say so in the report instead of making it.
+  - Report frame times before and after, on the same window size.
+  - Tests: a test that guards the cause found (for example, the grid keeps a bounded number of views, or does not redraw unchanged views each frame). Look at the start screen in the running game.

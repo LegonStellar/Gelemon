@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="MaterialDef" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/material_def.gd" id="1_mat"]
+
+[resource]
+script = ExtResource("1_mat")
+id = &"snow_crystal"
+display_name = "Snow Crystal"
+area_id = &"frost"
+tier = 0
+icon_shape = 2
+ramp = &"frost"

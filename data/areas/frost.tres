@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="AreaDef" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/area_def.gd" id="1_area"]
+
+[resource]
+script = ExtResource("1_area")
+id = &"frost"
+display_name = "Frostveil Peaks"
+order = 5
+creature_ids = Array[StringName]([&"snowmite", &"icicle", &"frostpup", &"glacibug", &"rimewing", &"snowsprite", &"yetiking"])
+material_ids = Array[StringName]([&"snow_crystal", &"frost_fang", &"aurora_shard"])
+tile_ramp = &"frost"
+unlock_skill_id = &"frost_passage"
+decorations = {
+"bush": 2,
+"grass": 4,
+"path": 1,
+"rock": 7
+}

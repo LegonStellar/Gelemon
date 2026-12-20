@@ -91,6 +91,11 @@ func _ready() -> void:
 	EventBus.enemy_damaged.connect(_on_enemy_damaged)
 
 
+## Height in screen pixels of the strip the area bar covers at the top (its margin included).
+func top_bar_height() -> float:
+	return float(MARGIN) + maxf(_area_bar.get_combined_minimum_size().y, AreaButton.SIZE)
+
+
 ## Hooks the HUD to an arena (damage numbers are placed in it). Call once it is ready.
 func attach(target: Arena) -> void:
 	arena = target

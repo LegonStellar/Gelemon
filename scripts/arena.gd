@@ -33,6 +33,7 @@ func _ready() -> void:
 	EventBus.game_loaded.connect(sync_to_current_area)
 	build(GameState.current_area)
 	hud.attach(self)
+	get_viewport().size_changed.connect(update_view_inset)
 	# Material drops fly to their counter in the HUD (world position, so the camera can move).
 	spawner.pickup_target = hud.counter_world_position
 
@@ -57,10 +58,17 @@ func build(id: StringName) -> void:
 	decor.tall_parent = props
 	decor.rebuild(def, cell_to_world, board_polygon())
 	camera.bounds = world_bounds()
+	camera.top_inset = hud.top_bar_height()
 	camera.reset_view()
 	team.clear_effects()
 	team.board = board_polygon()
 	team.place_at(camera.bounds.get_center())
+
+
+## Tells the camera how tall the HUD's area bar is, so the board is framed below it.
+## Called on window resize; the view keeps its place and is only re-clamped.
+func update_view_inset() -> void:
+	camera.top_inset = hud.top_bar_height()
 
 
 ## Rebuilds the ground if GameState.current_area is not the area it was built for.

@@ -252,8 +252,9 @@ func test_arena_cell_world_round_trip_and_bounds() -> void:
 		var world := arena.cell_to_world(cell)
 		assert_vector(Vector2(arena.world_to_cell(world))).is_equal(Vector2(cell))
 		assert_bool(bounds.has_point(world)).is_true()
-	# Camera starts centred on the arena.
-	assert_vector(arena.camera.position).is_equal_approx(bounds.get_center(), Vector2(0.01, 0.01))
+	# Camera starts with the arena centred in the free area below the area bar (P3-11).
+	var shifted := bounds.get_center() - Vector2(0.0, arena.hud.top_bar_height() / 2.0)
+	assert_vector(arena.camera.position).is_equal_approx(shifted, Vector2(0.01, 0.01))
 	arena.free()
 
 
@@ -288,7 +289,8 @@ func test_arena_rebuilds_on_game_loaded() -> void:
 	GameState.current_area = &"forest"
 	EventBus.game_loaded.emit()
 	assert_str(String(arena.area_id)).is_equal("forest")
-	assert_vector(arena.camera.position).is_equal_approx(arena.world_bounds().get_center(), Vector2(0.01, 0.01))
+	assert_vector(arena.camera.position).is_equal_approx(
+			arena.world_bounds().get_center() - Vector2(0.0, arena.hud.top_bar_height() / 2.0), Vector2(0.01, 0.01))
 	arena.free()
 
 

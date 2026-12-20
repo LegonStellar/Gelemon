@@ -176,3 +176,40 @@ func test_area_bar_sits_top_middle_above_the_toasts() -> void:
 	arena.hud.show_toast("hello")
 	await await_idle_frame()
 	assert_float(arena.hud._toast_box.get_global_rect().position.y).is_greater(rect.end.y)
+
+
+# --- P3-11: board framed below the area bar ---
+
+func _free_area_centre_y(arena: Arena) -> float:
+	var bar := arena.hud.top_bar_height()
+	var height := arena.get_viewport().get_visible_rect().size.y
+	return bar + (height - bar) / 2.0
+
+
+func _board_screen_y(arena: Arena, world: Vector2) -> float:
+	var view_size := arena.get_viewport().get_visible_rect().size
+	return view_size.y / 2.0 + (world.y - arena.camera.position.y) * arena.camera.zoom.y
+
+
+func test_board_centre_is_centred_below_the_area_bar() -> void:
+	var arena := _arena()
+	assert_float(arena.camera.top_inset).is_greater(0.0)
+	arena.camera.reset_view()
+	assert_float(_board_screen_y(arena, arena.camera.bounds.get_center())).is_equal_approx(
+			_free_area_centre_y(arena), 0.01)
+
+
+func test_pan_limits_keep_every_board_edge_reachable_below_the_bar() -> void:
+	var arena := _arena()
+	var bounds := arena.camera.bounds
+	arena.camera.pan_screen(Vector2(0.0, -100000.0))
+	# Top edge of the board sits at the centre of the free area, so it is below the bar.
+	assert_float(_board_screen_y(arena, Vector2(0.0, bounds.position.y))).is_equal_approx(
+			_free_area_centre_y(arena), 0.01)
+	arena.camera.pan_screen(Vector2(0.0, 100000.0))
+	assert_float(_board_screen_y(arena, Vector2(0.0, bounds.end.y))).is_equal_approx(
+			_free_area_centre_y(arena), 0.01)
+	arena.camera.zoom_by(2.0, bounds.get_center())
+	arena.camera.pan_screen(Vector2(0.0, -100000.0))
+	assert_float(_board_screen_y(arena, Vector2(0.0, bounds.position.y))).is_equal_approx(
+			_free_area_centre_y(arena), 0.01)

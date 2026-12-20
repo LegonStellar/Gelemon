@@ -405,7 +405,8 @@ func test_load_old_save_without_version() -> void:
 	assert_int(GameState.material_count(&"leaf_fiber")).is_equal(12)
 	# Missing keys fall back to new-game defaults.
 	assert_array(GameState.unlocked_areas).contains_exactly([GameState.STARTER_AREA])
-	assert_int(GameState.skills.size()).is_equal(0)
+	# Only the skill tree's start nodes, granted by the v2 -> v3 migration (P4-10).
+	assert_array(GameState.skills.keys()).contains_exactly_in_any_order(GameState.start_skill_ids())
 
 
 ## A version 1 save (before P3-10) where creatures off the team had banked XP.
@@ -419,7 +420,7 @@ func _v1_banked_state(banked: float) -> Dictionary:
 func test_migrate_v1_pays_banked_xp_and_drops_field() -> void:
 	var banked: float = StatMath.xp_to_next(1) + StatMath.xp_to_next(2) + 0.5
 	var data: Dictionary = SaveManager.migrate({"version": 1, "state": _v1_banked_state(banked)})
-	assert_int(int(data.version)).is_equal(2)
+	assert_int(int(data.version)).is_equal(SaveManager.SAVE_VERSION)
 	var fernfox: Dictionary = data.state.creatures["fernfox"]
 	assert_bool(fernfox.has("banked_xp")).is_false()
 	assert_int(int(fernfox.level)).is_equal(3)
@@ -453,3 +454,33 @@ func test_load_v1_save_with_huge_bank_caps_at_max_level() -> void:
 	assert_bool(SaveManager.load_game(_save_path)).is_true()
 	assert_int(GameState.level_of(&"fernfox")).is_equal(StatMath.MAX_LEVEL)
 	assert_float(GameState.creatures[&"fernfox"].xp).is_equal(0.0)
+
+
+## P4-10: a version 2 save (before the skill tree star) is given the 2 start nodes.
+func test_migrate_v2_grants_start_skills_and_keeps_bought_ones() -> void:
+	var state: Dictionary = _valid_state()
+	state.skills = {"forest_might": 3}
+	var data: Dictionary = SaveManager.migrate({"version": 2, "state": state})
+	assert_int(int(data.version)).is_equal(3)
+	assert_int(int(data.state.skills["forest_might"])).is_equal(3)
+	for id: StringName in GameState.start_skill_ids():
+		assert_int(int(data.state.skills[String(id)])).is_equal(1)
+
+
+func test_migrate_v2_without_skills_adds_them() -> void:
+	var state: Dictionary = _valid_state()
+	state.erase("skills")
+	var data: Dictionary = SaveManager.migrate({"version": 2, "state": state})
+	assert_int(data.state.skills.size()).is_equal(GameState.start_skill_ids().size())
+
+
+func test_load_v2_save_owns_start_skills() -> void:
+	var state: Dictionary = _valid_state()
+	state.skills = {"forest_might": 2}
+	_write_text(_save_path, JSON.stringify({"version": 2, "state": state}))
+	assert_bool(SaveManager.load_game(_save_path)).is_true()
+	assert_int(GameState.skill_rank(GameState.CENTRE_SKILL)).is_equal(1)
+	assert_int(GameState.skill_rank(Content.area(GameState.STARTER_AREA).unlock_skill_id)).is_equal(1)
+	assert_int(GameState.skill_rank(&"forest_might")).is_equal(2)
+	# Granting the nodes applies no effects: no extra team slot.
+	assert_int(GameState.team_slots).is_equal(int(state.get("team_slots", 1)))

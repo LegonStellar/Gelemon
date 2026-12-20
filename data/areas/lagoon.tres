@@ -9,6 +9,7 @@ display_name = "Azure Lagoon"
 order = 2
 creature_ids = Array[StringName]([&"bubblet", &"finlet", &"crabbit", &"kelpling", &"coralisk", &"tidesinger", &"lumenray"])
 material_ids = Array[StringName]([&"tide_pearl", &"sea_glass", &"abyss_coral"])
+unlock_skill_id = &"lagoon_passage"
 tile_ramp = &"lagoon"
 decorations = {
 "bush": 3,

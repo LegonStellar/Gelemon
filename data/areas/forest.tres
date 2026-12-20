@@ -8,6 +8,7 @@ id = &"forest"
 display_name = "Whisperwood"
 creature_ids = Array[StringName]([&"mossling", &"sproutkin", &"barkbeetle", &"fernfox", &"glowcap", &"thornback", &"elderwisp"])
 material_ids = Array[StringName]([&"leaf_fiber", &"amber_sap", &"heartwood"])
+unlock_skill_id = &"forest_passage"
 decorations = {
 "bush": 4,
 "flower": 8,

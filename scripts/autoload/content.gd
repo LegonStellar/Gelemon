@@ -61,6 +61,19 @@ func areas_in_order() -> Array[AreaDef]:
 	return list
 
 
+## Area id of the skill tree arm a node belongs to (DESIGN.md, Skill tree), or &"" for the
+## centre. An area unlock node belongs to the area it unlocks; any other node to the area of
+## the material it costs.
+func arm_of(def: SkillNodeDef) -> StringName:
+	if def == null:
+		return &""
+	for effect in def.effects:
+		if effect.kind == SkillEffect.Kind.AREA_UNLOCK:
+			return effect.scope_id
+	var mat := material(def.cost_material)
+	return mat.area_id if mat else &""
+
+
 ## Creatures that can spawn in an area. The special area spawns every creature.
 func spawn_pool(area_id: StringName) -> Array[CreatureDef]:
 	var result: Array[CreatureDef] = []

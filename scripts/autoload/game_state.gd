@@ -5,6 +5,8 @@ extends Node
 const STARTER_CREATURE := &"mossling"
 const STARTER_AREA := &"forest"
 const MAX_TEAM_SLOTS := 6
+## The skill tree's centre node: the first team slot (DESIGN.md, Skill tree). Owned from the start.
+const CENTRE_SKILL := &"first_slot"
 
 ## creature id -> { "level": int, "xp": float, "rainbow": bool }
 ## A creature is unlocked when it has an entry here.
@@ -35,6 +37,8 @@ func new_game() -> void:
 	unlocked_areas.assign([STARTER_AREA])
 	current_area = STARTER_AREA
 	completed = false
+	for id in start_skill_ids():
+		skills[id] = 1
 	unlock_creature(STARTER_CREATURE)
 	set_team_slot(0, STARTER_CREATURE)
 	# Last, so listeners see the whole new game (the arena rebuilds its ground here).
@@ -142,6 +146,17 @@ func add_material(material_id: StringName, amount: int) -> void:
 		return
 	materials[material_id] = material_count(material_id) + amount
 	EventBus.material_gained.emit(material_id, amount)
+
+
+## The skill nodes a new game owns (rank 1, nothing paid): the centre node and the starter
+## area's unlock node. Their effects are not applied again: the starter area and the first
+## team slot are already part of every new game.
+func start_skill_ids() -> Array[StringName]:
+	var ids: Array[StringName] = [CENTRE_SKILL]
+	var starter := Content.area(STARTER_AREA)
+	if starter and starter.unlock_skill_id != &"":
+		ids.append(starter.unlock_skill_id)
+	return ids
 
 
 func skill_rank(skill_id: StringName) -> int:

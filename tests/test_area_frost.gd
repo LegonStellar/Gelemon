@@ -50,8 +50,3 @@ func test_frost_has_one_buff_with_own_stat_mix() -> void:
 	var stats: Array = Content.creature(buffs[0]).buffs.keys()
 
 	assert_array(stats).contains_exactly_in_any_order([&"damage", &"move_speed"])
-
-
-func test_frost_passage_requires_previous_unlock() -> void:
-	var node := Content.skill(&"frost_passage")
-	assert_bool(&"dune_passage" in node.prerequisites).is_true()

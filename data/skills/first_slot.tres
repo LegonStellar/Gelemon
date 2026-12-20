@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="SkillNodeDef" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/skill_node_def.gd" id="2_def"]
+
+[resource]
+script = ExtResource("2_def")
+id = &"first_slot"
+display_name = "First Slot"
+description = "Your first team slot, the heart of the star. Owned from the start."
+tree_position = Vector2i(0, 0)
+base_cost = 0

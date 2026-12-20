@@ -30,6 +30,13 @@ var bounds: Rect2 = Rect2():
 		bounds = value
 		position = clamp_to_bounds(position)
 
+## Height in screen pixels of the strip at the top covered by the HUD (the area bar). The
+## board is centred, and the pan limits are measured, in the free area below it.
+var top_inset: float = 0.0:
+	set(value):
+		top_inset = maxf(value, 0.0)
+		position = clamp_to_bounds(position)
+
 var _dragging: bool = false
 
 
@@ -48,7 +55,14 @@ static func zoom_about(camera_pos: Vector2, anchor: Vector2, old_zoom: float, ne
 func clamp_to_bounds(pos: Vector2) -> Vector2:
 	if not bounds.has_area():
 		return pos
-	return pos.clamp(bounds.position, bounds.end)
+	# The point at the centre of the free area is what stays inside the bounds.
+	var shift := _free_centre_offset()
+	return (pos + shift).clamp(bounds.position, bounds.end) - shift
+
+
+## World-space distance from the view centre down to the centre of the free area.
+func _free_centre_offset() -> Vector2:
+	return Vector2(0.0, top_inset / 2.0) / zoom.x
 
 
 ## Zooms by `factor` around the world point `anchor`.
@@ -74,10 +88,10 @@ func pan_screen(screen_delta: Vector2) -> void:
 	position = clamp_to_bounds(position + screen_delta / zoom.x)
 
 
-## Centres the view on the bounds at zoom 1.
+## Centres the bounds in the free area below the top inset, at zoom 1.
 func reset_view() -> void:
 	zoom = Vector2.ONE
-	position = bounds.get_center()
+	position = bounds.get_center() - _free_centre_offset()
 
 
 func _process(delta: float) -> void:

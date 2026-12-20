@@ -475,3 +475,7 @@ func test_projectile_ignores_enemy_behind_shooter() -> void:
 	var ahead := _enemy(Vector2(shot.global_position.x + 10, 0))
 	assert_bool(shot.step(1.0 / 60.0, _enemies([behind, ahead]))).is_true()
 	assert_array(ahead.hits).is_equal([1.0])
+
+
+func test_cluster_radius_is_tight() -> void:
+	assert_float(TeamSquad.CLUSTER_RADIUS).is_equal(28.0)

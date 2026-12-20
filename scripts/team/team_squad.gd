@@ -6,7 +6,7 @@ extends Node2D
 ## cluster. Rebuilds on EventBus changes.
 
 ## Distance from the goal to each unit's spot when there is more than one unit.
-const CLUSTER_RADIUS := 40.0
+const CLUSTER_RADIUS := 28.0
 ## Each spot is nudged by up to this many pixels so the ring does not look rigid.
 const CLUSTER_JITTER := 10.0
 

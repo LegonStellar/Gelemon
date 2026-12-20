@@ -165,7 +165,9 @@ Task notes:
 - **P4-5:** owns every skill node that uses the new areas' materials. Create new nodes and edit the existing ones.
   - **Area unlocks:** the node that unlocks an area costs the **previous** area's materials, preferably its rare (tier 2) material, and requires the previous area's unlock node, so areas open in order: forest -> lagoon -> desert -> volcano -> frost -> rift. Set `unlock_skill_id` on every area.
   - **Fix the P4-1 review findings:** the lagoon has no unlock node and no `unlock_skill_id`, so it can never be reached; and no node costs `tide_pearl`, `sea_glass` or `abyss_coral`. Check the same for every area: each of the 15 main materials is the cost of some nodes.
-  - **Fix P4-2's placeholder:** `dune_passage` (desert unlock) costs heartwood and requires `elder_blessing`. Make it cost a lagoon material (preferably `abyss_coral`) and require the lagoon unlock node.
+  - **Fix the P4-2 review findings:**
+    - `dune_passage` (desert unlock) costs heartwood and requires only `elder_blessing`, so the desert can be opened straight from the forest, skipping the lagoon. Make it cost a lagoon material (preferably `abyss_coral`) and require the lagoon unlock node.
+    - No node costs `dune_grit`, `scarab_shell` or `sunstone`, so desert drops have no use. Add desert-cost nodes for each of the three.
   - Add a test that walks the unlock chain: each area's unlock node costs a material of the area before it and requires that area's unlock node. Run `balance-check` and report the numbers.
 - **P4-8 (designer, 2026-12-20):** the skill tree screen lists materials as names in text. Show them with icons instead.
   - **Corner grid:** replace the text list in the skill tree's corner with a grid of 3 columns and one row per area, rows in area order and columns by material tier (common, uncommon, rare). Each square shows the material's icon (`MaterialView`, the same drawing as the arena HUD), then ":", then the amount (`NumberFormat.short`), for example `<icon>: 1.2K`.

@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="MaterialDef" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/material_def.gd" id="1_m"]
+
+[resource]
+script = ExtResource("1_m")
+id = &"abyss_coral"
+display_name = "Abyss Coral"
+area_id = &"lagoon"
+tier = 2
+icon_shape = 4
+ramp = &"bloom"

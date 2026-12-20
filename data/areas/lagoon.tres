@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="AreaDef" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/area_def.gd" id="1_a"]
+
+[resource]
+script = ExtResource("1_a")
+id = &"lagoon"
+display_name = "Azure Lagoon"
+order = 2
+creature_ids = Array[StringName]([&"bubblet", &"finlet", &"crabbit", &"kelpling", &"coralisk", &"tidesinger", &"lumenray"])
+material_ids = Array[StringName]([&"tide_pearl", &"sea_glass", &"abyss_coral"])
+tile_ramp = &"lagoon"
+decorations = {
+"bush": 3,
+"grass": 6,
+"rock": 5
+}

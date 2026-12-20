@@ -155,7 +155,7 @@ Task notes:
 | P4-6 | Special area 6 (rift): spawns all 35 creatures, endgame boosts, completion bar, ending screen at 100 % | P4-1 to P4-4 | 11 | done |
 | P4-7 | Balance pass with the simulator: early upgrades every 20 to 60 s, rift to 100 % in about 1 to 2 hours | P4-5, P4-6, P4-11 | 12 | todo |
 | P4-8 | Skill tree material display: icons instead of names, a 3 x N grid in the corner with one row per area whose materials were collected | P3-9 | 9 | done |
-| P4-9 | Area looks: new decoration kinds for each area and a background drawn for each area | P4-1 to P4-4 | 11 | todo |
+| P4-9 | Area looks: new decoration kinds for each area and a background drawn for each area | P4-1 to P4-4 | 11 | done |
 | P4-10 | Skill tree star: centre node and forest unlock owned at the start, 6 area arms, unlock nodes linked to the centre, nodes filled in their area's colour, snowflake layout | P3-9, P4-1 to P4-4 | 10 | todo |
 | P4-11 | Rift drop and the rift arm: a rare extra drop in the rift that pays for about 40 final upgrades, one or more for every game stat | P4-6, P4-10, P4-12 | 12 | todo |
 | P4-12 | Skill effects: no single-creature target (tier scope instead), a spawn limit effect, a BUFF power effect; area scope always names an area | P1-2 | 9 | todo |

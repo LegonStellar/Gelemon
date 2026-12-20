@@ -54,7 +54,7 @@ func build(id: StringName) -> void:
 		for x in def.grid_size.x:
 			var variant := IsoTiles.pick_variant(rng.randf())
 			ground.set_cell(Vector2i(x, y), IsoTiles.SOURCE_ID, IsoTiles.atlas_coords(variant))
-	background.set_ramp(def.tile_ramp)
+	background.set_area(def)
 	decor.tall_parent = props
 	decor.rebuild(def, cell_to_world, board_polygon())
 	camera.bounds = world_bounds()

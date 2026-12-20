@@ -31,6 +31,9 @@ extends Resource
 ## Decorations (P2-11): prop kind (see ArenaDecor.Kind names, e.g. "tree") -> how many are
 ## placed at random each time the area loads. Kinds an area does not list are not drawn.
 @export var decorations: Dictionary = {}
+## Drawn background behind the board (P4-9): one of ArenaBackground.STYLES (diamonds, waves,
+## dunes, embers, snow, stars).
+@export var background: StringName = &"diamonds"
 
 
 ## Enemy HP multiplier of this area: the override if set, else the default for its order.

@@ -12,3 +12,9 @@ is_special = true
 xp_boost = 3.0
 rainbow_boost = 5.0
 yield_boost = 2.0
+decorations = {
+"crystal": 6,
+"glowcrack": 4,
+"shard": 4
+}
+background = &"stars"

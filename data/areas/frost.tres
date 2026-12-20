@@ -12,8 +12,10 @@ material_ids = Array[StringName]([&"snow_crystal", &"frost_fang", &"aurora_shard
 tile_ramp = &"frost"
 unlock_skill_id = &"frost_passage"
 decorations = {
-"bush": 2,
-"grass": 4,
-"path": 1,
-"rock": 7
+"drift": 5,
+"ice": 4,
+"icepatch": 4,
+"pine": 5,
+"rock": 3
 }
+background = &"snow"

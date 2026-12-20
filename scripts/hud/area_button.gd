@@ -14,8 +14,9 @@ const DECOR_SCALE := 0.55
 const TILE_BOTTOM_GAP := 14.0
 ## Decoration kinds in order of preference: the first one the area lists is drawn.
 const DECOR_PREFERENCE: Array[ArenaDecor.Kind] = [
-	ArenaDecor.Kind.TREE, ArenaDecor.Kind.BUSH, ArenaDecor.Kind.FLOWER,
-	ArenaDecor.Kind.ROCK, ArenaDecor.Kind.GRASS,
+	ArenaDecor.Kind.TREE, ArenaDecor.Kind.CORAL, ArenaDecor.Kind.CACTUS,
+	ArenaDecor.Kind.PILLAR, ArenaDecor.Kind.PINE, ArenaDecor.Kind.CRYSTAL,
+	ArenaDecor.Kind.BUSH, ArenaDecor.Kind.FLOWER, ArenaDecor.Kind.ROCK, ArenaDecor.Kind.GRASS,
 ]
 ## Tile variant used when the area lists no decoration: a tile with its own small flowers.
 const FALLBACK_TILE := IsoTiles.Variant.FLOWER

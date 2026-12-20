@@ -43,15 +43,10 @@ func test_node_states() -> void:
 	assert_int(_canvas.state_of(might)).is_equal(SkillTreeCanvas.State.MAXED)
 
 
-func test_screen_buys_selected_node() -> void:
-	var screen: SkillTree = auto_free(load("res://scenes/skill_tree/skill_tree.tscn").instantiate())
-	add_child(screen)
+func test_describe_shows_rank() -> void:
+	var screen := _screen()
 	var might := Content.skill(&"forest_might")
 	assert_str(screen.describe(might)).contains("Rank 0 / %d" % might.max_rank)
-	GameState.add_material(might.cost_material, might.cost_at(0))
-	screen._canvas.selected = might.id
-	screen._on_buy_pressed()
-	assert_int(GameState.skill_rank(might.id)).is_equal(1)
 
 
 func _screen() -> SkillTree:
@@ -66,21 +61,6 @@ func _wheel(pos: Vector2, button: MouseButton) -> InputEventMouseButton:
 	event.pressed = true
 	event.position = pos
 	return event
-
-
-func test_buy_panel_sits_in_bottom_right_corner_above_the_buttons() -> void:
-	var screen := _screen()
-	screen._canvas.selected = &"forest_might"
-	screen._refresh()
-	await await_idle_frame()
-	var rect := screen._buy_panel.get_rect()
-	var row := screen._nav_row.get_rect()
-	var corner := screen.size - Vector2(SkillTree.PANEL_MARGIN, SkillTree.PANEL_MARGIN)
-	# P3-5: the Team/settings row takes the corner; the buy panel sits just above it.
-	assert_float(row.end.distance_to(corner)).is_less(1.0)
-	assert_float(rect.end.x).is_equal_approx(corner.x, 1.0)
-	assert_float(rect.end.y).is_equal_approx(row.position.y - SkillTree.PANEL_MARGIN, 1.0)
-	assert_bool(rect.position.x > 0.0 and rect.position.y > 0.0).is_true()
 
 
 func test_screen_buttons_emit_their_signals() -> void:
@@ -102,11 +82,6 @@ func test_screen_buttons_emit_their_signals() -> void:
 	var cog: Control = screen._nav_row.get_child(screen._nav_row.get_child_count() - 1)
 	assert_object(cog).is_instanceof(CogButton)
 	assert_float(cog.size.x).is_equal_approx(cog.size.y, 0.5)
-
-
-func test_tooltip_draws_above_buy_panel() -> void:
-	var screen := _screen()
-	assert_int(screen._tooltip.get_index()).is_greater(screen._buy_panel.get_index())
 
 
 func test_canvas_centres_when_sized_after_ready() -> void:
@@ -147,13 +122,93 @@ func _click(button: int, pressed: bool, pos: Vector2) -> void:
 	_canvas._gui_input(e)
 
 
-func test_other_button_does_not_end_press() -> void:
-	var pos := _canvas.node_screen_pos(Content.skill(&"second_slot"))
+func test_click_buys_one_rank_and_spends_cost() -> void:
+	var screen := _screen()
+	var might := Content.skill(&"forest_might")
+	GameState.add_material(might.cost_material, might.cost_at(0) + 5)
+	var pos := screen._canvas.node_screen_pos(might)
+	_click_on(screen._canvas, pos)
+	assert_int(GameState.skill_rank(might.id)).is_equal(1)
+	assert_int(GameState.material_count(might.cost_material)).is_equal(5)
+	assert_bool(screen._canvas.is_blinking(might.id)).is_false()
+
+
+func test_outline_colour_by_state() -> void:
+	var might := Content.skill(&"forest_might")
+	assert_object(_canvas.outline_colour(might)).is_equal(Palette.SKILL_OUTLINE_UNAFFORDABLE)
+	GameState.add_material(might.cost_material, might.cost_at(0))
+	assert_object(_canvas.outline_colour(might)).is_equal(Palette.SKILL_OUTLINE_AFFORDABLE)
+	GameState.skills[might.id] = might.max_rank
+	assert_object(_canvas.outline_colour(might)).is_equal(Palette.SKILL_OUTLINE_MAXED)
+
+
+func test_click_on_maxed_node_does_nothing() -> void:
+	var screen := _screen()
+	var might := Content.skill(&"forest_might")
+	GameState.skills[might.id] = might.max_rank
+	GameState.add_material(might.cost_material, 1000000)
+	var before := GameState.material_count(might.cost_material)
+	_click_on(screen._canvas, screen._canvas.node_screen_pos(might))
+	assert_int(GameState.skill_rank(might.id)).is_equal(might.max_rank)
+	assert_int(GameState.material_count(might.cost_material)).is_equal(before)
+	assert_bool(screen._canvas.is_blinking(might.id)).is_false()
+
+
+func test_click_on_unaffordable_node_blinks_and_buys_nothing() -> void:
+	var screen := _screen()
+	var might := Content.skill(&"forest_might")
+	_click_on(screen._canvas, screen._canvas.node_screen_pos(might))
+	assert_int(GameState.skill_rank(might.id)).is_equal(0)
+	assert_bool(screen._canvas.is_blinking(might.id)).is_true()
+	# A locked node is a failed buy too.
+	var study := Content.skill(&"quick_study")
+	_click_on(screen._canvas, screen._canvas.node_screen_pos(study))
+	assert_int(GameState.skill_rank(study.id)).is_equal(0)
+	assert_bool(screen._canvas.is_blinking(study.id)).is_true()
+
+
+func test_blink_ends() -> void:
+	_canvas.blink(&"forest_might")
+	assert_bool(_canvas.is_blinking(&"forest_might")).is_true()
+	await await_millis(int(SkillTreeCanvas.BLINK_SECONDS * 1000.0) + 300)
+	assert_bool(_canvas.is_blinking(&"forest_might")).is_false()
+
+
+func test_repeat_blink_restarts_cleanly() -> void:
+	var id := &"forest_might"
+	var half := int(SkillTreeCanvas.BLINK_SECONDS * 500.0)
+	_canvas.blink(id)
+	await await_millis(half)
+	_canvas.blink(id)
+	# Past the first tween's end: the second is still running.
+	await await_millis(half + 80)
+	assert_bool(_canvas.is_blinking(id)).is_true()
+	await await_millis(half + 300)
+	assert_bool(_canvas.is_blinking(id)).is_false()
+
+
+func test_drag_is_not_a_click() -> void:
+	var screen := _screen()
+	var might := Content.skill(&"forest_might")
+	var pos := screen._canvas.node_screen_pos(might)
 	_click(MOUSE_BUTTON_LEFT, true, pos)
-	_click(MOUSE_BUTTON_MIDDLE, true, pos)
-	_click(MOUSE_BUTTON_MIDDLE, false, pos)
-	_click(MOUSE_BUTTON_LEFT, false, pos)
-	assert_str(String(_canvas.selected)).is_equal("second_slot")
+	var m := InputEventMouseMotion.new()
+	m.position = pos + Vector2(50, 0)
+	m.relative = Vector2(50, 0)
+	_canvas._gui_input(m)
+	var clicked: Array[StringName] = []
+	_canvas.node_clicked.connect(func(id: StringName) -> void: clicked.append(id))
+	_click(MOUSE_BUTTON_LEFT, false, pos + Vector2(50, 0))
+	assert_array(clicked).is_empty()
+
+
+func _click_on(canvas: SkillTreeCanvas, pos: Vector2) -> void:
+	for pressed in [true, false]:
+		var e := InputEventMouseButton.new()
+		e.button_index = MOUSE_BUTTON_LEFT
+		e.pressed = pressed
+		e.position = pos
+		canvas._gui_input(e)
 
 
 func test_left_tap_does_not_stop_middle_drag() -> void:
@@ -168,27 +223,6 @@ func test_left_tap_does_not_stop_middle_drag() -> void:
 	m.relative = Vector2(30, 0)
 	_canvas._gui_input(m)
 	assert_float(_canvas.origin.x - before.x).is_equal(30.0)
-
-
-func test_no_animation_when_idle_or_hidden() -> void:
-	assert_bool(_canvas.needs_animation()).is_false()
-	var def := Content.skill(&"forest_might")
-	GameState.add_material(def.cost_material, def.cost_at(0))
-	assert_bool(_canvas.needs_animation()).is_true()
-	_canvas.hide()
-	assert_bool(_canvas.needs_animation()).is_false()
-
-
-func test_new_game_signal_clears_selection() -> void:
-	var screen: SkillTree = auto_free(load("res://scenes/skill_tree/skill_tree.tscn").instantiate())
-	screen.size = Vector2(1280, 720)
-	add_child(screen)
-	screen._canvas.selected = &"forest_might"
-	screen._refresh()
-	assert_bool(screen._buy_panel.visible).is_true()
-	EventBus.area_changed.emit(&"forest")
-	assert_str(String(screen._canvas.selected)).is_empty()
-	assert_bool(screen._buy_panel.visible).is_false()
 
 
 func test_tooltip_width_set_before_placement() -> void:

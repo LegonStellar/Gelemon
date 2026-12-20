@@ -43,6 +43,13 @@ const RAINBOW_BADGE := [Color("ef6f6c"), Color("ffcf5c"), Color("7bd389"), Color
 const UI_DROP_HIGHLIGHT := Color("ffcf5c")
 const UI_LOCKED := Color("322d45")
 
+## Skill node outline by state (P3-9): cannot be afforded, can be afforded, at max rank.
+const SKILL_OUTLINE_UNAFFORDABLE := Color("7d7889")
+const SKILL_OUTLINE_AFFORDABLE := Color("4fd96a")
+const SKILL_OUTLINE_MAXED := Color("ffc933")
+## Skill node outline flash on a failed buy.
+const SKILL_OUTLINE_BLINK := Color("ff3b3b")
+
 ## Enemy health bar fill by HP left.
 const HEALTH_HIGH := Color("7bd389")
 const HEALTH_MID := Color("ffd23f")

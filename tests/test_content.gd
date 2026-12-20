@@ -38,7 +38,13 @@ func test_creatures_are_drawable() -> void:
 
 
 func test_skill_references_exist() -> void:
+	var start_ids: Array[StringName] = GameState.start_skill_ids()
 	for s: SkillNodeDef in Content.skills.values():
+		if s.id in start_ids:
+			# P4-10: the centre and starter unlock nodes are owned from the start and cost nothing.
+			assert_str(String(s.cost_material)).is_empty()
+			assert_int(s.max_rank).is_equal(1)
+			continue
 		assert_object(Content.material(s.cost_material)).override_failure_message("%s: unknown material %s" % [s.id, s.cost_material]).is_not_null()
 		for pre in s.prerequisites:
 			assert_object(Content.skill(pre)).override_failure_message("%s: unknown prerequisite %s" % [s.id, pre]).is_not_null()

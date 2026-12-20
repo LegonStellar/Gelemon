@@ -41,12 +41,6 @@ func test_unlock_skill_unlocks_volcano() -> void:
 	assert_str(String(node.effects[0].scope_id)).is_equal("volcano")
 
 
-func test_unlock_skill_costs_sunstone_and_follows_dune_passage() -> void:
-	var node := Content.skill(&"volcano_passage")
-	assert_str(String(node.cost_material)).is_equal("sunstone")
-	assert_bool(&"dune_passage" in node.prerequisites).is_true()
-
-
 func test_volcano_has_one_buff_with_its_own_stat_mix() -> void:
 	var mixes: Array[String] = []
 	for cid in Content.area(AREA_ID).creature_ids:

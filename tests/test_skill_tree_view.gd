@@ -29,7 +29,7 @@ func test_zoom_keeps_anchor_fixed_and_clamps() -> void:
 	_canvas.zoom_at(anchor, 1000.0)
 	assert_float(_canvas.zoom).is_equal(SkillTreeCanvas.ZOOM_MAX)
 	_canvas.zoom_at(anchor, 0.0001)
-	assert_float(_canvas.zoom).is_equal(SkillTreeCanvas.ZOOM_MIN)
+	assert_float(_canvas.zoom).is_equal(_canvas.min_zoom())
 
 
 func test_node_states() -> void:

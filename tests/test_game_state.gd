@@ -75,11 +75,14 @@ func test_no_duplicates_on_team() -> void:
 
 func test_buy_skill_spends_and_applies() -> void:
 	GameState.add_material(&"leaf_fiber", 100)
-	assert_bool(GameState.buy_skill(&"second_slot")).is_true()
-	assert_int(GameState.team_slots).is_equal(2)
+	# second_slot hangs below quick_sprouts, which hangs below forest_might (P4-10 star).
 	assert_bool(GameState.buy_skill(&"second_slot")).is_false()
 	assert_bool(GameState.buy_skill(&"forest_might")).is_true()
 	assert_float(Stats.team_stat(&"mossling", &"damage")).is_equal_approx(1.05, 0.0001)
+	assert_bool(GameState.buy_skill(&"quick_sprouts")).is_true()
+	assert_bool(GameState.buy_skill(&"second_slot")).is_true()
+	assert_int(GameState.team_slots).is_equal(2)
+	assert_bool(GameState.buy_skill(&"second_slot")).is_false()
 
 
 func test_save_round_trip() -> void:

@@ -9,7 +9,9 @@ enum LoadResult { LOADED, MISSING, BAD, NEWER }
 
 const SAVE_PATH := "user://save.json"
 ## 2 (P3-10): creature entries no longer have "banked_xp"; it is paid in when a v1 save loads.
-const SAVE_VERSION := 2
+## 3 (P4-10): the skill tree star. A new game owns the centre and starter area unlock nodes;
+## older saves are given them when they load.
+const SAVE_VERSION := 3
 const AUTOSAVE_SECONDS := 30.0
 ## Suffix for the temp file written before the real save is replaced.
 const TMP_SUFFIX := ".tmp"
@@ -154,6 +156,9 @@ func migrate(data: Dictionary) -> Dictionary:
 	if version == 1:
 		_pay_banked_xp(data.state)
 		version = 2
+	if version == 2:
+		_grant_start_skills(data.state)
+		version = 3
 	data.version = version
 	return data
 
@@ -180,6 +185,21 @@ func _pay_banked_xp(state: Dictionary) -> void:
 		if banked > 0.0:
 			GameState.apply_xp(entry, float(banked))
 		entry.erase("banked_xp")
+
+
+## Version 2 -> 3 (P4-10): every game owns the skill tree's start nodes (the centre and the
+## starter area's unlock node). Older saves get them at rank 1; a bad "skills" entry is left
+## for state_problem to reject.
+func _grant_start_skills(state: Dictionary) -> void:
+	if not state.has("skills"):
+		state.skills = {}
+	if not state.skills is Dictionary:
+		return
+	for id: StringName in GameState.start_skill_ids():
+		var key := String(id)
+		var rank: Variant = state.skills.get(key, 0)
+		if _is_number(rank) and rank < 1:
+			state.skills[key] = 1
 
 
 ## Returns "" if `state` can be given to GameState.from_dict, otherwise what is wrong.

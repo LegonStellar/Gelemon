@@ -18,7 +18,8 @@ extends Resource
 @export var tile_ramp: StringName = &"forest"
 ## Arena size in isometric tiles (columns, rows).
 @export var grid_size: Vector2i = Vector2i(16, 16)
-## Skill node that unlocks this area. Empty for the first area.
+## Skill node that unlocks this area (an AREA_UNLOCK node at the root of the area's arm of the
+## skill tree star). The first area's node is owned from the start (GameState.start_skill_ids).
 @export var unlock_skill_id: StringName
 @export var is_special: bool = false
 ## Endgame boosts (P4-6): multipliers on XP per defeat, the rainbow chance of each spawn and

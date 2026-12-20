@@ -52,6 +52,11 @@ const SKILL_OUTLINE_AFFORDABLE := Color("4fd96a")
 const SKILL_OUTLINE_MAXED := Color("ffc933")
 ## Skill node outline flash on a failed buy.
 const SKILL_OUTLINE_BLINK := Color("ff3b3b")
+## Skill node body (P4-10): each node is filled with this shade of its arm's area ramp
+## (forest green, lagoon blue, desert sand, volcano red, frost ice, rift prism).
+const SKILL_FILL_SHADE := 2
+## Body of the skill tree's centre node, which belongs to no area.
+const SKILL_CENTRE_FILL := Color("9d98a6")
 
 ## Enemy health bar fill by HP left.
 const HEALTH_HIGH := Color("7bd389")

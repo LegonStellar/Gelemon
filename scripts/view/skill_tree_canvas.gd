@@ -3,6 +3,9 @@ extends Control
 ## Pan and zoom canvas that draws the skill tree from Content.skills.
 ## Read-only: buying goes through GameState.buy_skill (see SkillTree screen).
 ## Drag to pan, wheel to zoom (around the cursor), click a node to ask to buy it.
+## P4-10: the tree is a six-armed star around the centre node (tree unit 0, 0). Node positions
+## are hexagonal axial coordinates (SkillNodeDef.tree_point). Zooming out goes far enough to
+## show the whole star, and panning keeps the middle of the view inside the star.
 
 ## A left click (not a pan) landed on a node that is not maxed.
 signal node_clicked(skill_id: StringName)
@@ -12,7 +15,10 @@ enum State { LOCKED, UNAFFORDABLE, AFFORDABLE, MAXED }
 
 const NODE_SPACING := 120.0
 const NODE_RADIUS := 34.0
+## Smallest zoom when the whole star already fits at this zoom; else min_zoom() goes lower.
 const ZOOM_MIN := 0.4
+## Empty space around the outermost node, in tree units, when fitting the star and limiting the pan.
+const STAR_MARGIN := 1.0
 const ZOOM_MAX := 2.5
 const ZOOM_STEP := 1.12
 const DRAG_THRESHOLD := 6.0
@@ -21,6 +27,12 @@ const LINK_WIDTH := 4.0
 const BLINK_SECONDS := 0.35
 const RING_ARC_POINTS := 48
 const FONT_SIZE := 14
+## Node body dimming by state: the area colour stays recognisable, the outline tells the state.
+const UNAFFORDABLE_DARKEN := 0.3
+const LOCKED_DARKEN := 0.45
+const LOCKED_ALPHA := 0.55
+## Below this zoom (the whole star in view) names and ranks are not drawn: they would overlap.
+const LABEL_MIN_ZOOM := 0.55
 
 var zoom: float = 1.0
 ## Screen position of tree unit (0, 0).
@@ -55,9 +67,37 @@ func _on_resized() -> void:
 
 ## Puts tree unit (0, 0) in the middle, unless the canvas has no size yet or the user moved the view.
 func _centre_if_untouched() -> void:
-	if _view_moved or size == Vector2.ZERO:
+	if size == Vector2.ZERO:
 		return
-	origin = size / 2.0
+	if not _view_moved:
+		origin = size / 2.0
+	zoom = clampf(zoom, min_zoom(), ZOOM_MAX)
+	clamp_origin()
+
+
+## Radius of the whole star in tree units: the farthest node from the centre plus STAR_MARGIN.
+func star_radius() -> float:
+	var radius := 0.0
+	for id in Content.skills:
+		radius = maxf(radius, Content.skills[id].tree_point().length())
+	return radius + STAR_MARGIN
+
+
+## Smallest zoom: ZOOM_MIN, or lower if needed so the whole star fits in the canvas.
+func min_zoom() -> float:
+	var short_side := minf(size.x, size.y)
+	if short_side <= 0.0:
+		return ZOOM_MIN
+	return minf(ZOOM_MIN, short_side / (2.0 * star_radius() * NODE_SPACING))
+
+
+## Keeps the middle of the view inside the star's square (radius star_radius()), so the
+## star can never be panned out of sight and every node can still be brought into view.
+func clamp_origin() -> void:
+	var limit := star_radius() * NODE_SPACING * zoom
+	var half := size / 2.0
+	origin = Vector2(clampf(origin.x, half.x - limit, half.x + limit),
+		clampf(origin.y, half.y - limit, half.y + limit))
 
 
 ## Starts the short red blink on a node (a failed buy).
@@ -86,7 +126,7 @@ func _set_blink(strength: float, id: StringName) -> void:
 
 ## Screen position of the centre of a node.
 func node_screen_pos(def: SkillNodeDef) -> Vector2:
-	return origin + Vector2(def.tree_position) * NODE_SPACING * zoom
+	return origin + def.tree_point() * NODE_SPACING * zoom
 
 
 ## Id of the node under `point` (control coordinates), or &"" if none.
@@ -100,10 +140,20 @@ func node_at(point: Vector2) -> StringName:
 
 ## Zooms by `factor`, keeping the tree point under `anchor` fixed.
 func zoom_at(anchor: Vector2, factor: float) -> void:
-	var new_zoom := clampf(zoom * factor, ZOOM_MIN, ZOOM_MAX)
+	var new_zoom := clampf(zoom * factor, min_zoom(), ZOOM_MAX)
 	origin = anchor + (origin - anchor) * (new_zoom / zoom)
 	zoom = new_zoom
+	clamp_origin()
 	queue_redraw()
+
+
+## Body colour of a node: its arm's area colour (Palette.SKILL_FILL_SHADE of the area's ramp),
+## or Palette.SKILL_CENTRE_FILL for the centre node.
+func fill_colour(def: SkillNodeDef) -> Color:
+	var area := Content.area(Content.arm_of(def))
+	if area == null:
+		return Palette.SKILL_CENTRE_FILL
+	return Palette.shade(area.tile_ramp, Palette.SKILL_FILL_SHADE)
 
 
 ## State of a node for drawing.
@@ -161,6 +211,8 @@ func _gui_input(event: InputEvent) -> void:
 				_view_moved = true
 			if _moved:
 				origin += motion.relative
+				clamp_origin()
+				queue_redraw()
 		_update_hover(motion.position)
 
 
@@ -201,17 +253,15 @@ func _draw_node(def: SkillNodeDef, font: Font) -> void:
 	if centre.x < -radius or centre.y < -radius or centre.x > size.x + radius or centre.y > size.y + radius:
 		return
 	var state := state_of(def)
-	var mat := Content.material(def.cost_material)
-	var ramp: StringName = mat.ramp if mat else &"stone"
-	var fill := Palette.shade(ramp, 2)
+	var fill := fill_colour(def)
 	var alpha := 1.0
 	var ring_colour := outline_colour(def)
 	match state:
 		State.LOCKED:
-			fill = Palette.UI_PANEL
-			alpha = 0.55
+			fill = fill.darkened(LOCKED_DARKEN)
+			alpha = LOCKED_ALPHA
 		State.UNAFFORDABLE:
-			fill = fill.darkened(0.45)
+			fill = fill.darkened(UNAFFORDABLE_DARKEN)
 	draw_circle(centre, radius, Color(Palette.OUTLINE, alpha))
 	draw_circle(centre, radius - Palette.OUTLINE_WIDTH * zoom, Color(fill, alpha))
 	ring_colour = Color(ring_colour, alpha)
@@ -219,6 +269,8 @@ func _draw_node(def: SkillNodeDef, font: Font) -> void:
 		ring_colour = ring_colour.lerp(Palette.SKILL_OUTLINE_BLINK, _blinks[def.id])
 	var ring_width := (3.0 if def.id == hovered else 2.0) * zoom
 	draw_arc(centre, radius, 0.0, TAU, RING_ARC_POINTS, ring_colour, ring_width, true)
+	if zoom < LABEL_MIN_ZOOM:
+		return
 	var text_colour := Color(Palette.UI_TEXT, alpha)
 	var name_size := maxi(int(FONT_SIZE * zoom), 8)
 	var name_text := def.display_name

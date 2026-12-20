@@ -192,7 +192,7 @@ Task notes:
 - **P4-11 (designer, 2026-12-20):** the rift drop and the final upgrades.
   - **Rift drop:** a new material (placeholder name, for example "Prism Shard"), drawn with its own icon. It falls **only in the rift**, alongside the normal drop. Chance by the enemy's tier: common 2 %, uncommon 5 %, rare 10 % (named constants, tuned in P4-7). A rainbow enemy always drops one. It flies to its HUD counter like other drops.
   - **Rift arm:** about 40 nodes in the up arm, all costing the rift drop, behind the rift unlock node. These are the final upgrades: big boosts for every game stat, for example team damage, fire rate, range and move speed, spawn rate, spawn limit, rainbow chance, rift drop chance, XP rate, material yield and BUFF power. Add the `SkillEffect` kind for rift drop chance, applied through `Stats`; the other kinds come from P4-12.
-  - **Material grid (P4-8):** the rift drop gets its own row with one square, shown once it is collected.
+  - **Material grid (P4-8):** the rift drop gets its own row with one square, shown once it is collected. Make it the rift area's only `material_ids` entry in `data/areas/rift.tres` (not a separate field), so the grid's per-area rows (`grid_material_ids()` in `scripts/skill_tree.gd`) pick it up with no grid code change. Add a test that the rift row shows exactly one square once the drop is collected.
   - 100 % still means every node at max rank, so the rift arm is part of it. Run `balance-check` and report the numbers.
 - **P4-6:** in the rift, an enemy's normal drop is the material of its home area at its tier. The rift drop is P4-11.
 - **P4-12 (designer, 2026-12-20):** what skill effects can target. Change `SkillEffect`, `Stats` and `StatMath`, and update the `add-skill-node` skill.

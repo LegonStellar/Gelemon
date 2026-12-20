@@ -1,6 +1,15 @@
 class_name SkillTree
 extends Control
 ## Skill tree screen: the pan/zoom canvas, a hover tooltip, and a buy panel for the selected node.
+## P3-5 adds the screen buttons: X (top right, or Esc) closes it, and the bottom-right row opens
+## the team screen and the settings. The screen flow (Main) acts on the signals below.
+
+## The player pressed the X button or the ui_cancel action.
+signal close_requested
+## The player pressed the Team button.
+signal team_requested
+## The player pressed the settings cog.
+signal settings_requested
 
 const TOOLTIP_OFFSET := Vector2(18, 18)
 const PANEL_MARGIN := 16.0
@@ -15,6 +24,9 @@ var _buy_title: Label
 var _buy_info: Label
 var _buy_button: Button
 var _materials_label: Label
+var _close_button: Button
+## Bottom-right row with the Team button and the settings cog; the buy panel sits above it.
+var _nav_row: HBoxContainer
 
 
 func _ready() -> void:
@@ -30,6 +42,25 @@ func _ready() -> void:
 	_materials_label.add_theme_color_override("font_color", Palette.UI_TEXT)
 	_materials_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_materials_label)
+
+	_close_button = Button.new()
+	_close_button.text = "X"
+	_close_button.tooltip_text = "Back to the arena (Esc)"
+	_close_button.pressed.connect(func() -> void: close_requested.emit())
+	add_child(_close_button)
+	_close_button.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT, Control.PRESET_MODE_MINSIZE, int(PANEL_MARGIN))
+	_close_button.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+
+	_nav_row = HBoxContainer.new()
+	_nav_row.add_theme_constant_override("separation", int(PANEL_MARGIN / 2.0))
+	_nav_row.add_child(_nav_button("Team", "Manage your team", team_requested))
+	var cog := CogButton.new()
+	cog.pressed.connect(func() -> void: settings_requested.emit())
+	_nav_row.add_child(cog)
+	add_child(_nav_row)
+	_nav_row.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT, Control.PRESET_MODE_MINSIZE, int(PANEL_MARGIN))
+	_nav_row.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	_nav_row.grow_vertical = Control.GROW_DIRECTION_BEGIN
 
 	_tooltip = _make_panel(TOOLTIP_WIDTH)
 	_tooltip.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -103,9 +134,28 @@ func _make_panel(min_width: float) -> PanelContainer:
 	return panel
 
 
-## Pins the buy panel to the bottom-right corner at its minimum size.
+## Pins the buy panel to the bottom-right corner at its minimum size, just above the
+## Team / settings button row.
 func _place_buy_panel() -> void:
 	_buy_panel.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT, Control.PRESET_MODE_MINSIZE, int(PANEL_MARGIN))
+	var lift := _nav_row.get_combined_minimum_size().y + PANEL_MARGIN
+	_buy_panel.offset_top -= lift
+	_buy_panel.offset_bottom -= lift
+
+
+func _nav_button(text: String, tooltip: String, sig: Signal) -> Button:
+	var button := Button.new()
+	button.text = text
+	button.tooltip_text = tooltip
+	button.pressed.connect(func() -> void: sig.emit())
+	return button
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	# Hidden while the team or area screen is open on top: Esc belongs to that screen then.
+	if is_visible_in_tree() and event.is_action_pressed(&"ui_cancel"):
+		close_requested.emit()
+		get_viewport().set_input_as_handled()
 
 
 func _on_hovered(id: StringName) -> void:

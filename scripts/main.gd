@@ -1,45 +1,160 @@
-extends Node2D
-## Phase 0 placeholder: shows every creature of the current area, drawn in code.
-## Replaced by the real screen flow in task P3-5.
+class_name Main
+extends Node
+## In-game screen flow (P3-5). The start screen switches here once progress is ready.
+##
+## arena --(Skill tree button)--> skill tree --(Team button)--> team screen
+## - Team screen X / Esc: back to the skill tree.
+## - Skill tree X / Esc: back to the arena, which is built again (reloaded) so team changes
+##   take effect; Arena.build places the team with TeamSquad.place_at.
+## - Arena area bar: travelling to another area reloads the arena there.
+## - Settings cog (arena and skill tree): the settings panel over the screen. Its "Save and
+##   return to main menu" saves the game and goes back to the start screen.
+## The arena is freed while the skill tree is open, and paused while the settings are open.
 
-const SPACING := 150.0
+enum Screen { ARENA, SKILL_TREE, TEAM }
+
+## Emitted after "Save and return to main menu" saved the game, before the scene switches.
+signal returned_to_menu
+
+const ARENA_SCENE := preload("res://scenes/arena/arena.tscn")
+const SKILL_TREE_SCENE := preload("res://scenes/skill_tree/skill_tree.tscn")
+const TEAM_SCENE := preload("res://scenes/team/team.tscn")
+const SETTINGS_SCENE := preload("res://scenes/settings/settings_panel.tscn")
+const START_SCENE := "res://scenes/start/start_screen.tscn"
+## Shown in the settings panel when "Save and return to main menu" cannot save.
+const SAVE_FAILED_TEXT := "The game could not be saved, so you are still in the game. Check the debug output."
+## Canvas layer of the menu screens, above every arena layer.
+const SCREEN_LAYER := 10
+## Canvas layer of the settings panel, above the menu screens.
+const SETTINGS_LAYER := 20
+
+## Save file written by "Save and return to main menu". Tests point it at a scratch file.
+var save_path: String = SaveManager.SAVE_PATH
+## Settings file for the settings panel. Tests point it at a scratch file.
+var settings_path: String = Settings.SETTINGS_PATH
+
+## The arena, or null while the skill tree is open.
+var arena: Arena
+## The skill tree, or null while the arena is shown.
+var skill_tree: SkillTree
+## The team screen open on top of the skill tree, or null.
+var overlay: Control
+## The settings panel, or null.
+var settings: SettingsPanel
+
+var _screens: CanvasLayer
+var _settings_layer: CanvasLayer
 
 
 func _ready() -> void:
-	var title := Label.new()
-	title.text = "Gelemon starter project: %s" % Content.area(GameState.current_area).display_name
-	title.position = Vector2(40, 30)
-	title.add_theme_font_size_override("font_size", 28)
-	title.add_theme_color_override("font_color", Palette.UI_TEXT)
-	add_child(title)
-
-	var hint := Label.new()
-	hint.text = "Code-drawn creatures from res://data. Next tasks: see docs/PLAN.md. Click a creature to toggle rainbow."
-	hint.position = Vector2(40, 72)
-	hint.add_theme_color_override("font_color", Palette.UI_TEXT_DIM)
-	add_child(hint)
-
-	var pool := Content.spawn_pool(GameState.current_area)
-	pool.sort_custom(func(a: CreatureDef, b: CreatureDef) -> bool: return a.tier < b.tier)
-	var start_x := 640.0 - SPACING * (pool.size() - 1) / 2.0
-	for i in pool.size():
-		var def := pool[i]
-		var view := CreatureView.new()
-		view.creature = def
-		view.position = Vector2(start_x + SPACING * i, 330)
-		view.scale = Vector2(1.6, 1.6)
-		add_child(view)
-		var label := Label.new()
-		label.text = "%s\n%s" % [def.display_name, CreatureDef.Tier.keys()[def.tier].capitalize()]
-		label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		label.size = Vector2(SPACING, 50)
-		label.position = view.position + Vector2(-SPACING / 2.0, 70)
-		label.add_theme_color_override("font_color", Palette.UI_TEXT)
-		add_child(label)
+	# Being in the game means a game is running, also when this scene is run on its own.
+	SaveManager.session_active = true
+	_screens = CanvasLayer.new()
+	_screens.name = "Screens"
+	_screens.layer = SCREEN_LAYER
+	add_child(_screens)
+	_settings_layer = CanvasLayer.new()
+	_settings_layer.name = "Settings"
+	_settings_layer.layer = SETTINGS_LAYER
+	add_child(_settings_layer)
+	open_arena()
 
 
-func _unhandled_input(event: InputEvent) -> void:
-	if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
-		for child in get_children():
-			if child is CreatureView and child.position.distance_to(event.position) < 50.0:
-				child.rainbow = not child.rainbow
+## The screen the player sees now (under the settings panel, if that is open).
+func current_screen() -> Screen:
+	if overlay is TeamScreen:
+		return Screen.TEAM
+	if skill_tree != null:
+		return Screen.SKILL_TREE
+	return Screen.ARENA
+
+
+## Closes every menu and builds a fresh arena for the current area.
+func open_arena() -> void:
+	close_settings()
+	_drop(overlay)
+	overlay = null
+	_drop(skill_tree)
+	skill_tree = null
+	_drop(arena)
+	arena = ARENA_SCENE.instantiate()
+	add_child(arena)
+	arena.hud.skill_tree_requested.connect(open_skill_tree, CONNECT_DEFERRED)
+	arena.hud.settings_requested.connect(open_settings, CONNECT_DEFERRED)
+	arena.hud.area_chosen.connect(func(_id: StringName) -> void: open_arena(), CONNECT_DEFERRED)
+
+
+## Frees the arena and opens the skill tree.
+func open_skill_tree() -> void:
+	close_settings()
+	_drop(arena)
+	arena = null
+	_drop(overlay)
+	overlay = null
+	if skill_tree == null:
+		skill_tree = SKILL_TREE_SCENE.instantiate()
+		_screens.add_child(skill_tree)
+		skill_tree.close_requested.connect(open_arena, CONNECT_DEFERRED)
+		skill_tree.team_requested.connect(open_team, CONNECT_DEFERRED)
+		skill_tree.settings_requested.connect(open_settings, CONNECT_DEFERRED)
+	skill_tree.visible = true
+
+
+## Opens the team screen on top of the skill tree.
+func open_team() -> void:
+	if skill_tree == null:
+		open_skill_tree()
+	close_settings()
+	_drop(overlay)
+	var team: TeamScreen = TEAM_SCENE.instantiate()
+	overlay = team
+	# Hidden, so its Esc and clicks go to the screen on top.
+	skill_tree.visible = false
+	_screens.add_child(team)
+	team.close_requested.connect(open_skill_tree, CONNECT_DEFERRED)
+
+
+## Opens the settings panel over the current screen and pauses the arena under it.
+func open_settings() -> void:
+	if settings != null:
+		return
+	settings = SETTINGS_SCENE.instantiate()
+	settings.settings_path = settings_path
+	_settings_layer.add_child(settings)
+	settings.closed.connect(close_settings, CONNECT_DEFERRED)
+	settings.return_to_menu_requested.connect(func() -> void: save_and_return_to_menu(), CONNECT_DEFERRED)
+	if arena != null:
+		arena.process_mode = Node.PROCESS_MODE_DISABLED
+
+
+## Closes the settings panel, if open, and resumes the arena.
+func close_settings() -> void:
+	if arena != null:
+		arena.process_mode = Node.PROCESS_MODE_INHERIT
+	_drop(settings)
+	settings = null
+
+
+## Saves the game, stops autosave and goes back to the start screen (settings are saved by
+## the panel). If the game cannot be saved, the player stays in the game and the settings
+## panel shows why. Returns true if it returned to the menu.
+func save_and_return_to_menu() -> bool:
+	if not SaveManager.save_game(save_path):
+		if settings != null:
+			settings.show_error(SAVE_FAILED_TEXT)
+		return false
+	SaveManager.session_active = false
+	returned_to_menu.emit()
+	# Only switch scenes when this is the running scene (not inside a test).
+	if is_inside_tree() and get_tree().current_scene == self:
+		get_tree().change_scene_to_file(START_SCENE)
+	return true
+
+
+## Takes a node out of the tree at once (so it stops listening and drawing) and frees it.
+func _drop(node: Node) -> void:
+	if node == null or not is_instance_valid(node):
+		return
+	if node.get_parent() != null:
+		node.get_parent().remove_child(node)
+	node.queue_free()

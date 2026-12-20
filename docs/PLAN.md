@@ -91,7 +91,7 @@ Task notes:
 | P3-2 | Apply remaining `SkillEffect` kinds (SPAWN_RATE in spawner, MATERIAL_YIELD checks) with tests | P1-2 | 6 | done |
 | P3-3 | Team screen: collection grid with levels and rainbow badge, slots, drag and drop | P1-1, P2-2 | 5 | done |
 | P3-4 | Area select screen with lock state and difficulty | P1-1 | 5 | done |
-| P3-5 | Start screen with game menu (New game, Continue/Load from the save) that opens the arena; screen switching (replace `scenes/main`), settings (volume) | P3-1, P3-3, P3-4 | 7 | todo |
+| P3-5 | Start screen with game menu (New game, Continue/Load from the save) that opens the arena; screen switching (replace `scenes/main`), settings (volume) | P3-1, P3-3, P3-4 | 7 | done |
 | P3-6 | About 40 skill nodes for area 1 | P3-1, P3-2 | 7 | done |
 
 Task notes:
@@ -103,6 +103,13 @@ Task notes:
   - Buttons (designer, 2026-12-19): the arena has a button in the bottom-right corner that opens the skill tree. The skill tree has a button in the same bottom-right position that opens the team screen. The skill tree and the team screen each have an X button in the top-right corner, and Esc (the `ui_cancel` action) does the same: team screen -> skill tree, skill tree -> arena (with the reload above).
   - The team screen (P3-3) emits a local `close_requested` signal for its X button and Esc. P3-5 connects to it to return to the skill tree, and adds the skill tree's button that opens the team screen.
   - P3-5 may update `docs/DESIGN.md` Core loop item 5 ("The skill tree and team screen are open at any time") to describe this flow.
+- **P3-5 designer changes (2026-12-19):**
+  - Area bar: a row of square buttons at the top middle of the arena, one per area in `Content.areas_in_order()`, styled like the team screen's creature cards. Locked areas show the team screen's "?" face; unlocked areas show one tile of the area with a decoration taken from the area's own decoration data. The current area is highlighted. Clicking another unlocked area travels there with `GameState.travel_to` and reloads the arena.
+  - The area bar replaced the P3-4 area select screen. The Areas button in the skill tree was removed, and the P3-4 files (`scenes/area_select/`, `scripts/area_select.gd`, `tests/test_area_select.gd`) were deleted.
+  - Settings cog: a square button with a drawn cog in the bottom-right corner, right of Skill tree (arena) and right of Team (skill tree). It opens the shared settings panel over the screen. The panel has "Save and return to main menu": on the start screen it saves the settings and closes; in the game it also saves the game through `SaveManager` and returns to the start screen. Esc closes the panel.
+  - Autosave is off on the start screen and before New game or Continue (`SaveManager.session_active`). It turns on when a game starts and off again on returning to the main menu.
+  - Start screen redesign: the buttons on the left, a little below the middle, with the title drawn in the creature style above them, a big mossling on the right, and a faint, slowly scrolling grid of creatures behind. The grid picks creatures with equal chance from all unlocked areas of the save (area 1 with no save) and rolls rainbow with `Stats.rainbow_chance`.
+  - `docs/DESIGN.md` records the player-facing rules in a new Screens section.
 - **P3-6 and P4-5:** include SPAWN_RATE nodes of both kinds: some speed up spawning in the current area only (AREA scope), others speed up the global rate (ALL scope).
 
 **Milestone: playable slice.** The designer plays area 1 and writes feedback before Phase 4 starts.

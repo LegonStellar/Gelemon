@@ -2,6 +2,8 @@ extends Node
 ## Saves GameState as versioned JSON. Autosaves every 30 s, when the window closes and
 ## when the app is paused. No offline progress: Gelemon only progresses while you play,
 ## so "saved_at" is stored for information only and never used to grant progress.
+## Automatic saves (timer, window close, app pause) happen only while a game is running
+## (session_active, P3-5): never on the start screen, and never before New game or Continue.
 
 enum LoadResult { LOADED, MISSING, BAD, NEWER }
 
@@ -27,6 +29,12 @@ var bad_save_dir: String = ""
 ## Paths holding a save that must not be overwritten (newer build, or a broken save that
 ## could not be kept). save_game refuses to write over them.
 var _locked_paths: Dictionary = {}
+## True while a game is running (set by the start screen and the screen flow). Off at launch,
+## so the start screen never writes a save; on after New game or Continue; off again on
+## returning to the main menu.
+var session_active: bool = false
+## Where automatic saves go. Tests point it at a scratch file.
+var autosave_path: String = SAVE_PATH
 
 
 func _ready() -> void:
@@ -44,15 +52,20 @@ func _ready() -> void:
 
 
 func _notification(what: int) -> void:
-	if not enabled:
+	if not should_autosave():
 		return
 	if what == NOTIFICATION_WM_CLOSE_REQUEST or what == NOTIFICATION_APPLICATION_PAUSED:
-		save_game()
+		save_game(autosave_path)
+
+
+## True when automatic saves may write: saving is enabled and a game is running.
+func should_autosave() -> bool:
+	return enabled and session_active
 
 
 func _on_autosave_timeout() -> void:
-	if enabled:
-		save_game()
+	if should_autosave():
+		save_game(autosave_path)
 
 
 ## Builds the JSON-ready save data for the current GameState.
@@ -115,6 +128,12 @@ func load_game(path: String = SAVE_PATH) -> bool:
 	GameState.from_dict(data.state)
 	EventBus.game_loaded.emit()
 	return true
+
+
+## True if save_game refuses to write to `path` (it holds a save from a newer build, or a
+## broken save that could not be kept).
+func is_locked(path: String = SAVE_PATH) -> bool:
+	return _locked_paths.has(path)
 
 
 ## Removes the save file and its temp and backup files, if any, and unlocks the path.

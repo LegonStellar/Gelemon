@@ -237,6 +237,9 @@ Task notes:
   - **Fit:** update `CreatureView`'s `EXTENT_*` constants if new parts reach further, and check every place that draws a creature still fits: arena, party HUD, team cards, area bar, start screen wall and the big start screen mossling.
   - **Tests:** every recipe uses only known parts; within each area no two creatures share the same body shape and accessories; no two creatures in the game share the same recipe apart from ramp and size; every new part is used by at least 2 creatures; drawing every creature stays within the `EXTENT_*` box. Look at all 35 in the gallery screen and in the running game, and add before and after gallery screenshots to the pull request.
   - The gallery screen is a temporary tool; this task may keep it or delete it, and should say which.
+- **P4-7, spawn limit (designer, 2026-12-20):** found in review after P4-11. `StatMath.MAX_SPAWN_LIMIT` (12) is a temporary clamp; it should be balanced up, not used to hide ranks. Today the rift's SPAWN_LIMIT nodes (`rift_crowd` 3, `rift_horde` 2, `rift_swarm` 3) give +8 over `BASE_SPAWN_LIMIT` (5), so the last rank bought does nothing, and P4-5's global spawn limit nodes add more on top.
+  - Raise `MAX_SPAWN_LIMIT` (or remove the clamp) so that every SPAWN_LIMIT rank a player can own at once, in any area (ALL nodes plus that area's AREA nodes), raises the limit. Re-check that enough tiles stay free at the new maximum (`ArenaDecor.max_blocked`, P2-11), and tune the node ranks if the board can't hold it.
+  - Add a test over `Content.skills`: for every area, the sum of all SPAWN_LIMIT ranks that apply there stays within `MAX_SPAWN_LIMIT - BASE_SPAWN_LIMIT`.
 
 ## Phase 5: Polish and release
 
@@ -248,6 +251,7 @@ Task notes:
 | P5-4 | Windows and web export presets, itch.io page draft (publishing waits for the designer) | P4-7 | 13 | todo |
 | P5-5 | Bug bash: full playthrough of all 6 areas, fix list, regression tests | P5-1, P5-3 | 14 | todo |
 | P5-6 | Start screen lag: find what makes the title screen stutter and fix it | P3-5 | 13 | todo |
+| P5-7 | Credits screen fixes: license text in a RichTextLabel, keyboard focus kept inside the overlay | P5-2 | 13 | todo |
 
 Task notes:
 
@@ -256,3 +260,8 @@ Task notes:
   - Keep the look described in P3-5 (title in the creature style, big mossling, faint slowly scrolling grid with rainbow rolls). If the fix needs a visible change, say so in the report instead of making it.
   - Report frame times before and after, on the same window size.
   - Tests: a test that guards the cause found (for example, the grid keeps a bounded number of views, or does not redraw unchanged views each frame). Look at the start screen in the running game.
+  - **Strong lead from code review (2026-12-20):** since P4-13, `scripts/view/creature_view.gd` rebuilds the whole creature every frame. `_process` calls `queue_redraw()` each frame, and `_paint()` recomputes the body points, lit pieces, up to 6 `Geometry2D.intersect_polygons` calls for markings, spine edge scans and serpent ribbons from the recipe, even though none of it depends on `_time` (wobble goes through `draw_set_transform`). Fix: compute these once when `creature` is set (and again only when the recipe, size or rainbow state changes), and have `_paint()` only draw the cached polygons. This helps every screen with many views (start screen wall, gallery, team screen, arena). The creature drawing must look exactly the same: compare before and after in the gallery screen. Add a test that a view's cached geometry is built once, not on every frame.
+- **P5-7 (code review, 2026-12-20):** two follow-ups to P5-2 on the credits screen.
+  - **Hitch on open:** `scripts/credits_screen.gd` puts Godot's license, copyright list and every third-party license text (`Engine.get_copyright_info()`, `get_license_info()`, about 100 KB) into one autowrap `Label`, which shapes all of it at once and again on every resize. Show this text in a `RichTextLabel` (or a read-only `TextEdit`), or build it lazily behind a "Show licenses" toggle. Opening the screen should not freeze.
+  - **Focus leaks behind the overlay:** P5-2 grabs focus on the X button, but Tab or the arrow keys still move focus to the start menu buttons behind the dim, and Enter then runs New game, Continue or Quit with the credits still open. While the credits are open, keep focus inside the panel (for example set the menu buttons' `focus_mode` to `FOCUS_NONE` or disable them, and restore them in `close_credits`; or set the X button's focus neighbours and next/previous to itself).
+  - Tests: the license text is not in a plain autowrap `Label`; with the credits open, `ui_focus_next`, `ui_down` and Tab never move focus out of the credits screen, and menu buttons cannot be activated; after closing, the menu works and focus is on the Credits button. Look at it in the running game.

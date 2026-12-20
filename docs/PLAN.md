@@ -93,6 +93,8 @@ Task notes:
 | P3-4 | Area select screen with lock state and difficulty | P1-1 | 5 | done |
 | P3-5 | Start screen with game menu (New game, Continue/Load from the save) that opens the arena; screen switching (replace `scenes/main`), settings (volume) | P3-1, P3-3, P3-4 | 7 | done |
 | P3-6 | About 40 skill nodes for area 1 | P3-1, P3-2 | 7 | done |
+| P3-7 | Enemy health bar: shown over an enemy once it is damaged, green / yellow / red by HP left | P2-5 | 8 | todo |
+| P3-8 | Lower area 1 enemy HP so early fights feel quick; rebalance pacing with the simulator | P1-5, P2-7, P3-6 | 8 | todo |
 
 Task notes:
 
@@ -110,6 +112,15 @@ Task notes:
   - Autosave is off on the start screen and before New game or Continue (`SaveManager.session_active`). It turns on when a game starts and off again on returning to the main menu.
   - Start screen redesign: the buttons on the left, a little below the middle, with the title drawn in the creature style above them, a big mossling on the right, and a faint, slowly scrolling grid of creatures behind. The grid picks creatures with equal chance from all unlocked areas of the save (area 1 with no save) and rolls rainbow with `Stats.rainbow_chance`.
   - `docs/DESIGN.md` records the player-facing rules in a new Screens section.
+- **P3-7 (designer, 2026-12-19):** found in a playtest. Each enemy in the arena gets a health bar.
+  - Hidden at full HP. It appears over the creature (above its body) the first time it takes damage, and stays while it is alive.
+  - Colour by HP left: green above 50 %, yellow from 10 % to 50 %, red below 10 %. Add named entries to `Palette`; the thresholds are named constants, not inline numbers.
+  - Drawn in code following ART.md, sized to the creature, and kept in step with the hit flash and defeat pop (gone when the enemy is defeated). Rainbow enemies use the same bar.
+  - Tests: hidden before damage, shown after, the colour at each threshold, removed on defeat. Look at it in the running game.
+- **P3-8 (designer, 2026-12-19):** found in a playtest. Area 1 creatures take too long to defeat. Lower HP at the start of the game feels better; each later area has stronger creatures.
+  - Lower the `hp` of area 1 creatures in `data/creatures/`. Target: with a new game's starting team, a common area 1 creature goes down in about 1 s and the toughest (elderwisp) in about 5 to 8 s. Keep the per-area growth (`StatMath.AREA_DIFFICULTY_STEP`), so later areas stay tougher.
+  - Faster kills mean faster drops: run the `balance-check` skill before and after. Keep the early-upgrade target (20 to 60 s between upgrades); if it breaks, adjust skill costs or drop amounts in data, not formulas. Report before and after numbers.
+  - This task may update `docs/DESIGN.md` to say that the first area's creatures are deliberately quick to defeat and that each area's creatures are stronger than the last.
 - **P3-6 and P4-5:** include SPAWN_RATE nodes of both kinds: some speed up spawning in the current area only (AREA scope), others speed up the global rate (ALL scope).
 
 **Milestone: playable slice.** The designer plays area 1 and writes feedback before Phase 4 starts.

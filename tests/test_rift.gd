@@ -90,12 +90,13 @@ func _complete_everything_but(creature_id: StringName) -> void:
 
 # --- Data and spawning ----------------------------------------------------------
 
-func test_rift_is_the_one_special_area_and_lists_no_creatures_or_materials() -> void:
+func test_rift_is_the_one_special_area_and_lists_no_creatures_and_only_the_rift_drop() -> void:
 	var rift := _special_area()
 	assert_object(rift).is_not_null()
 	assert_str(String(rift.id)).is_equal(String(RIFT))
 	assert_int(rift.creature_ids.size()).is_equal(0)
-	assert_int(rift.material_ids.size()).is_equal(0)
+	# P4-11: its only material is the rift drop (test_rift_drop.gd).
+	assert_array(rift.material_ids).contains_exactly([Content.rift_drop_id(RIFT)])
 
 
 func test_rift_spawn_pool_is_all_35_creatures() -> void:
@@ -133,6 +134,9 @@ func test_rift_enemy_drops_its_home_area_material_at_its_tier() -> void:
 				if material_id == expected:
 					assert_int(gained).override_failure_message("%s in the rift should drop %s" % [creature_id, expected]) \
 							.is_between(floori(rift.yield_boost), ceili(rift.yield_boost))
+				elif material_id == Content.rift_drop_id(RIFT):
+					# P4-11: the rift drop may fall alongside (test_rift_drop.gd).
+					assert_int(gained).is_between(0, StatMath.RIFT_DROP_AMOUNT)
 				else:
 					assert_int(gained).override_failure_message("%s dropped %s" % [creature_id, material_id]).is_equal(0)
 

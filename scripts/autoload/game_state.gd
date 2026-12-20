@@ -216,7 +216,7 @@ func travel_to(area_id: StringName) -> bool:
 ## Called by the arena when an enemy dies. Handles unlock, rainbow, XP and material drop.
 ## The enemy was defeated in the current area, whose boosts (P4-6) apply to XP and yield.
 ## The drop is always the material of the creature's home area at its tier, also in the
-## special area, which has no materials of its own.
+## special area. In the special area a rift drop may fall too (P4-11, Stats.rift_drop_chance).
 func on_enemy_defeated(creature_id: StringName, was_rainbow: bool) -> void:
 	var def := Content.creature(creature_id)
 	if def == null:
@@ -228,6 +228,10 @@ func on_enemy_defeated(creature_id: StringName, was_rainbow: bool) -> void:
 	var home := Content.area(def.area_id)
 	if home and def.tier < home.material_ids.size():
 		add_material(home.material_ids[def.tier], Stats.roll_material_amount(def, current_area))
+	# P4-11: in the special area, the rift drop may fall alongside the normal drop.
+	var chance := Stats.rift_drop_chance(def, was_rainbow, current_area)
+	if chance > 0.0 and (chance >= 1.0 or randf() < chance):
+		add_material(Content.rift_drop_id(current_area), StatMath.RIFT_DROP_AMOUNT)
 	EventBus.enemy_defeated.emit(creature_id, was_rainbow)
 	_check_completion()
 

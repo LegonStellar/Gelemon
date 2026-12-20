@@ -8,6 +8,7 @@ id = &"rift"
 display_name = "The Prism Rift"
 order = 6
 unlock_skill_id = &"rift_passage"
+material_ids = Array[StringName]([&"prism_shard"])
 tile_ramp = &"rift"
 is_special = true
 xp_boost = 3.0

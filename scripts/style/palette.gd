@@ -43,6 +43,8 @@ const RARITY_RARE := Color("ef6f6c")
 ## Rainbow badge on collection cards (P3-3): the arcs, outermost first.
 const RAINBOW_BADGE := [Color("ef6f6c"), Color("ffcf5c"), Color("7bd389"), Color("6f8fc4")]
 ## Team screen (P3-3): a drop target being hovered, and a slot that is not bought yet.
+## Rift drop icon (P4-11, MaterialView PRISM): the rainbow bands across the crystal, top first.
+const PRISM_BANDS := [Color("ef6f6c"), Color("ffcf5c"), Color("7bd389"), Color("6f8fc4")]
 const UI_DROP_HIGHLIGHT := Color("ffcf5c")
 const UI_LOCKED := Color("322d45")
 

@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="SkillNodeDef" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/skill_effect.gd" id="1_eff"]
+[ext_resource type="Script" path="res://scripts/data/skill_node_def.gd" id="2_def"]
+
+[sub_resource type="Resource" id="Resource_e0"]
+script = ExtResource("1_eff")
+kind = 0
+scope = 2
+value_per_rank = 0.3
+
+[resource]
+script = ExtResource("2_def")
+id = &"rift_common_power"
+display_name = "Common Power"
+description = "+30% damage for common creatures per rank."
+tree_position = Vector2i(-1, -7)
+prerequisites = Array[StringName]([&"rift_reach"])
+cost_material = &"prism_shard"
+base_cost = 2
+max_rank = 3
+effects = Array[ExtResource("1_eff")]([SubResource("Resource_e0")])

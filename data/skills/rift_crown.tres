@@ -1,0 +1,39 @@
+[gd_resource type="Resource" script_class="SkillNodeDef" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/skill_effect.gd" id="1_eff"]
+[ext_resource type="Script" path="res://scripts/data/skill_node_def.gd" id="2_def"]
+
+[sub_resource type="Resource" id="Resource_e0"]
+script = ExtResource("1_eff")
+kind = 0
+value_per_rank = 0.1
+
+[sub_resource type="Resource" id="Resource_e1"]
+script = ExtResource("1_eff")
+kind = 0
+stat = &"fire_rate"
+value_per_rank = 0.1
+
+[sub_resource type="Resource" id="Resource_e2"]
+script = ExtResource("1_eff")
+kind = 0
+stat = &"attack_range"
+value_per_rank = 0.1
+
+[sub_resource type="Resource" id="Resource_e3"]
+script = ExtResource("1_eff")
+kind = 0
+stat = &"move_speed"
+value_per_rank = 0.1
+
+[resource]
+script = ExtResource("2_def")
+id = &"rift_crown"
+display_name = "Prism Crown"
+description = "Every team stat +10% per rank."
+tree_position = Vector2i(0, -13)
+prerequisites = Array[StringName]([&"rift_fury"])
+cost_material = &"prism_shard"
+base_cost = 8
+max_rank = 5
+effects = Array[ExtResource("1_eff")]([SubResource("Resource_e0"), SubResource("Resource_e1"), SubResource("Resource_e2"), SubResource("Resource_e3")])

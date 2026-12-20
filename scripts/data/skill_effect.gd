@@ -5,6 +5,7 @@ extends Resource
 ## - STAT_MULT, XP_RATE, MATERIAL_YIELD, RAINBOW_CHANCE: ALL, AREA or TIER.
 ## - SPAWN_RATE, SPAWN_LIMIT: ALL or AREA (only while fighting in that area).
 ## - BUFF_POWER: ALL (every BUFF creature) or AREA (that area's BUFF creature).
+## - RIFT_DROP_CHANCE (P4-11): ALL or TIER (the defeated enemy's tier).
 ## No effect targets a single creature, and AREA scope always names an area in `scope_id`.
 
 enum Kind {
@@ -17,6 +18,7 @@ enum Kind {
 	AREA_UNLOCK,     ## unlocks `scope_id` area
 	SPAWN_LIMIT,     ## more enemies on the board at once: value per rank = extra enemies
 	BUFF_POWER,      ## grows the bonus part of BUFF creatures' boosts by value per rank
+	RIFT_DROP_CHANCE, ## multiplies the chance of the special area's rift drop (P4-11)
 }
 
 ## ALL: everything. AREA: the area named by `scope_id`. TIER: creatures of `tier`.

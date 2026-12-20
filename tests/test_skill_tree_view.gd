@@ -85,6 +85,25 @@ func test_grid_row_stays_after_spending_to_zero() -> void:
 	assert_array(screen.grid_material_ids()).contains(areas[1].material_ids)
 
 
+## P4-11: the rift drop is the special area's only material, so its row has exactly one square.
+func test_grid_rift_row_shows_one_square_once_the_drop_is_collected() -> void:
+	var screen := _screen()
+	var areas := Content.areas_in_order()
+	var rift: AreaDef = areas.back()
+	assert_bool(rift.is_special).is_true()
+	var drop_id := Content.rift_drop_id(rift.id)
+	GameState.add_material(areas[0].material_ids[0], 5)
+	assert_int(screen._grid.get_child_count()).is_equal(SkillTree.GRID_COLUMNS)
+	GameState.add_material(drop_id, 2)
+	var ids := screen.grid_material_ids()
+	var rift_row: Array[StringName] = []
+	rift_row.assign(ids.slice(SkillTree.GRID_COLUMNS))
+	assert_array(rift_row).contains_exactly([drop_id])
+	assert_int(screen._grid.get_child_count()).is_equal(SkillTree.GRID_COLUMNS + 1)
+	var square := screen._grid.get_child(SkillTree.GRID_COLUMNS) as HBoxContainer
+	assert_str((square.get_child(1) as Label).text).is_equal(": 2")
+
+
 func test_grid_square_shows_amount() -> void:
 	var screen := _screen()
 	var id: StringName = Content.areas_in_order()[0].material_ids[0]

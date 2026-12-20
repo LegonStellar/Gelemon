@@ -337,8 +337,11 @@ func wanted_material() -> StringName:
 
 
 ## True if some creature that spawns in `area_id` drops `material_id`
-## (a defeat drops the material of the creature's own area and tier).
+## (a defeat drops the material of the creature's own area and tier), or if it is the
+## area's rift drop (P4-11).
 func area_drops(area_id: StringName, material_id: StringName) -> bool:
+	if Content.rift_drop_id(area_id) == material_id and material_id != &"":
+		return true
 	for def in Content.spawn_pool(area_id):
 		var home := Content.area(def.area_id)
 		if home and def.tier < home.material_ids.size() and home.material_ids[def.tier] == material_id:

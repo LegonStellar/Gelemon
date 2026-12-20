@@ -74,6 +74,15 @@ func arm_of(def: SkillNodeDef) -> StringName:
 	return mat.area_id if mat else &""
 
 
+## The rift drop of an area (P4-11): the special area's only material, or &"" for a main area,
+## an unknown area or a special area without one.
+func rift_drop_id(area_id: StringName) -> StringName:
+	var a := area(area_id)
+	if a == null or not a.is_special or a.material_ids.is_empty():
+		return &""
+	return a.material_ids[0]
+
+
 ## Creatures that can spawn in an area. The special area spawns every creature.
 func spawn_pool(area_id: StringName) -> Array[CreatureDef]:
 	var result: Array[CreatureDef] = []

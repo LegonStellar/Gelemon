@@ -36,8 +36,9 @@ func test_every_material_uses_a_known_ramp_and_draws() -> void:
 
 func test_each_area_set_shares_its_ramp() -> void:
 	# At least two of an area's three materials use the same ramp, so they read as a set.
+	# The special area has only the rift drop (P4-11), so it has no set.
 	for area in Content.areas_in_order():
-		if area.material_ids.is_empty():
+		if area.is_special or area.material_ids.is_empty():
 			continue
 		var counts: Dictionary = {}
 		for mid in area.material_ids:

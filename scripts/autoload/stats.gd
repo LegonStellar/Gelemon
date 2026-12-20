@@ -159,6 +159,16 @@ func xp_for_defeat(creature: CreatureDef, area_id: StringName = &"") -> float:
 			* area_xp_boost(area_id)
 
 
+## Chance that `creature`, defeated in `area_id`, also drops the area's rift drop (P4-11).
+## 0 outside the special area (or a special area with no rift drop). A rainbow enemy always
+## drops one; otherwise the tier's chance times its RIFT_DROP_CHANCE skills.
+func rift_drop_chance(creature: CreatureDef, was_rainbow: bool, area_id: StringName) -> float:
+	if creature == null or Content.rift_drop_id(area_id) == &"":
+		return 0.0
+	return StatMath.rift_drop_chance(creature.tier, was_rainbow,
+			multiplier(SkillEffect.Kind.RIFT_DROP_CHANCE, creature, &"", area_id))
+
+
 ## Multiplier on XP per defeat in an area (1 for an unknown area or no area).
 func area_xp_boost(area_id: StringName) -> float:
 	var area := Content.area(area_id)

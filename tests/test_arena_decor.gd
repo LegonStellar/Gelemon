@@ -9,7 +9,7 @@ func before_test() -> void:
 
 
 func _to_world(cell: Vector2i) -> Vector2:
-	return Vector2(cell) * 10.0
+	return Vector2(cell.x - cell.y, cell.x + cell.y) * Vector2(32.0, 16.0)
 
 
 func _kind_count(props: Array[Dictionary], kind: ArenaDecor.Kind) -> int:

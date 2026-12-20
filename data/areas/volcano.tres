@@ -12,8 +12,11 @@ material_ids = Array[StringName]([&"ash_flake", &"obsidian_shard", &"magma_core"
 tile_ramp = &"volcano"
 unlock_skill_id = &"volcano_passage"
 decorations = {
-"bush": 1,
-"grass": 2,
-"path": 1,
-"rock": 9
+"charred": 3,
+"cracks": 4,
+"lava": 2,
+"pillar": 4,
+"rock": 4,
+"vent": 4
 }
+background = &"embers"

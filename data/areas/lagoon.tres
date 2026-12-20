@@ -12,7 +12,11 @@ material_ids = Array[StringName]([&"tide_pearl", &"sea_glass", &"abyss_coral"])
 unlock_skill_id = &"lagoon_passage"
 tile_ramp = &"lagoon"
 decorations = {
-"bush": 3,
-"grass": 6,
-"rock": 5
+"coral": 4,
+"lily": 5,
+"reed": 6,
+"rock": 3,
+"shell": 4,
+"water": 3
 }
+background = &"waves"

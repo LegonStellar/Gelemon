@@ -13,7 +13,10 @@ decorations = {
 "bush": 4,
 "flower": 8,
 "grass": 10,
+"log": 2,
+"mushroom": 4,
 "path": 1,
 "rock": 3,
 "tree": 6
 }
+background = &"diamonds"

@@ -12,8 +12,11 @@ material_ids = Array[StringName]([&"dune_grit", &"scarab_shell", &"sunstone"])
 tile_ramp = &"desert"
 unlock_skill_id = &"dune_passage"
 decorations = {
-"bush": 3,
-"grass": 6,
-"path": 1,
-"rock": 6
+"bones": 3,
+"cactus": 5,
+"dune": 3,
+"rock": 2,
+"sandstone": 4,
+"shrub": 6
 }
+background = &"dunes"

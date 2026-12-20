@@ -1,0 +1,25 @@
+[gd_resource type="Resource" script_class="CreatureDef" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/creature_recipe.gd" id="1_rcp"]
+[ext_resource type="Script" path="res://scripts/data/creature_def.gd" id="2_def"]
+
+[sub_resource type="Resource" id="Resource_rcp"]
+script = ExtResource("1_rcp")
+body_shape = 0
+size = 0.85
+ramp = &"desert"
+eye_count = 2
+
+[resource]
+script = ExtResource("2_def")
+id = &"dunemite"
+display_name = "Dunemite"
+area_id = &"desert"
+tier = 0
+attack_style = 0
+hp = 3.0
+damage = 0.8
+fire_rate = 1.0
+attack_range = 150.0
+move_speed = 115.0
+recipe = SubResource("Resource_rcp")

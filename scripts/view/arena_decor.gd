@@ -85,8 +85,8 @@ const SHADOW_RADII: Dictionary[Kind, Vector2] = {
 	Kind.WATER: Vector2(25.0, 11.0), Kind.REED: Vector2(12.0, 4.0),
 	Kind.LILY: Vector2(11.0, 5.5), Kind.SHELL: Vector2(7.0, 3.5), Kind.CORAL: Vector2(14.0, 5.0),
 	Kind.CACTUS: Vector2(12.0, 5.0), Kind.SANDSTONE: Vector2(14.0, 7.0),
-	Kind.BONES: Vector2(13.0, 6.0), Kind.SHRUB: Vector2(10.0, 4.5), Kind.DUNE: Vector2(36.0, 11.0),
-	Kind.LAVA: Vector2(42.0, 14.0), Kind.PILLAR: Vector2(14.0, 5.0), Kind.VENT: Vector2(10.0, 5.0),
+	Kind.BONES: Vector2(14.0, 7.0), Kind.SHRUB: Vector2(10.0, 4.5), Kind.DUNE: Vector2(36.0, 11.0),
+	Kind.LAVA: Vector2(58.0, 15.0), Kind.PILLAR: Vector2(14.0, 5.0), Kind.VENT: Vector2(10.0, 5.0),
 	Kind.CHARRED: Vector2(14.0, 5.0), Kind.CRACKS: Vector2(32.0, 9.0),
 	Kind.ICE: Vector2(15.0, 5.0), Kind.PINE: Vector2(17.0, 6.0), Kind.DRIFT: Vector2(17.0, 7.0),
 	Kind.ICEPATCH: Vector2(19.0, 8.0),
@@ -99,13 +99,14 @@ const ANGLED: Array[Kind] = [Kind.LAVA, Kind.DUNE, Kind.CRACKS, Kind.GLOWCRACK]
 const SOLID_BOUNDS: Dictionary[Kind, Rect2] = {
 	Kind.WATER: Rect2(-27.0, -15.0, 54.0, 26.0), Kind.REED: Rect2(-14.0, -43.0, 28.0, 43.0),
 	Kind.CORAL: Rect2(-17.0, -35.0, 34.0, 35.0), Kind.CACTUS: Rect2(-16.0, -42.0, 32.0, 42.0),
-	Kind.LAVA: Rect2(-42.0, -22.0, 84.0, 44.0), Kind.PILLAR: Rect2(-17.0, -46.0, 34.0, 46.0),
+	Kind.LAVA: Rect2(-56.0, -30.0, 112.0, 60.0), Kind.PILLAR: Rect2(-17.0, -46.0, 34.0, 46.0),
 	Kind.CHARRED: Rect2(-20.0, -56.0, 40.0, 56.0), Kind.ICE: Rect2(-18.0, -46.0, 36.0, 46.0),
 	Kind.PINE: Rect2(-19.0, -64.0, 38.0, 64.0), Kind.CRYSTAL: Rect2(-19.0, -54.0, 38.0, 54.0),
 	Kind.SHARD: Rect2(-13.0, -62.0, 26.0, 62.0),
 }
-## Distance of the lava river's outer blobs from its centre along the iso axis.
-const LAVA_STEP := 27.0
+## Distances of the lava river's blobs from its centre along the iso axis (four blobs,
+## about as long as a run of path ovals).
+const LAVA_OFFSETS: Array[float] = [-40.0, -14.0, 14.0, 40.0]
 ## Ramps of the P4-9 kinds that are not the area colour.
 const MUSHROOM_RAMP := &"bloom"
 const WATER_RAMP := &"lagoon"
@@ -739,17 +740,35 @@ func _draw_sandstone(ci: CanvasItem, pos: Vector2, variant: int) -> void:
 	_blob(ci, pos + Vector2(-2.0, -9.5) * s, Vector2(6.5, 3.0) * s, Palette.shade(BONE_RAMP, 2))
 
 
+## One bone: a shaft with a rounded knob pair at each end, lit from the top left.
+func _bone(ci: CanvasItem, pos: Vector2, from: Vector2, to: Vector2, s: float) -> void:
+	var dir := (to - from).normalized()
+	var perp := Vector2(-dir.y, dir.x)
+	var knobs: Array[Vector2] = []
+	for end: Vector2 in [from, to]:
+		knobs.append(end + perp * 1.9)
+		knobs.append(end - perp * 1.9)
+	for pass_index in 2:
+		var colour := Palette.OUTLINE if pass_index == 0 else Palette.shade(BONE_RAMP, 3)
+		var extra := Palette.OUTLINE_WIDTH / 2.0 if pass_index == 0 else 0.0
+		ci.draw_line((pos + (from) * s), (pos + (to) * s), colour, (3.0 + extra * 2.0) * s)
+		for k in knobs:
+			ci.draw_circle((pos + (k) * s), (2.2 + extra) * s, colour)
+	# Shade on the lower side of the shaft and a highlight on the upper side.
+	ci.draw_line((pos + (from + perp * 0.9) * s), (pos + (to + perp * 0.9) * s), Palette.shade(BONE_RAMP, 2), 1.0 * s)
+	ci.draw_line((pos + (from - perp * 0.9) * s), (pos + (to - perp * 0.9) * s), Palette.shade(BONE_RAMP, 3), 0.8 * s)
+
+
 func _draw_bones(ci: CanvasItem, pos: Vector2, variant: int) -> void:
 	var s := prop_scale(Kind.BONES, variant)
-	var bone := Palette.shade(BONE_RAMP, 3)
-	for pass_index in 2:
-		var w := (4.0 if pass_index == 0 else 2.0) * s
-		var colour := Palette.OUTLINE if pass_index == 0 else bone
-		ci.draw_line(pos + Vector2(-8.0, -1.0) * s, pos + Vector2(8.0, -1.0) * s, colour, w)
-		for x in [-5.0, 0.0, 5.0]:
-			ci.draw_arc(pos + Vector2(x as float, -1.0) * s, 4.0 * s, PI, TAU, 8, colour, w)
-	_blob(ci, pos + Vector2(11.0, -3.0) * s, Vector2(3.5, 3.0) * s, bone)
-	ci.draw_circle(pos + Vector2(10.5, -3.5) * s, 0.9 * s, Palette.OUTLINE)
+	_shadow(ci, Kind.BONES, pos, variant)
+	# A crossed pair of bones with a small skull on top.
+	_bone(ci, pos, Vector2(-11.0, -2.0), Vector2(10.0, -8.0), s)
+	_bone(ci, pos, Vector2(-11.0, -8.0), Vector2(10.0, -2.0), s)
+	_blob(ci, pos + Vector2(0.0, -7.0) * s, Vector2(4.6, 4.0) * s, Palette.shade(BONE_RAMP, 3))
+	_blob(ci, pos + Vector2(0.0, -3.6) * s, Vector2(2.6, 1.8) * s, Palette.shade(BONE_RAMP, 2))
+	ci.draw_circle(pos + Vector2(-1.7, -7.2) * s, 1.1 * s, Palette.OUTLINE)
+	ci.draw_circle(pos + Vector2(1.7, -7.2) * s, 1.1 * s, Palette.OUTLINE)
 
 
 func _draw_shrub(ci: CanvasItem, pos: Vector2, variant: int) -> void:
@@ -776,8 +795,9 @@ func _draw_dune(ci: CanvasItem, pos: Vector2, variant: int) -> void:
 func _draw_lava(ci: CanvasItem, pos: Vector2, variant: int) -> void:
 	var s := prop_scale(Kind.LAVA, variant)
 	var axis := Vector2(-2.0, 1.0).normalized() if (variant >> 8) & 1 == 1 else Vector2(2.0, 1.0).normalized()
-	var parts: Array[Array] = [[-LAVA_STEP, Vector2(15.0, 8.0)], [0.0, Vector2(17.0, 9.0)],
-			[LAVA_STEP, Vector2(15.0, 8.0)]]
+	var parts: Array[Array] = []
+	for i in LAVA_OFFSETS.size():
+		parts.append([LAVA_OFFSETS[i], Vector2(17.0, 9.0) if i % 3 != 0 else Vector2(15.0, 8.0)])
 	for part in parts:
 		_blob(ci, pos + axis * (part[0] as float) * s, ((part[1] as Vector2) + Vector2(2.5, 2.0)) * s,
 				Palette.shade(&"stone", 0))
@@ -920,3 +940,4 @@ func _draw_shard(ci: CanvasItem, pos: Vector2, variant: int) -> void:
 	_poly(ci, pos, s, pts, Palette.shade(CRYSTAL_RAMP, 1))
 	_poly(ci, pos, s, PackedVector2Array([pts[0], pts[3], pts[2]]), Palette.shade(CRYSTAL_RAMP, 2), false)
 	ci.draw_line(pos + Vector2(-3.0, -44.0) * s, pos + Vector2(-1.0, -52.0) * s, Palette.shade(CRYSTAL_RAMP, 3), 1.5 * s)
+

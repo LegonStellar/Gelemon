@@ -91,6 +91,9 @@ func test_lava_river_blocks_every_tile_it_covers() -> void:
 				assert_bool((prop.blocked as Array).has(Vector2i(x, y))).is_true()
 	# A river is more than one tile.
 	assert_int(inside).is_greater(1)
+	# It is longer than a path oval, and its whole shadow lies on a board that holds it.
+	assert_float(ArenaDecor.footprint(ArenaDecor.Kind.LAVA, 0).radii.x).is_greater(ArenaDecor.PATH_RADII.x * 1.3)
+	assert_float(bounds.size.x).is_greater(ArenaDecor.PATH_RADII.x * 2.0)
 
 
 func test_flat_area_kinds_never_block() -> void:

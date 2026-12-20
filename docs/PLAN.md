@@ -159,6 +159,7 @@ Task notes:
 | P4-10 | Skill tree star: centre node and forest unlock owned at the start, 6 area arms, unlock nodes linked to the centre, nodes filled in their area's colour, snowflake layout | P3-9, P4-1 to P4-4 | 10 | todo |
 | P4-11 | Rift drop and the rift arm: a rare extra drop in the rift that pays for about 40 final upgrades, one or more for every game stat | P4-6, P4-10, P4-12 | 12 | todo |
 | P4-12 | Skill effects: no single-creature target (tier scope instead), a spawn limit effect, a BUFF power effect; area scope always names an area | P1-2 | 9 | todo |
+| P4-13 | Creature variety: new body shapes, eye styles, mouths, markings and accessories so every creature has its own silhouette and face | P4-1 to P4-4 | 11 | todo |
 
 
 Task notes:
@@ -222,6 +223,19 @@ Task notes:
   - **Background:** each area gets its own drawn background instead of the same banded pattern in different colours, for example sea waves for the lagoon, dunes and heat haze for the desert, smoke and drifting embers for the volcano, snowfall or an aurora for the frost, and a starfield or prism light for the rift. Which background an area uses is data on `AreaDef` (a new exported field), not a match on the area id. It stays still or moves gently with the camera, as now.
   - Update the `add-area` skill so a new area adds its own decoration kinds and background. P4-6 owns the rift's gameplay; this task only changes its decorations and background.
   - Tests: every kind in each area's `decorations` exists in `KIND_NAMES`; blocking kinds block their tiles (a multi-tile kind blocks all of them); each area loads its own background. Look at every area in the running game.
+- **P4-13 (designer, 2026-12-20):** in the temporary gallery screen (`scenes/gallery/gallery.tscn`, every creature and material by area) the creatures feel too similar. Today a recipe has only 5 body shapes, 6 small accessories and one eye style, and almost every creature takes its whole colour from its area's ramp, so within an area creatures differ mostly by shape, and across areas several are the same recipe in another colour (`snowmite`, `cindermite` and `dunemite` are all a small 2-eyed BLOB with no accessory; `sandpup`, `icicle` and `ashpup` are all 2-eyed DROPs; `scarabel` and `pyrobeetle` are SPIKY with horns). Give every creature its own look.
+  - **New recipe parts** in `CreatureRecipe` and `scripts/view/creature_view.gd`, each reused by several creatures (ART.md: a new look is a new part, not a one-off). Ideas, not a fixed list:
+    - Body shapes: for example a serpent or worm, a round bird with a beak, a four-legged body, a flat ray or jelly, a tall cone or tower.
+    - Eyes: styles beyond the current round eye, for example sleepy, angry, big single eye, beady, cute sparkle, closed happy arcs.
+    - Mouths: none, smile, fangs, beak, open "o", tusks.
+    - Markings: spots, stripes, a belly patch, a face mask, in a second shade or a second ramp.
+    - Limbs and extras: feet or stubby legs, a tail, ears, fins, antennae, larger and more varied versions of the current accessories.
+    - Colour: an optional accent ramp for markings and accessories, so creatures in one area are not all one colour. Colours still come only from `Palette` ramps (ART.md); add ramps there if needed.
+  - **Redo every recipe** in `data/creatures/` with the new parts. Keep each creature's name, area, tier, stats and attack style; only the look changes. Rares should look grander than commons in their area (size, more parts), and each BUFF creature should read as a support creature.
+  - **ART.md:** its creature line ("1 to 3 eyes, at most 2 accessories") may change with this task, if the new parts need more room. Say what changed and why in the summary.
+  - **Fit:** update `CreatureView`'s `EXTENT_*` constants if new parts reach further, and check every place that draws a creature still fits: arena, party HUD, team cards, area bar, start screen wall and the big start screen mossling.
+  - **Tests:** every recipe uses only known parts; within each area no two creatures share the same body shape and accessories; no two creatures in the game share the same recipe apart from ramp and size; every new part is used by at least 2 creatures; drawing every creature stays within the `EXTENT_*` box. Look at all 35 in the gallery screen and in the running game, and add before and after gallery screenshots to the pull request.
+  - The gallery screen is a temporary tool; this task may keep it or delete it, and should say which.
 
 ## Phase 5: Polish and release
 

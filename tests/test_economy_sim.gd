@@ -222,3 +222,18 @@ func test_run_leaves_no_signal_connections() -> void:
 	var sim := EconomySim.new()
 	sim.run(1.0)
 	assert_bool(EventBus.creature_unlocked.is_connected(sim._on_creature_unlocked)).is_false()
+
+
+## P4-12: the model's field cap grows with SPAWN_LIMIT ranks, like the game's spawner.
+func test_spawn_cap_counts_spawn_limit_skills() -> void:
+	var sim := EconomySim.new()
+	assert_int(sim._spawn_cap()).is_equal(EconomySim.SPAWN_CAP)
+	var effect := SkillEffect.new()
+	effect.kind = SkillEffect.Kind.SPAWN_LIMIT
+	effect.value_per_rank = 1.0
+	var def := SkillNodeDef.new()
+	def.id = &"t_sim_limit"
+	def.effects = [effect]
+	Content.skills[def.id] = def
+	GameState.skills[def.id] = 2
+	assert_int(sim._spawn_cap()).is_equal(EconomySim.SPAWN_CAP + 2)

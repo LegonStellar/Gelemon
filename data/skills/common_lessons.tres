@@ -5,19 +5,19 @@
 
 [sub_resource type="Resource" id="Resource_eff"]
 script = ExtResource("1_eff")
-stat = &"attack_range"
+kind = 1
 scope = 2
-scope_id = &"elderwisp"
-value_per_rank = 0.06
+tier = 0
+value_per_rank = 0.08
 
 [resource]
 script = ExtResource("2_def")
-id = &"elderwisp_bond"
-display_name = "Elderwisp Bond"
-description = "+6% range for Elderwisp per rank."
-tree_position = Vector2i(-4, 13)
-prerequisites = Array[StringName]([&"thornback_bond"])
-cost_material = &"heartwood"
-base_cost = 5
+id = &"common_lessons"
+display_name = "Common Lessons"
+description = "+8% XP from defeating common creatures per rank."
+tree_position = Vector2i(-2, 7)
+prerequisites = Array[StringName]([&"common_strength"])
+cost_material = &"leaf_fiber"
+base_cost = 15
 max_rank = 5
 effects = Array[ExtResource("1_eff")]([SubResource("Resource_eff")])

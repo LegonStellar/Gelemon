@@ -58,3 +58,39 @@ func test_ids_match_file_names() -> void:
 			if file.ends_with(".tres"):
 				var res = load(path.path_join(file))
 				assert_str(String(res.id)).is_equal(file.get_basename())
+
+
+## P4-12: no effect targets a single creature. Scope only has ALL, AREA and TIER, and every
+## effect's scope is one of them.
+func test_no_skill_effect_has_a_creature_scope() -> void:
+	assert_bool(SkillEffect.Scope.has("CREATURE")).is_false()
+	for s: SkillNodeDef in Content.skills.values():
+		for effect in s.effects:
+			assert_bool(effect.scope in SkillEffect.Scope.values()) \
+					.override_failure_message("%s: unknown scope %d" % [s.id, effect.scope]).is_true()
+			# No effect names a creature in scope_id either.
+			if effect.scope_id != &"":
+				assert_object(Content.creature(effect.scope_id)) \
+						.override_failure_message("%s: scope_id names creature %s" % [s.id, effect.scope_id]).is_null()
+
+
+## P4-12: an AREA-scoped effect always names an existing area.
+func test_area_scope_always_names_an_area() -> void:
+	for s: SkillNodeDef in Content.skills.values():
+		for effect in s.effects:
+			if effect.scope != SkillEffect.Scope.AREA:
+				continue
+			assert_str(String(effect.scope_id)).override_failure_message("%s: AREA scope without an area" % s.id).is_not_empty()
+			assert_object(Content.area(effect.scope_id)) \
+					.override_failure_message("%s: unknown area %s" % [s.id, effect.scope_id]).is_not_null()
+
+
+## P4-12: spawn rate, spawn limit and BUFF power target everywhere or one area, never a tier.
+func test_area_kinds_never_use_tier_scope() -> void:
+	var area_kinds: Array[SkillEffect.Kind] = [SkillEffect.Kind.SPAWN_RATE, SkillEffect.Kind.SPAWN_LIMIT,
+			SkillEffect.Kind.BUFF_POWER]
+	for s: SkillNodeDef in Content.skills.values():
+		for effect in s.effects:
+			if effect.kind in area_kinds:
+				assert_int(effect.scope).override_failure_message("%s: tier scope on an area kind" % s.id) \
+						.is_not_equal(SkillEffect.Scope.TIER)

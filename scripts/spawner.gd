@@ -1,7 +1,8 @@
 class_name Spawner
 extends Node2D
 ## Spawns enemies on free arena tiles and runs their defeat flow. Child of the Arena.
-## Timing comes from Stats.spawn_interval(); tier weights and the spawn cap from StatMath.
+## Timing comes from Stats.spawn_interval() and the spawn cap from Stats.spawn_limit();
+## tier weights from StatMath.
 ## Defeat: GameState.on_enemy_defeated (unlock, rainbow, XP, material), a MaterialDrop per
 ## material gained, the CreatureView defeat pop, then the enemy is removed and its tile freed.
 
@@ -56,7 +57,7 @@ func enemies() -> Array[Enemy]:
 ## Spawns one enemy in the current area. Returns null when the cap is reached,
 ## no tile is free, or the area has no creatures.
 func spawn() -> Enemy:
-	if _enemies.size() >= StatMath.MAX_ENEMIES:
+	if _enemies.size() >= Stats.spawn_limit():
 		return null
 	var arena := get_parent() as Arena
 	if arena == null:

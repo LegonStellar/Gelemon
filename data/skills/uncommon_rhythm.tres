@@ -7,16 +7,16 @@
 script = ExtResource("1_eff")
 stat = &"fire_rate"
 scope = 2
-scope_id = &"glowcap"
-value_per_rank = 0.06
+tier = 1
+value_per_rank = 0.04
 
 [resource]
 script = ExtResource("2_def")
-id = &"glowcap_bond"
-display_name = "Glowcap Bond"
-description = "+6% fire rate for Glowcap per rank."
+id = &"uncommon_rhythm"
+display_name = "Uncommon Rhythm"
+description = "+4% fire rate for uncommon creatures per rank."
 tree_position = Vector2i(-2, 11)
-prerequisites = Array[StringName]([&"barkbeetle_bond"])
+prerequisites = Array[StringName]([&"uncommon_strength"])
 cost_material = &"amber_sap"
 base_cost = 15
 max_rank = 5

@@ -1,6 +1,11 @@
 class_name SkillEffect
 extends Resource
 ## One effect of a skill node, applied once per rank bought.
+## What each kind can target (DESIGN.md, Skill tree; P4-12):
+## - STAT_MULT, XP_RATE, MATERIAL_YIELD, RAINBOW_CHANCE: ALL, AREA or TIER.
+## - SPAWN_RATE, SPAWN_LIMIT: ALL or AREA (only while fighting in that area).
+## - BUFF_POWER: ALL (every BUFF creature) or AREA (that area's BUFF creature).
+## No effect targets a single creature, and AREA scope always names an area in `scope_id`.
 
 enum Kind {
 	STAT_MULT,       ## multiplies a team stat (see `stat`) by (1 + value per rank)
@@ -10,15 +15,20 @@ enum Kind {
 	SPAWN_RATE,      ## enemies appear faster
 	TEAM_SLOT,       ## +1 team slot per rank
 	AREA_UNLOCK,     ## unlocks `scope_id` area
+	SPAWN_LIMIT,     ## more enemies on the board at once: value per rank = extra enemies
+	BUFF_POWER,      ## grows the bonus part of BUFF creatures' boosts by value per rank
 }
 
-enum Scope { ALL, AREA, CREATURE }
+## ALL: everything. AREA: the area named by `scope_id`. TIER: creatures of `tier`.
+enum Scope { ALL, AREA, TIER }
 
 @export var kind: Kind = Kind.STAT_MULT
 ## For STAT_MULT: damage, fire_rate, attack_range or move_speed.
 @export var stat: StringName = &"damage"
 @export var scope: Scope = Scope.ALL
-## Area id or creature id when scope is AREA or CREATURE; area id for AREA_UNLOCK.
+## Area id when scope is AREA (never empty), and for AREA_UNLOCK.
 @export var scope_id: StringName
-## Bonus per rank. 0.05 means +5 %.
+## Creature rarity when scope is TIER.
+@export var tier: CreatureDef.Tier = CreatureDef.Tier.COMMON
+## Bonus per rank. 0.05 means +5 %. For SPAWN_LIMIT: extra enemies per rank.
 @export var value_per_rank: float = 0.05

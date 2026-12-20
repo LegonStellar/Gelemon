@@ -58,9 +58,9 @@ func test_spawned_enemy_shadows_lie_on_the_board_over_many_seeds() -> void:
 	for seed_value in 40:
 		spawner.clear()
 		spawner.rng.seed = seed_value
-		for i in StatMath.MAX_ENEMIES:
+		for i in StatMath.BASE_SPAWN_LIMIT:
 			spawner.spawn()
-		assert_int(spawner.enemies().size()).is_equal(StatMath.MAX_ENEMIES)
+		assert_int(spawner.enemies().size()).is_equal(StatMath.BASE_SPAWN_LIMIT)
 		for enemy in spawner.enemies():
 			_assert_shadow_on_board(enemy, board)
 
@@ -131,7 +131,7 @@ func test_big_creatures_stand_on_their_own_free_cell_over_many_seeds() -> void:
 		var blocked := arena.blocked_cells()
 		spawner.clear()
 		spawner.rng.seed = seed_value
-		for i in StatMath.MAX_ENEMIES:
+		for i in StatMath.BASE_SPAWN_LIMIT:
 			var pick := spawner.pick_free_cell(arena, def)
 			assert_int(pick.size()).is_equal(1)
 			spawner.add_enemy(def, false, pick[0])

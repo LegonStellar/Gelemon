@@ -129,7 +129,7 @@ func test_plan_keeps_free_tiles_for_the_cap() -> void:
 		for c: Vector2i in p.get("blocked", []):
 			blocked[c] = true
 	assert_int(GRID.x * GRID.y - blocked.size()).is_greater_equal(
-			StatMath.MAX_ENEMIES * ArenaDecor.FREE_TILES_PER_ENEMY)
+			StatMath.MAX_SPAWN_LIMIT * ArenaDecor.FREE_TILES_PER_ENEMY)
 
 
 func test_spawner_never_picks_a_blocked_cell() -> void:
@@ -143,11 +143,11 @@ func test_spawner_never_picks_a_blocked_cell() -> void:
 	for i in 300:
 		var pick := spawner.pick_free_cell(arena)
 		assert_bool(blocked.has(pick[0])).is_false()
-	for i in StatMath.MAX_ENEMIES:
+	for i in StatMath.BASE_SPAWN_LIMIT:
 		var enemy := spawner.spawn()
 		assert_object(enemy).is_not_null()
 		assert_bool(blocked.has(enemy.cell)).is_false()
-	assert_int(spawner.enemies().size()).is_equal(StatMath.MAX_ENEMIES)
+	assert_int(spawner.enemies().size()).is_equal(StatMath.BASE_SPAWN_LIMIT)
 
 
 func test_tall_props_are_y_sorted_with_units_and_flat_are_not() -> void:
@@ -248,7 +248,7 @@ func test_no_free_cell_lies_inside_a_tall_props_drawn_bounds() -> void:
 		arena.decor.rebuild(_def_with({"tree": 12, "bush": 8}), arena.cell_to_world, arena.board_polygon(), rng)
 		var blocked := arena.blocked_cells()
 		assert_int(def.grid_size.x * def.grid_size.y - blocked.size()).is_greater_equal(
-				StatMath.MAX_ENEMIES * ArenaDecor.FREE_TILES_PER_ENEMY)
+				StatMath.MAX_SPAWN_LIMIT * ArenaDecor.FREE_TILES_PER_ENEMY)
 		for prop in arena.decor.props:
 			if not ArenaDecor.is_tall(prop.kind, prop.variant):
 				continue

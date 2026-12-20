@@ -22,6 +22,8 @@ func _ready() -> void:
 	EventBus.game_loaded.connect(mark_buffs_dirty)
 	EventBus.creature_leveled.connect(_on_creature_changed)
 	EventBus.creature_became_rainbow.connect(_on_creature_changed)
+	# A BUFF_POWER rank changes the team buff (P4-12).
+	EventBus.skill_bought.connect(_on_skill_bought)
 	mark_buffs_dirty()
 
 
@@ -59,15 +61,25 @@ func team_buff_multiplier(stat: StringName) -> float:
 
 
 ## Multiplier the BUFF creatures among `members` give for `stat` (product, x1 when none).
-## Uses each creature's current level and rainbow from GameState.
+## Uses each creature's current level and rainbow from GameState, and its BUFF_POWER skills.
 func buff_multiplier_of(members: Array[StringName], stat: StringName) -> float:
 	var mult := 1.0
 	for id in members:
 		var def := Content.creature(id)
 		if def == null or not def.is_buff() or not def.buffs.has(stat):
 			continue
-		mult *= StatMath.buff_multiplier(def.buffs[stat], GameState.level_of(id), GameState.is_rainbow(id))
+		mult *= StatMath.buff_multiplier(def.buffs[stat], GameState.level_of(id), GameState.is_rainbow(id),
+				buff_power(def))
 	return mult
+
+
+## Multiplier on the bonus part of a BUFF creature's boosts (P4-12): 1 plus its BUFF_POWER
+## effects, ALL scope and AREA scope matching the creature's home area (designer, P4-6:
+## team effects check the home area). 1 for a creature that is not BUFF.
+func buff_power(def: CreatureDef) -> float:
+	if def == null or not def.is_buff():
+		return 1.0
+	return multiplier(SkillEffect.Kind.BUFF_POWER, def)
 
 
 ## Recomputes the team's BUFF multipliers now. Runs on its own the next time one is read
@@ -102,6 +114,15 @@ func _final_team_stat(def: CreatureDef, stat: StringName, buff: float) -> float:
 		multiplier(SkillEffect.Kind.STAT_MULT, def, stat),
 		buff,
 	)
+
+
+func _on_skill_bought(skill_id: StringName, _rank: int) -> void:
+	var def := Content.skill(skill_id)
+	if def == null:
+		return
+	for effect in def.effects:
+		if effect.kind == SkillEffect.Kind.BUFF_POWER:
+			_buffs_dirty = true
 
 
 func _on_creature_changed(creature_id: StringName, _level: int = 0) -> void:
@@ -158,8 +179,21 @@ func area_yield_boost(area_id: StringName) -> float:
 
 ## Seconds between enemy spawns in `area_id` (default: the current area). The spawner (P2-3)
 ## asks here. SPAWN_RATE effects with ALL scope and with AREA scope matching `area_id` add up
-## (like every other effect); CREATURE scope never applies. The StatMath floor still holds.
+## (like every other effect); TIER scope never applies. The StatMath floor still holds.
 func spawn_interval(area_id: StringName = &"") -> float:
+	return StatMath.spawn_interval(1.0 + _area_bonus(SkillEffect.Kind.SPAWN_RATE, area_id))
+
+
+## Most enemies on the board at once in `area_id` (default: the current area). The spawner
+## asks here (P4-12). SPAWN_LIMIT effects with ALL scope and with AREA scope matching
+## `area_id` add up; TIER scope never applies. Stays within StatMath's base and maximum.
+func spawn_limit(area_id: StringName = &"") -> int:
+	return StatMath.spawn_limit(_area_bonus(SkillEffect.Kind.SPAWN_LIMIT, area_id))
+
+
+## Sum of every bought effect of `kind` with ALL scope, or AREA scope naming `area_id`
+## (default: the current area). For effects on the area itself (spawn rate, spawn limit).
+func _area_bonus(kind: SkillEffect.Kind, area_id: StringName = &"") -> float:
 	var area: StringName = area_id if area_id != &"" else GameState.current_area
 	var bonus := 0.0
 	for skill_id in GameState.skills:
@@ -168,12 +202,12 @@ func spawn_interval(area_id: StringName = &"") -> float:
 		if def == null or rank <= 0:
 			continue
 		for effect in def.effects:
-			if effect.kind != SkillEffect.Kind.SPAWN_RATE:
+			if effect.kind != kind:
 				continue
 			if effect.scope == SkillEffect.Scope.ALL \
 					or (effect.scope == SkillEffect.Scope.AREA and effect.scope_id == area):
 				bonus += effect.value_per_rank * rank
-	return StatMath.spawn_interval(1.0 + bonus)
+	return bonus
 
 
 ## Whole materials per drop; a yield of 1.4 gives 1, plus 1 more 40 % of the time.
@@ -188,7 +222,8 @@ func roll_material_amount(creature: CreatureDef, area_id: StringName = &"") -> i
 
 
 ## 1.0 plus the sum of every bought effect of `kind` that applies to `creature`.
-## `stat` only matters for STAT_MULT. A null creature matches only ALL-scope effects.
+## `stat` only matters for STAT_MULT. A null creature matches only ALL-scope effects (and
+## AREA scope when `area_id` is given); TIER scope matches creatures of that tier.
 ## A non-empty `area_id` replaces the creature's home area when matching AREA scope.
 func multiplier(kind: SkillEffect.Kind, creature: CreatureDef = null, stat: StringName = &"",
 		area_id: StringName = &"") -> float:
@@ -217,6 +252,6 @@ func _in_scope(effect: SkillEffect, creature: CreatureDef, area_id: StringName =
 			if area_id != &"":
 				return area_id == effect.scope_id
 			return creature != null and creature.area_id == effect.scope_id
-		SkillEffect.Scope.CREATURE:
-			return creature != null and creature.id == effect.scope_id
+		SkillEffect.Scope.TIER:
+			return creature != null and creature.tier == effect.tier
 	return false

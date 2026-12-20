@@ -19,7 +19,7 @@ Confirmed with the designer on 2026-12-19. Agents follow this; change it only wh
 
 - Any fantasy creature, flat vector style, drawn in code (see ART.md).
 - 5 main areas x 7 creatures = 35 creatures. Per area: 4 common, 2 uncommon, 1 rare.
-- Each main area has exactly one BUFF creature (forest `fernfox`, lagoon `tidesinger`, desert `mirageling`). Its other creatures attack.
+- Each main area has exactly one BUFF creature, each with its own pair of boosted stats: forest `fernfox` (fire rate, move speed), lagoon `tidesinger` (damage, range), desert `mirageling` (range, fire rate), volcano `ignisprite` (damage, fire rate), frost `snowsprite` (damage, move speed). Its other creatures attack.
 - Starter: one common creature of area 1 (`mossling`).
 - Level 1 to 100. Each level adds 4 % of base damage, fire rate, range and speed (`StatMath.LEVEL_STEP`).
 - 4 attack styles: SINGLE (one shot), SPREAD (fan of shots), PULSE (area burst), BUFF (support). No type chart in v1.
@@ -50,6 +50,7 @@ Confirmed with the designer on 2026-12-19. Agents follow this; change it only wh
 - Base HP by tier, the same for creatures of every area: common 3, uncommon 6, rare 12. The area's difficulty (4^(order-1)) makes them tougher, so area 1 is deliberately quick to defeat (the starting team does about 1 damage per hit) and each area's creatures are stronger than the last.
 - The rift is the sixth and, for now, last area. It follows the same step: its difficulty is 4^5 = 1024, taken from the constant (not stored in its data), so retuning the step moves it too.
 - Area 6 is special: any of the 35 creatures can spawn there. It is the endgame.
+- Each area looks like its place: its own decorations on the board (trees in the forest, cacti in the desert, lava in the volcano, ice in the frost ...) and its own drawn background behind it.
 - Areas 2 to 6 are unlocked by skill nodes, in order. The node that unlocks an area costs materials of the area before it, preferably that area's rare material, and requires the previous area's unlock node.
 - The player travels between unlocked areas with the arena's area bar (see Screens). Travelling reloads the arena in the new area.
 

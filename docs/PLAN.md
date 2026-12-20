@@ -155,6 +155,7 @@ Task notes:
 | P4-6 | Special area 6 (rift): spawns all 35 creatures, endgame boosts, completion bar, ending screen at 100 % | P4-1 to P4-4 | 11 | todo |
 | P4-7 | Balance pass with the simulator: early upgrades every 20 to 60 s, rift to 100 % in about 1 to 2 hours | P4-5, P4-6 | 12 | todo |
 | P4-8 | Skill tree material display: icons instead of names, a 3 x N grid in the corner with one row per area whose materials were collected | P3-9 | 9 | todo |
+| P4-9 | Area looks: new decoration kinds for each area and a background drawn for each area | P4-1 to P4-4 | 11 | todo |
 
 
 Task notes:
@@ -168,13 +169,31 @@ Task notes:
   - **Fix the P4-2 review findings:**
     - `dune_passage` (desert unlock) costs heartwood and requires only `elder_blessing`, so the desert can be opened straight from the forest, skipping the lagoon. Make it cost a lagoon material (preferably `abyss_coral`) and require the lagoon unlock node.
     - No node costs `dune_grit`, `scarab_shell` or `sunstone`, so desert drops have no use. Add desert-cost nodes for each of the three.
-  - Add a test that walks the unlock chain: each area's unlock node costs a material of the area before it and requires that area's unlock node. Run `balance-check` and report the numbers.
+  - **Temporary unlocks from P4-3 and P4-4 (designer, 2026-12-20):** both areas were made in parallel, so their unlock nodes are stand-ins that stay until this task:
+    - `volcano_passage` costs 20 `sunstone` and requires `dune_passage`. That already follows the rule; retune the cost.
+    - `frost_passage` costs 20 `sunstone` and requires `dune_passage`, so the frost can be opened from the desert, skipping the volcano (P4-4 review finding). Make it cost a volcano material (preferably `magma_core`) and require `volcano_passage`.
+    - The rift's unlock costs a frost material (preferably `aurora_shard`) and requires `frost_passage`; coordinate with P4-6 if it is running.
+  - **Correct the unlock tests:** `tests/test_area_desert.gd`, `tests/test_area_volcano.gd` and `tests/test_area_frost.gd` hardcode each unlock node's cost material and prerequisite (`test_area_frost.gd` checks for `dune_passage`, which is wrong). Replace those checks with one chain test that takes the areas from `Content.areas_in_order()`: for every area after the first, its unlock node has AREA_UNLOCK for that area, requires the unlock node of the area with order - 1 (none for the lagoon, which follows the forest's skill nodes), and costs a material of that area. Keep the per-area tests for everything else.
+  - Run `balance-check` and report the numbers.
 - **P4-8 (designer, 2026-12-20):** the skill tree screen lists materials as names in text. Show them with icons instead.
   - **Corner grid:** replace the text list in the skill tree's corner with a grid of 3 columns and one row per area, rows in area order and columns by material tier (common, uncommon, rare). Each square shows the material's icon (`MaterialView`, the same drawing as the arena HUD), then ":", then the amount (`NumberFormat.short`), for example `<icon>: 1.2K`.
   - **Rows appear as the player goes:** an area's row is shown once any of its materials has been collected. On area 1 the grid has one row; collecting the first area 2 material adds a second row. Once a row is shown, all 3 squares in it are shown, at 0 for materials not collected yet. A row never disappears: `GameState.materials` keeps a material's key after it is spent down to 0, so "has a key" means "was collected". Rows update as materials change, without reopening the screen.
   - **Tooltips:** where a node's tooltip names its cost material, show the material's icon instead of its name.
   - Colours from `Palette`, drawing per ART.md. Tests: one row with only area 1 materials, a second row after an area 2 material is added, a row stays after its materials are spent to 0, a square shows the right amount. Look at it in the running game.
   - DESIGN.md, Screens, Skill tree, already describes this.
+- **P4-9 (designer, 2026-12-20):** every area so far reuses the forest's decoration kinds (rock, grass, bush, path), and the background is the same banded pattern in each area's colours (`ArenaBackground`). Give each area its own look.
+  - **Decorations:** add new kinds in `scripts/view/arena_decor.gd` (a `Kind`, a `KIND_NAMES` entry and a `_draw_*` function each), drawn in code with `Palette` ramps per ART.md, and set each area's `decorations` in its `.tres`. Ideas, not a fixed list:
+    - Forest: keep what it has; a mushroom or a fallen log is welcome.
+    - Lagoon: water pools, reeds, lily pads, shells, coral.
+    - Desert: cacti, sandstone rocks, bones, dry shrubs, dune ridges.
+    - Volcano: a lava river or lava pools, basalt pillars, ash vents, charred trees, cracked ground.
+    - Frost: ice spikes, frozen pines, snow drifts, icy patches.
+    - Rift: crystals, floating shards, glowing cracks.
+  - Keep the P2-11 and P2-13 rules: tall or solid kinds (water, lava, cacti, pillars, ice, crystals) block their tile and y-sort by the bottom of their shadow; flat kinds (paths, cracks, icy patches, lily pads) draw on the ground and don't block. Props only go where their whole shadow lies on the board, and enough tiles stay free for the spawn cap. A multi-tile kind (a lava river) blocks every tile it covers.
+  - **Area bar:** it shows one decoration from each area's own data (P3-5), so every new kind must also read well at that small size.
+  - **Background:** each area gets its own drawn background instead of the same banded pattern in different colours, for example sea waves for the lagoon, dunes and heat haze for the desert, smoke and drifting embers for the volcano, snowfall or an aurora for the frost, and a starfield or prism light for the rift. Which background an area uses is data on `AreaDef` (a new exported field), not a match on the area id. It stays still or moves gently with the camera, as now.
+  - Update the `add-area` skill so a new area adds its own decoration kinds and background. P4-6 owns the rift's gameplay; this task only changes its decorations and background.
+  - Tests: every kind in each area's `decorations` exists in `KIND_NAMES`; blocking kinds block their tiles (a multi-tile kind blocks all of them); each area loads its own background. Look at every area in the running game.
 
 ## Phase 5: Polish and release
 

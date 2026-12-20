@@ -16,8 +16,9 @@ const RAINBOW_TEAM_MULT := 1.5
 const BUFF_LEVEL_STEP := 0.01
 const RAINBOW_ENEMY_HP_MULT := 3.0
 const BASE_RAINBOW_CHANCE := 1.0 / 200.0
-## Enemy HP grows by this factor per area.
-const AREA_DIFFICULTY_STEP := 2.2
+## Enemy HP grows by this factor per area (each new area is this much tougher than the last).
+## The rift, the sixth area, follows the same rule. Placeholder: tuned later in task P4-7.
+const AREA_DIFFICULTY_STEP := 4.0
 ## Seconds between enemy spawns before SPAWN_RATE skills.
 const BASE_SPAWN_INTERVAL := 1.5
 ## The spawner never goes faster than this, however many SPAWN_RATE ranks are bought.

@@ -12,4 +12,5 @@ script = ExtResource("2_0q4u3")
 id = &"mossling"
 display_name = "Mossling"
 area_id = &"forest"
+hp = 3.0
 recipe = SubResource("Resource_eetm6")

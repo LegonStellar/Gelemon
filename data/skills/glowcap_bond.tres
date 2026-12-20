@@ -18,6 +18,6 @@ description = "+6% fire rate for Glowcap per rank."
 tree_position = Vector2i(-4, 2)
 prerequisites = Array[StringName]([&"barkbeetle_bond"])
 cost_material = &"amber_sap"
-base_cost = 5
+base_cost = 15
 max_rank = 5
 effects = Array[ExtResource("1_eff")]([SubResource("Resource_eff")])

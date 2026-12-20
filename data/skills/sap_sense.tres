@@ -16,6 +16,6 @@ description = "+3% rainbow chance per rank."
 tree_position = Vector2i(4, 1)
 prerequisites = Array[StringName]([&"prism_bloom"])
 cost_material = &"heartwood"
-base_cost = 4
+base_cost = 6
 max_rank = 5
 effects = Array[ExtResource("1_eff")]([SubResource("Resource_eff")])

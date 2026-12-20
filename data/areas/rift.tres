@@ -7,6 +7,5 @@ script = ExtResource("1_ql1p3")
 id = &"rift"
 display_name = "The Prism Rift"
 order = 6
-difficulty = 51.53632000000002
 tile_ramp = &"rift"
 is_special = true

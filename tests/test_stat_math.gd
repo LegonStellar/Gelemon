@@ -19,7 +19,7 @@ func test_rainbow_boosts_team_and_enemy() -> void:
 
 func test_area_difficulty_rises() -> void:
 	assert_float(StatMath.default_area_difficulty(1)).is_equal(1.0)
-	assert_float(StatMath.default_area_difficulty(2)).is_equal_approx(2.2, 0.0001)
+	assert_float(StatMath.default_area_difficulty(2)).is_equal_approx(StatMath.AREA_DIFFICULTY_STEP, 0.0001)
 
 
 func test_rainbow_chance_is_clamped() -> void:

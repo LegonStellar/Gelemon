@@ -115,7 +115,7 @@ func enemy_hp(creature_id: StringName, area_id: StringName, is_rainbow: bool) ->
 	var area := Content.area(area_id)
 	if def == null or area == null:
 		return 0.0
-	return StatMath.enemy_hp(def.hp, area.difficulty, is_rainbow)
+	return StatMath.enemy_hp(def.hp, area.enemy_difficulty(), is_rainbow)
 
 
 ## Rainbow chance for one spawn. `spawn_area_id` is the area the enemy spawns in: AREA-scoped

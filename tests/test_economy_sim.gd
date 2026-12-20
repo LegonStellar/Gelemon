@@ -174,7 +174,7 @@ func test_bot_uses_highest_fast_area_when_nothing_is_wanted() -> void:
 	assert_str(String(sim.best_area())).is_equal("fixture_meadow")
 
 
-## A second, harder area (difficulty step 2.2) with one creature and one material, added to
+## A second, harder area (difficulty step StatMath.AREA_DIFFICULTY_STEP) with one creature and one material, added to
 ## Content in memory only. The starter is made strong enough to clear both areas quickly.
 func _add_fixture_area() -> void:
 	GameState.creatures[GameState.STARTER_CREATURE].level = StatMath.MAX_LEVEL

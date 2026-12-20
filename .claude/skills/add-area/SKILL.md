@@ -9,7 +9,7 @@ description: Add a Gelemon area with its 7 creatures and 3 materials as data. Us
 2. Create 3 materials in `data/materials/<id>.tres` (copy `leaf_fiber.tres`): `area_id`, `tier` 0/1/2, an `icon_shape`, a `ramp`.
 3. Create 7 creatures with the `add-creature` skill: 4 common, 2 uncommon, 1 rare, themed on the area. Any fantasy creature fits.
 4. Create `data/areas/<id>.tres` (copy `forest.tres`):
-   - `order` 1 to 5, `difficulty` = `StatMath.default_area_difficulty(order)` (1.0, 2.2, 4.84, 10.65, 23.43)
+   - `order` 1 to 5, leave `difficulty` unset (0): `AreaDef.enemy_difficulty()` then uses `StatMath.default_area_difficulty(order)` = STEP^(order-1) (STEP is 4.0: 1, 4, 16, 64, 256, and 1024 for the rift)
    - `creature_ids` (7), `material_ids` (3, index = tier), `tile_ramp`
    - `grid_size`: arena size in isometric tiles (columns, rows). Default `Vector2i(16, 16)`, which fits a 1280x720 screen at zoom 1. Leave it at the default unless the design asks for a bigger or smaller arena (for example the special area); a bigger grid spreads enemies out, so check spawn pacing with `balance-check` after changing it.
    - `unlock_skill_id`: the skill node that unlocks it (create it with `add-skill-node`, effect kind AREA_UNLOCK, `scope_id` = this area)

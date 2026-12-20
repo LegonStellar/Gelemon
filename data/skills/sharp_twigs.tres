@@ -16,6 +16,6 @@ description = "+3% damage for every creature per rank."
 tree_position = Vector2i(0, 1)
 prerequisites = Array[StringName]([&"forest_might"])
 cost_material = &"leaf_fiber"
-base_cost = 4
+base_cost = 12
 max_rank = 5
 effects = Array[ExtResource("1_eff")]([SubResource("Resource_eff")])

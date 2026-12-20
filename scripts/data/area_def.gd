@@ -11,8 +11,9 @@ extends Resource
 @export var creature_ids: Array[StringName] = []
 ## Exactly 3 materials, index = tier (common, uncommon, rare).
 @export var material_ids: Array[StringName] = []
-## Enemy HP multiplier for this area. Rule of thumb: 2.2 ^ (order - 1).
-@export var difficulty: float = 1.0
+## Enemy HP multiplier override. Leave at 0 to use StatMath.default_area_difficulty(order),
+## so retuning StatMath.AREA_DIFFICULTY_STEP moves every area, the rift included.
+@export var difficulty: float = 0.0
 ## Palette ramp used for the tiles.
 @export var tile_ramp: StringName = &"forest"
 ## Arena size in isometric tiles (columns, rows).
@@ -23,3 +24,10 @@ extends Resource
 ## Decorations (P2-11): prop kind (see ArenaDecor.Kind names, e.g. "tree") -> how many are
 ## placed at random each time the area loads. Kinds an area does not list are not drawn.
 @export var decorations: Dictionary = {}
+
+
+## Enemy HP multiplier of this area: the override if set, else the default for its order.
+func enemy_difficulty() -> float:
+	if difficulty > 0.0:
+		return difficulty
+	return StatMath.default_area_difficulty(order)

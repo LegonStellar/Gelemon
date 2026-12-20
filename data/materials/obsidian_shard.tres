@@ -9,4 +9,4 @@ display_name = "Obsidian Shard"
 area_id = &"volcano"
 tier = 1
 icon_shape = 3
-ramp = &"volcano"
+ramp = &"stone"

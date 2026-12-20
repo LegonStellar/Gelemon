@@ -8,5 +8,5 @@ id = &"scarab_shell"
 display_name = "Scarab Shell"
 area_id = &"desert"
 tier = 1
-icon_shape = 3
+icon_shape = 10
 ramp = &"desert"

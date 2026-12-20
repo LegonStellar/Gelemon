@@ -7,3 +7,5 @@ script = ExtResource("1_nmb27")
 id = &"leaf_fiber"
 display_name = "Leaf Fiber"
 area_id = &"forest"
+icon_shape = 0
+ramp = &"forest"

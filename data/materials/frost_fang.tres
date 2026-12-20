@@ -8,5 +8,5 @@ id = &"frost_fang"
 display_name = "Frost Fang"
 area_id = &"frost"
 tier = 1
-icon_shape = 3
+icon_shape = 13
 ramp = &"frost"

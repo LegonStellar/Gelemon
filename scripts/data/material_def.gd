@@ -2,7 +2,8 @@ class_name MaterialDef
 extends Resource
 ## One material. Stored as res://data/materials/<id>.tres
 
-enum IconShape { LEAF, DROP, GEM, SHARD, ORE, FEATHER }
+## Appended only: the numbers are stored in .tres files.
+enum IconShape { LEAF, DROP, GEM, SHARD, ORE, FEATHER, HEART, PEARL, PEBBLE, CORAL, SHELL, CORE, FLAKE, FANG, SNOWFLAKE, RIBBON }
 
 @export var id: StringName
 @export var display_name: String

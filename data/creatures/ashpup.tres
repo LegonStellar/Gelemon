@@ -18,7 +18,7 @@ accessories = Array[StringName]([&"horns", &"tail"])
 [resource]
 script = ExtResource("2_def")
 id = &"ashpup"
-display_name = "Ashpup"
+display_name = "Emberhound"
 area_id = &"volcano"
 tier = 0
 attack_style = 1

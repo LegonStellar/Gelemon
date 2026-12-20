@@ -8,5 +8,5 @@ id = &"aurora_shard"
 display_name = "Aurora Shard"
 area_id = &"frost"
 tier = 2
-icon_shape = 5
-ramp = &"frost"
+icon_shape = 15
+ramp = &"rift"

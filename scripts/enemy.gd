@@ -14,6 +14,7 @@ var max_hp: float = 1.0
 var hp: float = 1.0
 var cell: Vector2i = Vector2i.ZERO
 var view: CreatureView
+var health_bar: HealthBar
 ## Parent of the view at the bottom of the shadow: the node the arena y-sorts this enemy by.
 var _footing: Node2D
 
@@ -32,6 +33,9 @@ func setup(def: CreatureDef, rainbow: bool, health: float, tile: Vector2i) -> vo
 	# The position stays the body centre (targeting, hits, drops); the view sorts by the
 	# bottom of its shadow.
 	_footing = CreatureView.anchor_on_ground(self, view)
+	health_bar = HealthBar.new()
+	add_child(health_bar)
+	health_bar.fit_to(def)
 
 
 ## The node whose global y the arena y-sorts this enemy by (at ground_point()).
@@ -60,6 +64,7 @@ func take_hit(damage: float) -> void:
 	if not is_alive():
 		return
 	hp = maxf(hp - damage, 0.0)
+	health_bar.set_fraction(hp / max_hp)
 	EventBus.enemy_damaged.emit(creature.id if creature != null else &"", damage, global_position)
 	if is_alive():
 		if view != null:

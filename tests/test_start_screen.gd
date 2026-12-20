@@ -198,7 +198,7 @@ func test_background_pool_is_area_one_on_a_new_game() -> void:
 	for def in pool:
 		assert_bool(forest.creature_ids.has(def.id)).is_true()
 	assert_int(_screen.wall().pool.size()).is_equal(pool.size())
-	assert_int(_screen.wall().views().size()).is_greater(0)
+	assert_int(_screen.wall().tiles().size()).is_greater(0)
 
 
 func test_background_pool_follows_unlocked_areas() -> void:
@@ -232,11 +232,14 @@ func test_background_rolls_are_equal_weight_and_roll_rainbow() -> void:
 func test_background_rerolls_tiles_that_scroll_in() -> void:
 	var wall := _screen.wall()
 	await await_idle_frame()
-	var view: CreatureView = wall.views()[0]
-	var x := view.position.x
+	var tile: CreatureWall.Tile = wall.tiles()[0]
+	var x := tile.position.x
 	wall.scroll(x + CreatureWall.CELL + 1.0)
-	assert_float(view.position.x).is_greater(wall.size.x)
-	assert_object(view.creature).is_not_null()
+	assert_float(tile.position.x).is_greater(wall.size.x)
+	assert_object(tile.creature).is_not_null()
+	# The tile shows its new creature's part of the atlas.
+	var slot := wall.slot(tile.creature.id)
+	assert_vector(tile.region_rect.position).is_equal_approx(slot.position * wall.atlas().density, Vector2.ONE * 0.01)
 
 
 func _press(button: Button) -> void:

@@ -28,6 +28,9 @@ const SCREEN_MARGIN := 16.0
 const BUTTON_WIDTH := 260.0
 const GAP := 10
 const PANEL_PADDING := 16.0
+## Shown when New game cannot save.
+const SAVE_LOCKED_TEXT := "Cannot start a new game: the save file is from a newer version or could not be read, and it is kept safe. Check the debug output."
+const SAVE_FAILED_TEXT := "Cannot start a new game: the save could not be written. Check the debug output."
 ## Letter height of the drawn title.
 const TITLE_HEIGHT := 84.0
 
@@ -116,7 +119,7 @@ func _ready() -> void:
 	_confirm.title = "New game"
 	_confirm.dialog_text = "Start a new game? Your saved progress will be replaced."
 	_confirm.ok_button_text = "New game"
-	_confirm.confirmed.connect(start_new_game)
+	_confirm.confirmed.connect(func() -> void: start_new_game())
 	add_child(_confirm)
 
 	resized.connect(_place_column)
@@ -152,11 +155,20 @@ func continue_game() -> bool:
 	return true
 
 
-## Replaces progress with a new game, saves it, and starts the game.
-func start_new_game() -> void:
+## Replaces progress with a new game, saves it, and starts the game. Returns false (and stays
+## here, with a message) if the save cannot be written: then nothing could be saved this
+## session, so the game must not start. A locked save (newer build, or a broken save that
+## could not be kept) is never overwritten; it is checked first so progress is left alone.
+func start_new_game() -> bool:
+	if SaveManager.is_locked(save_path):
+		_status_label.text = SAVE_LOCKED_TEXT
+		return false
 	GameState.new_game()
-	SaveManager.save_game(save_path)
+	if not SaveManager.save_game(save_path):
+		_status_label.text = SAVE_FAILED_TEXT
+		return false
 	_begin_session()
+	return true
 
 
 ## Opens the settings panel over the menu.

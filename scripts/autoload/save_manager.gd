@@ -130,6 +130,12 @@ func load_game(path: String = SAVE_PATH) -> bool:
 	return true
 
 
+## True if save_game refuses to write to `path` (it holds a save from a newer build, or a
+## broken save that could not be kept).
+func is_locked(path: String = SAVE_PATH) -> bool:
+	return _locked_paths.has(path)
+
+
 ## Removes the save file and its temp and backup files, if any, and unlocks the path.
 ## Kept ".bad" files stay.
 func delete_save(path: String = SAVE_PATH) -> void:

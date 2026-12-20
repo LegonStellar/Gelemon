@@ -24,6 +24,7 @@ var _volume_slider: HSlider
 var _volume_label: Label
 var _close_button: Button
 var _return_button: Button
+var _error_label: Label
 
 
 func _ready() -> void:
@@ -83,6 +84,11 @@ func _ready() -> void:
 	_return_button.text = "Save and return to main menu"
 	_return_button.pressed.connect(save_and_return)
 	box.add_child(_return_button)
+	_error_label = _label("", Palette.UI_BAD)
+	_error_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_error_label.custom_minimum_size.x = PANEL_WIDTH
+	_error_label.visible = false
+	box.add_child(_error_label)
 
 
 ## Sets, applies and stores the master volume (0 to 1).
@@ -92,6 +98,17 @@ func set_volume(volume: float) -> void:
 	Settings.save_volume(v, settings_path)
 	_volume_slider.set_value_no_signal(v)
 	_update_volume_label()
+
+
+## Shows a problem (e.g. the game could not be saved) at the bottom of the panel.
+func show_error(text: String) -> void:
+	_error_label.text = text
+	_error_label.visible = text != ""
+
+
+## The problem shown at the bottom of the panel, or "".
+func error_text() -> String:
+	return _error_label.text if _error_label.visible else ""
 
 
 ## The volume the slider shows (0 to 1).

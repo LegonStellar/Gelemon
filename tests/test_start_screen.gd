@@ -242,3 +242,29 @@ func test_background_rerolls_tiles_that_scroll_in() -> void:
 func _press(button: Button) -> void:
 	button.pressed.emit()
 	await await_idle_frame()
+
+
+func test_new_game_refuses_a_locked_save_and_keeps_progress() -> void:
+	# As after loading a save from a newer build: the path is locked against writes.
+	GameState.add_material(&"leaf_fiber", 5)
+	SaveManager._lock(_save_path)
+	var started := [0]
+	_screen.game_started.connect(func() -> void: started[0] += 1)
+	assert_bool(_screen.start_new_game()).is_false()
+	assert_int(started[0]).is_equal(0)
+	assert_bool(SaveManager.session_active).is_false()
+	assert_str(_screen._status_label.text).is_equal(StartScreen.SAVE_LOCKED_TEXT)
+	# Progress in memory was not wiped, and nothing was written.
+	assert_int(GameState.material_count(&"leaf_fiber")).is_equal(5)
+	assert_bool(FileAccess.file_exists(_save_path)).is_false()
+
+
+func test_new_game_stays_on_menu_when_the_save_cannot_be_written() -> void:
+	# A save path inside a folder that does not exist cannot be written.
+	_screen.save_path = _dir.path_join("no_such_folder").path_join("save.json")
+	var started := [0]
+	_screen.game_started.connect(func() -> void: started[0] += 1)
+	assert_bool(_screen.start_new_game()).is_false()
+	assert_int(started[0]).is_equal(0)
+	assert_bool(SaveManager.session_active).is_false()
+	assert_str(_screen._status_label.text).is_equal(StartScreen.SAVE_FAILED_TEXT)

@@ -170,3 +170,24 @@ func test_save_and_return_saves_game_and_settings() -> void:
 	GameState.new_game()
 	assert_bool(SaveManager.load_game(_main.save_path)).is_true()
 	assert_int(GameState.material_count(&"leaf_fiber")).is_equal(31)
+
+
+func test_save_and_return_stays_in_game_when_the_save_is_locked() -> void:
+	SaveManager._lock(_main.save_path)
+	_main.open_settings()
+	var returned := [0]
+	_main.returned_to_menu.connect(func() -> void: returned[0] += 1)
+	await _press(_main.settings._return_button)
+	assert_int(returned[0]).is_equal(0)
+	assert_bool(SaveManager.session_active).is_true()
+	assert_object(_main.settings).is_not_null()
+	assert_str(_main.settings.error_text()).is_equal(Main.SAVE_FAILED_TEXT)
+	assert_bool(FileAccess.file_exists(_main.save_path)).is_false()
+
+
+func test_save_and_return_stays_in_game_when_the_save_cannot_be_written() -> void:
+	_main.save_path = _dir.path_join("no_such_folder").path_join("save.json")
+	_main.open_settings()
+	assert_bool(_main.save_and_return_to_menu()).is_false()
+	assert_bool(SaveManager.session_active).is_true()
+	assert_str(_main.settings.error_text()).is_equal(Main.SAVE_FAILED_TEXT)

@@ -21,6 +21,8 @@ const SKILL_TREE_SCENE := preload("res://scenes/skill_tree/skill_tree.tscn")
 const TEAM_SCENE := preload("res://scenes/team/team.tscn")
 const SETTINGS_SCENE := preload("res://scenes/settings/settings_panel.tscn")
 const START_SCENE := "res://scenes/start/start_screen.tscn"
+## Shown in the settings panel when "Save and return to main menu" cannot save.
+const SAVE_FAILED_TEXT := "The game could not be saved, so you are still in the game. Check the debug output."
 ## Canvas layer of the menu screens, above every arena layer.
 const SCREEN_LAYER := 10
 ## Canvas layer of the settings panel, above the menu screens.
@@ -120,7 +122,7 @@ func open_settings() -> void:
 	settings.settings_path = settings_path
 	_settings_layer.add_child(settings)
 	settings.closed.connect(close_settings, CONNECT_DEFERRED)
-	settings.return_to_menu_requested.connect(save_and_return_to_menu, CONNECT_DEFERRED)
+	settings.return_to_menu_requested.connect(func() -> void: save_and_return_to_menu(), CONNECT_DEFERRED)
 	if arena != null:
 		arena.process_mode = Node.PROCESS_MODE_DISABLED
 
@@ -134,14 +136,19 @@ func close_settings() -> void:
 
 
 ## Saves the game, stops autosave and goes back to the start screen (settings are saved by
-## the panel).
-func save_and_return_to_menu() -> void:
-	SaveManager.save_game(save_path)
+## the panel). If the game cannot be saved, the player stays in the game and the settings
+## panel shows why. Returns true if it returned to the menu.
+func save_and_return_to_menu() -> bool:
+	if not SaveManager.save_game(save_path):
+		if settings != null:
+			settings.show_error(SAVE_FAILED_TEXT)
+		return false
 	SaveManager.session_active = false
 	returned_to_menu.emit()
 	# Only switch scenes when this is the running scene (not inside a test).
 	if is_inside_tree() and get_tree().current_scene == self:
 		get_tree().change_scene_to_file(START_SCENE)
+	return true
 
 
 ## Takes a node out of the tree at once (so it stops listening and drawing) and frees it.

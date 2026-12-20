@@ -95,6 +95,9 @@ Task notes:
 | P3-6 | About 40 skill nodes for area 1 | P3-1, P3-2 | 7 | done |
 | P3-7 | Enemy health bar: shown over an enemy once it is damaged, green / yellow / red by HP left | P2-5 | 8 | done |
 | P3-8 | Lower area 1 enemy HP so early fights feel quick; rebalance pacing with the simulator | P1-5, P2-7, P3-6 | 8 | done |
+| P3-9 | Skill tree: click a node to buy it, no buy panel; outline colour by state, red blink when unaffordable | P3-1 | 9 | todo |
+| P3-10 | XP always goes to the creature: no more banked XP for creatures off the team | P1-1, P1-3 | 9 | todo |
+| P3-11 | Arena framing: tighter team ring, board centred in the space below the area bar | P2-10, P3-5 | 9 | todo |
 
 Task notes:
 
@@ -121,9 +124,24 @@ Task notes:
   - Designer decisions (2026-12-19, after review) replace the old "about 1 s / 5 to 8 s" target: base HP by tier is common 3, uncommon 6, rare 12 (one-hit commons would never show the P3-7 health bar). Each new area multiplies the previous area's values by 4: `StatMath.AREA_DIFFICULTY_STEP` is 4.0, one named constant, tuned later in P4-7. The rift is the sixth and last area and follows the same step (4^5 = 1024): `AreaDef.difficulty` 0 means "use `StatMath.default_area_difficulty(order)`", and the rift no longer hardcodes it. The add-creature and add-area skills carry the new base HP and step.
   - Faster kills mean faster drops: run the `balance-check` skill before and after. Keep the early-upgrade target (20 to 60 s between upgrades); if it breaks, adjust skill costs or drop amounts in data, not formulas. Report before and after numbers.
   - This task may update `docs/DESIGN.md` to say that the first area's creatures are deliberately quick to defeat and that each area's creatures are stronger than the last.
+- **P3-9 (designer, 2026-12-20):** found in the area 1 playtest. The hover tooltip already says what a node does, so the buy panel at the bottom right is not needed.
+  - A left click on a node buys one rank immediately, through the same `GameState` call the buy button used. Remove the buy panel and the selection state that only fed it. Panning and zooming the canvas keep working: a drag that pans is not a click.
+  - Node outline colour by state: **grey** when it cannot be afforded, **green** when it can, **golden** when at max rank. Add named entries to `Palette`. This replaces the P3-1 "affordable glow". Outlines update as materials change, without reopening the screen.
+  - A click on a maxed node does nothing. A click on an unaffordable node does not buy anything and blinks the node red for a moment (a short tween, length as a named constant).
+  - Tests: a click buys one rank and spends the cost; the outline colour in each of the three states; a click on a maxed node changes nothing; a click on an unaffordable node changes nothing and starts the blink. Look at it in the running game.
+- **P3-10 (designer, 2026-12-20):** found in the area 1 playtest. The team screen showed creatures off the team at level 1 until they joined, because their XP was banked (DESIGN.md Core loop item 4). The designer's choice: no banking. A defeated enemy's XP goes straight to that creature, on the team or not, and it levels up as normal.
+  - `GameState.add_xp` no longer checks `is_on_team`; `set_team_slot` no longer pays banked XP. Remove `banked_xp` from the creature entry.
+  - Save migration: bump the save version in `SaveManager`. Loading an older save pays any `banked_xp` into that creature (levelling it up) and drops the field. Add a test that loads an old-version save with banked XP and checks the level and XP after.
+  - `creature_leveled` and `xp_changed` now fire for creatures off the team too. Check that their listeners (team screen, party HUD, `TeamSquad`, `Stats` buff refresh) handle a creature that is not on the team, and that the team screen shows the new level without a team change.
+  - If `tools/economy_sim.gd` models banking, update it the same way and run the `balance-check` skill; report before and after.
+  - This task may update `docs/DESIGN.md` Core loop item 4 to remove the banking rule.
+- **P3-11 (designer, 2026-12-20):** found in the area 1 playtest.
+  - **Team ring:** `TeamSquad.CLUSTER_RADIUS` goes from 40 to 28. Update the tests that depend on it and check in the running game that the larger area 1 creatures still read as separate units, at all four board edges.
+  - **Board placement:** the area bar (P3-5) covers the top of the screen, so the board looks too high. The camera now centres the board in the free part of the screen below the area bar, not in the whole viewport, on area load, reload and travel (`ArenaCamera.reset_view`). The pan limits use the same free area, so the board can still be panned fully into view and never hides under the bar. Get the bar's height from the HUD through `Arena` (it owns both); do not hardcode it. It must still work after a window resize.
+  - Tests: after `reset_view`, the board's screen centre is the centre of the free area below the bar; the pan limits keep every board edge reachable. Look at it in the running game, at more than one window size.
 - **P3-6 and P4-5:** include SPAWN_RATE nodes of both kinds: some speed up spawning in the current area only (AREA scope), others speed up the global rate (ALL scope).
 
-**Milestone: playable slice.** The designer plays area 1 and writes feedback before Phase 4 starts.
+**Milestone: playable slice.** The designer plays area 1 and writes feedback before Phase 4 starts. Playtest 2026-12-20: feedback is in P3-9 to P3-11. The milestone is done when those three are merged.
 
 ## Phase 4: Content and balance
 

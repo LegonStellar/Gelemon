@@ -16,6 +16,6 @@ description = "+10% XP from every defeat per rank."
 tree_position = Vector2i(1, 0)
 prerequisites = Array[StringName]([&"forest_might"])
 cost_material = &"amber_sap"
-base_cost = 2
+base_cost = 8
 max_rank = 5
 effects = Array[ExtResource("1_3mcww")]([SubResource("Resource_qsf3y")])

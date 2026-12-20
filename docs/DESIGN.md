@@ -46,6 +46,7 @@ Confirmed with the designer on 2026-12-19. Agents follow this; change it only wh
 | 6 | rift | The Prism Rift (special) | rift |
 
 - Main areas have 3 materials each (15 total). Enemy HP rises about 2.2x per area (`StatMath.AREA_DIFFICULTY_STEP`).
+- The first area's creatures are deliberately quick to defeat: with the starting team a common one goes down in about 1 second and the toughest (Elderwisp) in 5 to 8 seconds. Each area's creatures are stronger than the last, through the per-area HP step above.
 - Area 6 is special: any of the 35 creatures can spawn there. It is the endgame.
 - Areas 2 to 6 are unlocked by skill nodes.
 - The player travels between unlocked areas with the arena's area bar (see Screens). Travelling reloads the arena in the new area.

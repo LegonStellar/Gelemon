@@ -15,5 +15,5 @@ display_name = "Second Slot"
 description = "Adds a team slot."
 tree_position = Vector2i(0, -1)
 cost_material = &"leaf_fiber"
-base_cost = 10
+base_cost = 40
 effects = Array[ExtResource("1_au1r5")]([SubResource("Resource_v1pav")])

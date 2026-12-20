@@ -18,6 +18,6 @@ description = "+8% move speed for Fernfox per rank."
 tree_position = Vector2i(-2, 2)
 prerequisites = Array[StringName]([&"sproutkin_bond"])
 cost_material = &"amber_sap"
-base_cost = 3
+base_cost = 12
 max_rank = 5
 effects = Array[ExtResource("1_eff")]([SubResource("Resource_eff")])

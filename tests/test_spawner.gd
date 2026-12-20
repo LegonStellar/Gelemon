@@ -165,8 +165,9 @@ func test_enemy_take_hit_and_is_alive() -> void:
 	var spawner := _make()
 	var enemy := spawner.spawn()
 	assert_bool(enemy.is_alive()).is_true()
-	enemy.take_hit(1.0)
-	assert_float(enemy.hp).is_equal(enemy.max_hp - 1.0)
+	var chip := enemy.max_hp * 0.25
+	enemy.take_hit(chip)
+	assert_float(enemy.hp).is_equal(enemy.max_hp - chip)
 	assert_bool(enemy.is_alive()).is_true()
 	enemy.take_hit(enemy.max_hp * 10.0)
 	assert_float(enemy.hp).is_equal(0.0)

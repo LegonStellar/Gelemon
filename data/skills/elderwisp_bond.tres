@@ -18,6 +18,6 @@ description = "+6% range for Elderwisp per rank."
 tree_position = Vector2i(-6, 2)
 prerequisites = Array[StringName]([&"thornback_bond"])
 cost_material = &"heartwood"
-base_cost = 3
+base_cost = 5
 max_rank = 5
 effects = Array[ExtResource("1_eff")]([SubResource("Resource_eff")])

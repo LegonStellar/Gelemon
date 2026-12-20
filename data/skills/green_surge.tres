@@ -16,6 +16,6 @@ description = "+2% damage for every creature per rank."
 tree_position = Vector2i(3, 3)
 prerequisites = Array[StringName]([&"elder_blessing"])
 cost_material = &"heartwood"
-base_cost = 5
+base_cost = 8
 max_rank = 10
 effects = Array[ExtResource("1_eff")]([SubResource("Resource_eff")])

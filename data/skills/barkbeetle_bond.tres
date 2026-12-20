@@ -18,6 +18,6 @@ description = "+8% damage for Barkbeetle per rank."
 tree_position = Vector2i(-3, 2)
 prerequisites = Array[StringName]([&"fernfox_bond"])
 cost_material = &"amber_sap"
-base_cost = 4
+base_cost = 16
 max_rank = 5
 effects = Array[ExtResource("1_eff")]([SubResource("Resource_eff")])

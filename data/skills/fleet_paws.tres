@@ -16,6 +16,6 @@ description = "+4% move speed for every creature per rank."
 tree_position = Vector2i(-1, 1)
 prerequisites = Array[StringName]([&"swift_roots"])
 cost_material = &"leaf_fiber"
-base_cost = 4
+base_cost = 16
 max_rank = 5
 effects = Array[ExtResource("1_eff")]([SubResource("Resource_eff")])

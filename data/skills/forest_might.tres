@@ -14,6 +14,6 @@ id = &"forest_might"
 display_name = "Forest Might"
 description = "+5% damage for Whisperwood creatures per rank."
 cost_material = &"leaf_fiber"
-base_cost = 3
+base_cost = 12
 max_rank = 10
 effects = Array[ExtResource("1_8biuv")]([SubResource("Resource_ejyww")])

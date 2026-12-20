@@ -29,6 +29,33 @@ func before_test() -> void:
 
 func after_test() -> void:
 	SaveManager.session_active = false
+	for id: StringName in TEST_SKILLS:
+		Content.skills.erase(id)
+
+
+const TEST_SKILLS: Array[StringName] = [&"t_rift_xp", &"t_forest_xp", &"t_rift_yield", &"t_forest_yield"]
+
+
+func _grant(id: StringName, kind: SkillEffect.Kind, per_rank: float, area_id: StringName) -> void:
+	var effect := SkillEffect.new()
+	effect.kind = kind
+	effect.value_per_rank = per_rank
+	effect.scope = SkillEffect.Scope.AREA
+	effect.scope_id = area_id
+	var def := SkillNodeDef.new()
+	def.id = id
+	def.effects = [effect]
+	Content.skills[id] = def
+	GameState.skills[id] = 1
+
+
+## Loads a save whose current area is `area_id`, the way SaveManager does (no area_changed).
+func _load_save_in(area_id: StringName) -> void:
+	var data := GameState.to_dict()
+	data.unlocked_areas = ["forest", "rift"]
+	data.current_area = String(area_id)
+	GameState.from_dict(data)
+	EventBus.game_loaded.emit()
 
 
 func _special_area() -> AreaDef:
@@ -156,7 +183,69 @@ func test_rift_boosts_material_yield() -> void:
 		assert_int(Stats.roll_material_amount(def, RIFT)).is_between(floori(rift.yield_boost), ceili(rift.yield_boost))
 
 
+func test_area_scoped_xp_rate_checks_the_area_fought_in() -> void:
+	var rift := _special_area()
+	var def := Content.creature(&"mossling")
+	var base := StatMath.xp_for_defeat(def.tier)
+	_grant(&"t_rift_xp", SkillEffect.Kind.XP_RATE, 1.0, RIFT)
+	# A rift-scoped XP node applies to a forest creature defeated in the rift...
+	assert_float(Stats.xp_for_defeat(def, RIFT)).is_equal_approx(base * 2.0 * rift.xp_boost, 0.0001)
+	# ...but not to the same creature defeated in the forest.
+	assert_float(Stats.xp_for_defeat(def, &"forest")).is_equal_approx(base, 0.0001)
+	Content.skills.erase(&"t_rift_xp")
+	GameState.skills.erase(&"t_rift_xp")
+	_grant(&"t_forest_xp", SkillEffect.Kind.XP_RATE, 1.0, &"forest")
+	# A forest-scoped one does not apply in the rift, only in the forest.
+	assert_float(Stats.xp_for_defeat(def, RIFT)).is_equal_approx(base * rift.xp_boost, 0.0001)
+	assert_float(Stats.xp_for_defeat(def, &"forest")).is_equal_approx(base * 2.0, 0.0001)
+	# No area given: the creature's home area is matched, as before.
+	assert_float(Stats.xp_for_defeat(def)).is_equal_approx(base * 2.0, 0.0001)
+
+
+func test_area_scoped_material_yield_checks_the_area_fought_in() -> void:
+	var rift := _special_area()
+	var def := Content.creature(&"mossling")
+	_grant(&"t_rift_yield", SkillEffect.Kind.MATERIAL_YIELD, 1.0, RIFT)
+	var boosted := 2.0 * rift.yield_boost
+	for i in 10:
+		assert_int(Stats.roll_material_amount(def, RIFT)).is_between(floori(boosted), ceili(boosted))
+		assert_int(Stats.roll_material_amount(def, &"forest")).is_equal(1)
+	Content.skills.erase(&"t_rift_yield")
+	GameState.skills.erase(&"t_rift_yield")
+	_grant(&"t_forest_yield", SkillEffect.Kind.MATERIAL_YIELD, 1.0, &"forest")
+	for i in 10:
+		assert_int(Stats.roll_material_amount(def, RIFT)).is_between(floori(rift.yield_boost), ceili(rift.yield_boost))
+		assert_int(Stats.roll_material_amount(def, &"forest")).is_equal(2)
+	assert_int(Stats.roll_material_amount(def)).is_equal(2)
+
+
+func test_rift_defeat_pays_rift_scoped_xp_to_a_forest_creature() -> void:
+	var rift := _special_area()
+	_grant(&"t_rift_xp", SkillEffect.Kind.XP_RATE, 1.0, RIFT)
+	_go_to_rift()
+	var entry := {"level": 1, "xp": 0.0}
+	GameState.apply_xp(entry, StatMath.xp_for_defeat(Content.creature(&"mossling").tier) * 2.0 * rift.xp_boost)
+	GameState.on_enemy_defeated(&"mossling", false)
+	assert_int(GameState.level_of(&"mossling")).is_equal(entry.level)
+	assert_float(GameState.creatures[&"mossling"].xp).is_equal_approx(entry.xp, 0.0001)
+
+
 # --- HUD: completion bar and counters -------------------------------------------------
+
+func test_completion_bar_follows_a_loaded_save_into_the_rift() -> void:
+	var arena := _arena()
+	assert_bool(arena.hud.completion_bar().visible).is_false()
+	_load_save_in(RIFT)
+	assert_bool(arena.hud.completion_bar().visible).is_true()
+
+
+func test_completion_bar_hides_when_a_loaded_save_is_outside_the_rift() -> void:
+	_go_to_rift()
+	var arena := _arena()
+	assert_bool(arena.hud.completion_bar().visible).is_true()
+	_load_save_in(&"forest")
+	assert_bool(arena.hud.completion_bar().visible).is_false()
+
 
 func test_completion_bar_shows_only_in_the_rift() -> void:
 	var arena := _arena()

@@ -128,11 +128,13 @@ func rainbow_chance(creature: CreatureDef = null, spawn_area_id: StringName = &"
 
 
 ## XP a creature gives when defeated in `area_id`: the tier's XP, times its XP_RATE skills,
-## times that area's XP boost (AreaDef.xp_boost, P4-6). No area: no area boost.
+## times that area's XP boost (AreaDef.xp_boost, P4-6). AREA-scoped effects match the area
+## fought in (designer, P4-6). No area: the creature's home area is matched and no area boost.
 func xp_for_defeat(creature: CreatureDef, area_id: StringName = &"") -> float:
 	if creature == null:
 		return 0.0
-	return StatMath.xp_for_defeat(creature.tier) * multiplier(SkillEffect.Kind.XP_RATE, creature) \
+	return StatMath.xp_for_defeat(creature.tier) \
+			* multiplier(SkillEffect.Kind.XP_RATE, creature, &"", area_id) \
 			* area_xp_boost(area_id)
 
 
@@ -176,9 +178,11 @@ func spawn_interval(area_id: StringName = &"") -> float:
 
 ## Whole materials per drop; a yield of 1.4 gives 1, plus 1 more 40 % of the time.
 ## `area_id` is where the enemy was defeated: its yield boost (AreaDef.yield_boost, P4-6)
-## multiplies the yield. No area: no area boost.
+## multiplies the yield, and AREA-scoped effects match it (the area fought in, designer, P4-6).
+## No area: the creature's home area is matched and no area boost.
 func roll_material_amount(creature: CreatureDef, area_id: StringName = &"") -> int:
-	var yield_amount := multiplier(SkillEffect.Kind.MATERIAL_YIELD, creature) * area_yield_boost(area_id)
+	var yield_amount := multiplier(SkillEffect.Kind.MATERIAL_YIELD, creature, &"", area_id) \
+			* area_yield_boost(area_id)
 	var whole := floori(yield_amount)
 	return whole + (1 if randf() < yield_amount - whole else 0)
 

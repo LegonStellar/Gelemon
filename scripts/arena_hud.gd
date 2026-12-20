@@ -95,7 +95,7 @@ func _ready() -> void:
 	_update_completion_visibility(GameState.current_area)
 	EventBus.area_changed.connect(_on_area_changed)
 	EventBus.material_gained.connect(_on_material_gained)
-	EventBus.game_loaded.connect(refresh_counters)
+	EventBus.game_loaded.connect(_on_game_loaded)
 	EventBus.creature_unlocked.connect(_on_creature_unlocked)
 	EventBus.creature_became_rainbow.connect(_on_creature_rainbow)
 	EventBus.material_collected.connect(_on_drop_collected)
@@ -304,6 +304,12 @@ func _on_enemy_damaged(_creature_id: StringName, amount: float, world_position: 
 func _on_area_changed(area_id: StringName) -> void:
 	refresh_counters(area_id)
 	_update_completion_visibility(area_id)
+
+
+## A load does not emit area_changed, so redo everything that depends on the current area.
+func _on_game_loaded() -> void:
+	refresh_counters()
+	_update_completion_visibility(GameState.current_area)
 
 
 func _update_completion_visibility(area_id: StringName) -> void:

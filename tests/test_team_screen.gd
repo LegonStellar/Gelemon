@@ -140,3 +140,12 @@ func test_collection_follows_area_order() -> void:
 		if area != null:
 			assert_int(area.order).is_greater_equal(last)
 			last = area.order
+
+
+func test_off_team_level_up_shows_without_team_change() -> void:
+	GameState.unlock_creature(&"fernfox")
+	var card: TeamCard = _screen._cards[&"fernfox"]
+	assert_str(card.tooltip_text).contains("Lv 1")
+	GameState.add_xp(&"fernfox", StatMath.xp_to_next(1))
+	assert_bool(GameState.is_on_team(&"fernfox")).is_false()
+	assert_str(card.tooltip_text).contains("Lv 2")

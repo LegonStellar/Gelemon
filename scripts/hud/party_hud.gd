@@ -47,16 +47,19 @@ func slot_at(index: int) -> PartySlot:
 	return _column.get_child(index) as PartySlot
 
 
-func _on_creature_event(_id: StringName, _level: int) -> void:
-	refresh()
+## Creatures off the team also level up (P3-10); the HUD shows only the team, so those are skipped.
+func _on_creature_event(id: StringName, _level: int) -> void:
+	if GameState.is_on_team(id):
+		refresh()
 
 
 func _on_creature_event_id(_id: StringName) -> void:
 	refresh()
 
 
-func _on_xp_changed(_id: StringName, _xp: float, _level: int) -> void:
-	refresh()
+func _on_xp_changed(id: StringName, _xp: float, _level: int) -> void:
+	if GameState.is_on_team(id):
+		refresh()
 
 
 func _on_area_changed(_id: StringName) -> void:

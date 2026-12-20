@@ -6,7 +6,7 @@ const STARTER_CREATURE := &"mossling"
 const STARTER_AREA := &"forest"
 const MAX_TEAM_SLOTS := 6
 
-## creature id -> { "level": int, "xp": float, "banked_xp": float, "rainbow": bool }
+## creature id -> { "level": int, "xp": float, "rainbow": bool }
 ## A creature is unlocked when it has an entry here.
 var creatures: Dictionary = {}
 ## One entry per slot; &"" means the slot is empty.
@@ -58,7 +58,7 @@ func is_rainbow(creature_id: StringName) -> bool:
 func unlock_creature(creature_id: StringName) -> void:
 	if is_unlocked(creature_id):
 		return
-	creatures[creature_id] = {"level": 1, "xp": 0.0, "banked_xp": 0.0, "rainbow": false}
+	creatures[creature_id] = {"level": 1, "xp": 0.0, "rainbow": false}
 	EventBus.creature_unlocked.emit(creature_id)
 
 
@@ -69,14 +69,20 @@ func make_rainbow(creature_id: StringName) -> void:
 	EventBus.creature_became_rainbow.emit(creature_id)
 
 
-## XP goes to the creature if it is on the team, otherwise it is banked until it joins.
+## Gives XP to an unlocked creature, on the team or not, and levels it up (P3-10: no banking).
 func add_xp(creature_id: StringName, amount: float) -> void:
 	if not is_unlocked(creature_id) or amount <= 0.0:
 		return
-	if not is_on_team(creature_id):
-		creatures[creature_id].banked_xp += amount
-		return
 	var entry: Dictionary = creatures[creature_id]
+	if apply_xp(entry, amount):
+		EventBus.creature_leveled.emit(creature_id, entry.level)
+	EventBus.xp_changed.emit(creature_id, entry.xp, entry.level)
+
+
+## Adds `amount` XP to a creature entry ({ "level": int, "xp": float, ... }) and levels it up,
+## without signals. Returns true if it gained a level. add_xp and the save migration
+## (SaveManager, paying old banked XP) both use it, so levelling has one rule.
+static func apply_xp(entry: Dictionary, amount: float) -> bool:
 	entry.xp += amount
 	var leveled := false
 	while entry.level < StatMath.MAX_LEVEL and entry.xp >= StatMath.xp_to_next(entry.level):
@@ -85,9 +91,7 @@ func add_xp(creature_id: StringName, amount: float) -> void:
 		leveled = true
 	if entry.level >= StatMath.MAX_LEVEL:
 		entry.xp = 0.0
-	if leveled:
-		EventBus.creature_leveled.emit(creature_id, entry.level)
-	EventBus.xp_changed.emit(creature_id, entry.xp, entry.level)
+	return leveled
 
 
 # --- Team ------------------------------------------------------------------
@@ -107,10 +111,6 @@ func set_team_slot(index: int, creature_id: StringName) -> bool:
 	if creature_id != &"" and old_index != -1:
 		team[old_index] = &""
 	team[index] = creature_id
-	if creature_id != &"" and creatures[creature_id].banked_xp > 0.0:
-		var banked: float = creatures[creature_id].banked_xp
-		creatures[creature_id].banked_xp = 0.0
-		add_xp(creature_id, banked)
 	EventBus.team_changed.emit()
 	return true
 
@@ -262,7 +262,6 @@ func from_dict(data: Dictionary) -> void:
 		creatures[StringName(key)] = {
 			"level": int(e.get("level", 1)),
 			"xp": float(e.get("xp", 0.0)),
-			"banked_xp": float(e.get("banked_xp", 0.0)),
 			"rainbow": bool(e.get("rainbow", false)),
 		}
 	team_slots = int(data.get("team_slots", 1))

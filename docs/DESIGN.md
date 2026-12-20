@@ -9,7 +9,7 @@ Confirmed with the designer on 2026-12-19. Agents follow this; change it only wh
 3. Enemies stand still on grid tiles and never attack. The team cannot be hurt.
 4. A defeated enemy:
    - unlocks that creature the first time,
-   - gives XP to the same creature (if it is not on the team, the XP is banked and paid when it joins),
+   - gives XP to the same creature, on the team or not, and it levels up as normal,
    - turns your copy rainbow if the enemy was rainbow,
    - drops the area material of its tier (common -> material 1, uncommon -> 2, rare -> 3).
 5. The skill tree is open at any time from the arena, and the team screen opens from the skill tree (see Screens). The arena is endless; there are no runs.

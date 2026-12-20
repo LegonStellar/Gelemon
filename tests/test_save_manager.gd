@@ -289,6 +289,8 @@ func test_numbers_must_be_in_safe_range() -> void:
 		_creature_with("level", StatMath.MAX_LEVEL + 1),
 		_creature_with("level", 1e20),
 		_creature_with("xp", -1.0),
+		_creature_with("banked_xp", -1.0),
+		_creature_with("banked_xp", "lots"),
 		_state_with("team_slots", GameState.MAX_TEAM_SLOTS + 1),
 		_state_with("team_slots", 1e20),
 		_state_with("materials", {"leaf_fiber": 1e20}),
@@ -404,3 +406,50 @@ func test_load_old_save_without_version() -> void:
 	# Missing keys fall back to new-game defaults.
 	assert_array(GameState.unlocked_areas).contains_exactly([GameState.STARTER_AREA])
 	assert_int(GameState.skills.size()).is_equal(0)
+
+
+## A version 1 save (before P3-10) where creatures off the team had banked XP.
+func _v1_banked_state(banked: float) -> Dictionary:
+	var state: Dictionary = _valid_state()
+	state.team = ["mossling"]
+	state.creatures["fernfox"] = {"level": 1, "xp": 0.25, "banked_xp": banked, "rainbow": false}
+	return state
+
+
+func test_migrate_v1_pays_banked_xp_and_drops_field() -> void:
+	var banked: float = StatMath.xp_to_next(1) + StatMath.xp_to_next(2) + 0.5
+	var data: Dictionary = SaveManager.migrate({"version": 1, "state": _v1_banked_state(banked)})
+	assert_int(int(data.version)).is_equal(2)
+	var fernfox: Dictionary = data.state.creatures["fernfox"]
+	assert_bool(fernfox.has("banked_xp")).is_false()
+	assert_int(int(fernfox.level)).is_equal(3)
+	assert_float(float(fernfox.xp)).is_equal_approx(0.75, 0.0001)
+	# A zero bank leaves the creature as it was.
+	var mossling: Dictionary = data.state.creatures["mossling"]
+	assert_bool(mossling.has("banked_xp")).is_false()
+	assert_int(int(mossling.level)).is_equal(3)
+	assert_float(float(mossling.xp)).is_equal_approx(1.5, 0.0001)
+
+
+func test_load_v1_save_with_banked_xp_levels_the_creature() -> void:
+	var banked: float = StatMath.xp_to_next(1) + StatMath.xp_to_next(2) + 0.5
+	_write_text(_save_path, JSON.stringify({"version": 1, "state": _v1_banked_state(banked)}))
+	assert_bool(SaveManager.load_game(_save_path)).is_true()
+	assert_int(GameState.level_of(&"fernfox")).is_equal(3)
+	assert_float(GameState.creatures[&"fernfox"].xp).is_equal_approx(0.75, 0.0001)
+	assert_bool(GameState.creatures[&"fernfox"].has("banked_xp")).is_false()
+	assert_bool(GameState.is_on_team(&"fernfox")).is_false()
+	assert_int(GameState.level_of(&"mossling")).is_equal(3)
+	# Saving again writes the current version, with no banked XP anywhere.
+	assert_bool(SaveManager.save_game(_save_path)).is_true()
+	var saved: Dictionary = _read_json(_save_path)
+	assert_int(int(saved.version)).is_equal(SaveManager.SAVE_VERSION)
+	for id: String in saved.state.creatures:
+		assert_bool(saved.state.creatures[id].has("banked_xp")).is_false()
+
+
+func test_load_v1_save_with_huge_bank_caps_at_max_level() -> void:
+	_write_text(_save_path, JSON.stringify({"version": 1, "state": _v1_banked_state(1e12)}))
+	assert_bool(SaveManager.load_game(_save_path)).is_true()
+	assert_int(GameState.level_of(&"fernfox")).is_equal(StatMath.MAX_LEVEL)
+	assert_float(GameState.creatures[&"fernfox"].xp).is_equal(0.0)

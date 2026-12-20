@@ -8,13 +8,17 @@ script = ExtResource("1_rcp")
 body_shape = 0
 size = 0.85
 ramp = &"frost"
+accent_ramp = &"bloom"
 eye_count = 2
-accessories = Array[StringName]([])
+eye_style = 1
+mouth = 0
+marking = 3
+accessories = Array[StringName]([&"ears", &"feet"])
 
 [resource]
 script = ExtResource("2_def")
 id = &"snowmite"
-display_name = "Snowmite"
+display_name = "Snowbun"
 area_id = &"frost"
 tier = 0
 attack_style = 0

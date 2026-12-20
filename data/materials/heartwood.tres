@@ -8,5 +8,5 @@ id = &"heartwood"
 display_name = "Heartwood"
 area_id = &"forest"
 tier = 2
-icon_shape = 2
-ramp = &"bloom"
+icon_shape = 6
+ramp = &"desert"

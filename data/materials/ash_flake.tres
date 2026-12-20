@@ -8,5 +8,5 @@ id = &"ash_flake"
 display_name = "Ash Flake"
 area_id = &"volcano"
 tier = 0
-icon_shape = 5
-ramp = &"volcano"
+icon_shape = 12
+ramp = &"stone"

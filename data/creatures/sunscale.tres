@@ -5,11 +5,15 @@
 
 [sub_resource type="Resource" id="Resource_rcp"]
 script = ExtResource("1_rcp")
-body_shape = 4
+body_shape = 5
 size = 1.1
 ramp = &"desert"
+accent_ramp = &"volcano"
 eye_count = 2
-accessories = Array[StringName]([&"flame"])
+eye_style = 1
+mouth = 2
+marking = 1
+accessories = Array[StringName]([&"spines", &"flame"])
 
 [resource]
 script = ExtResource("2_def")

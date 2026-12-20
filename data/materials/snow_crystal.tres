@@ -8,5 +8,5 @@ id = &"snow_crystal"
 display_name = "Snow Crystal"
 area_id = &"frost"
 tier = 0
-icon_shape = 2
+icon_shape = 14
 ramp = &"frost"

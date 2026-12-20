@@ -8,7 +8,7 @@ Gelemon is drawn in code, in one flat vector style. Outside files are allowed on
 - **Outline**: `Palette.OUTLINE`, `Palette.OUTLINE_WIDTH` (2 px) on every shape.
 - **Light from the top left** (`Palette.LIGHT_DIR`). One shadow and one highlight per shape. No gradients, except the rainbow effect.
 - **Colours only from `scripts/style/palette.gd`.** Every area has a 4-shade ramp (shadow, base, light, highlight). Never write `Color(...)` or a hex value anywhere else. Need a new colour? Add it to Palette in the same pull request and explain why.
-- **Creatures** come from a `CreatureRecipe`: body shape, size, ramp, 1 to 3 eyes, at most 2 accessories. `scripts/view/creature_view.gd` draws them. A new look = a new body shape or accessory added to the renderer, reused by many creatures.
+- **Creatures** come from a `CreatureRecipe`: body shape (10), size, ramp, an optional accent ramp, 1 to 3 eyes in one of 7 eye styles, a mouth, a marking (spots, stripes, belly, mask) and at most 3 accessories (P4-13 raised it from 2 so rares can look grander). `scripts/view/creature_view.gd` draws them. A new look = a new body shape or accessory added to the renderer, reused by many creatures.
 - **Tiles** are isometric diamonds in the area ramp, same outline, a few decorations per area.
 - **Rainbow** is one shared effect (hue cycle now, a shader in task P2-2) over any creature.
 - **UI** uses `Palette.UI_*` colours and one font.

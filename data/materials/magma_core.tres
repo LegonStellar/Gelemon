@@ -8,5 +8,5 @@ id = &"magma_core"
 display_name = "Magma Core"
 area_id = &"volcano"
 tier = 2
-icon_shape = 2
+icon_shape = 11
 ramp = &"volcano"

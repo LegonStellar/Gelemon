@@ -8,5 +8,5 @@ id = &"sea_glass"
 display_name = "Sea Glass"
 area_id = &"lagoon"
 tier = 1
-icon_shape = 3
-ramp = &"frost"
+icon_shape = 8
+ramp = &"lagoon"

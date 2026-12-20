@@ -8,5 +8,5 @@ id = &"abyss_coral"
 display_name = "Abyss Coral"
 area_id = &"lagoon"
 tier = 2
-icon_shape = 4
+icon_shape = 9
 ramp = &"bloom"

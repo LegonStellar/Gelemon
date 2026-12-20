@@ -7,5 +7,5 @@ script = ExtResource("1_m")
 id = &"tide_pearl"
 display_name = "Tide Pearl"
 area_id = &"lagoon"
-icon_shape = 2
+icon_shape = 7
 ramp = &"lagoon"

@@ -7,7 +7,13 @@
 script = ExtResource("1_shjw0")
 body_shape = 1
 size = 0.9
-accessories = Array[StringName]([&"leaf"])
+ramp = &"forest"
+accent_ramp = &"bloom"
+eye_count = 2
+eye_style = 6
+mouth = 0
+marking = 1
+accessories = Array[StringName]([&"leaf", &"ears"])
 
 [resource]
 script = ExtResource("2_ecif4")

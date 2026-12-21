@@ -34,7 +34,7 @@ func test_zoom_keeps_anchor_fixed_and_clamps() -> void:
 
 func test_node_states() -> void:
 	var might := Content.skill(&"forest_might")
-	var study := Content.skill(&"quick_study")
+	var study := Content.skill(&"forest_lore")
 	assert_int(_canvas.state_of(might)).is_equal(SkillTreeCanvas.State.UNAFFORDABLE)
 	assert_int(_canvas.state_of(study)).is_equal(SkillTreeCanvas.State.LOCKED)
 	GameState.add_material(might.cost_material, might.cost_at(0))
@@ -225,7 +225,7 @@ func test_click_on_unaffordable_node_blinks_and_buys_nothing() -> void:
 	assert_int(GameState.skill_rank(might.id)).is_equal(0)
 	assert_bool(screen._canvas.is_blinking(might.id)).is_true()
 	# A locked node is a failed buy too.
-	var study := Content.skill(&"quick_study")
+	var study := Content.skill(&"forest_lore")
 	_click_on(screen._canvas, screen._canvas.node_screen_pos(study))
 	assert_int(GameState.skill_rank(study.id)).is_equal(0)
 	assert_bool(screen._canvas.is_blinking(study.id)).is_true()
@@ -296,3 +296,15 @@ func test_tooltip_width_set_before_placement() -> void:
 	screen._on_hovered(&"forest_might")
 	assert_float(screen._tooltip_label.size.x).is_equal(SkillTree.TOOLTIP_WIDTH)
 	assert_bool(screen._tooltip.visible).is_true()
+
+
+## P4-14: a rarity node's tooltip shows the spawn mix right now.
+func test_rarity_node_tooltip_shows_the_spawn_mix() -> void:
+	var screen := _screen()
+	var fortune := Content.skill(&"forest_fortune")
+	assert_str(screen.describe(fortune)).contains("Spawn mix now: 80/17/3")
+	for id in Content.skills:
+		GameState.skills[id] = Content.skills[id].max_rank
+	assert_str(screen.describe(fortune)).contains("Spawn mix now: 50/30/20")
+	# Other nodes have no mix line.
+	assert_str(screen.describe(Content.skill(&"forest_might"))).not_contains("Spawn mix")

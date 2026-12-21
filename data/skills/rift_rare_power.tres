@@ -6,18 +6,18 @@
 [sub_resource type="Resource" id="Resource_e0"]
 script = ExtResource("1_eff")
 kind = 0
+stat = &"damage"
 scope = 2
 tier = 2
-value_per_rank = 0.5
+value_per_rank = 0.3
 
 [resource]
 script = ExtResource("2_def")
 id = &"rift_rare_power"
 display_name = "Rare Power"
-description = "+50% damage for rare creatures per rank."
-tree_position = Vector2i(-3, -7)
+description = "+30% damage for rare creatures."
+tree_position = Vector2i(-2, -9)
 prerequisites = Array[StringName]([&"rift_uncommon_power"])
 cost_material = &"prism_shard"
-base_cost = 3
-max_rank = 3
+base_cost = 10
 effects = Array[ExtResource("1_eff")]([SubResource("Resource_e0")])

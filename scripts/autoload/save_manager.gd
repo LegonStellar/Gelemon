@@ -1,29 +1,16 @@
 extends Node
-## Saves GameState as versioned JSON. Autosaves every 30 s, when the window closes and
+## Saves GameState as JSON. Autosaves every 30 s, when the window closes and
 ## when the app is paused. No offline progress: Gelemon only progresses while you play,
 ## so "saved_at" is stored for information only and never used to grant progress.
 ## Automatic saves (timer, window close, app pause) happen only while a game is running
 ## (session_active, P3-5): never on the start screen, and never before New game or Continue.
+## There is no save versioning (P4-14): a save holds only the current state, and loading ignores
+## what it does not know (unknown skill ids, extra fields) and fills missing fields with new-game
+## values. A file that cannot be used is kept under a ".bad" name and the game starts fresh.
 
-enum LoadResult { LOADED, MISSING, BAD, NEWER }
+enum LoadResult { LOADED, MISSING, BAD }
 
 const SAVE_PATH := "user://save.json"
-## 2 (P3-10): creature entries no longer have "banked_xp"; it is paid in when a v1 save loads.
-## 3 (P4-10): the skill tree star. A new game owns the centre and starter area unlock nodes;
-## older saves are given them when they load.
-## 4 (P4-12): the forest "*_bond" nodes, which boosted one creature each, were renamed when
-## they became tier and area boosts; their ranks move to the new ids (RENAMED_SKILLS_V4).
-const SAVE_VERSION := 4
-## Old skill id -> new skill id, for the version 3 -> 4 migration (P4-12).
-const RENAMED_SKILLS_V4: Dictionary[String, String] = {
-	"mossling_bond": "common_strength",
-	"sproutkin_bond": "common_lessons",
-	"fernfox_bond": "forest_chorus",
-	"barkbeetle_bond": "uncommon_strength",
-	"glowcap_bond": "uncommon_rhythm",
-	"thornback_bond": "rare_strength",
-	"elderwisp_bond": "rare_glimmer",
-}
 const AUTOSAVE_SECONDS := 30.0
 ## Suffix for the temp file written before the real save is replaced.
 const TMP_SUFFIX := ".tmp"
@@ -37,12 +24,11 @@ const MAX_SAFE_INT := 9007199254740992
 
 var _timer: Timer
 ## When false, nothing saves automatically. Off while GdUnit4 tests run (so tests never
-## overwrite your real save), in tools that set it, and after finding a newer-version save.
+## overwrite your real save), in tools that set it, and after a broken save could not be kept.
 var enabled: bool = true
 ## Folder for kept ".bad" saves. Empty means next to the save itself.
 var bad_save_dir: String = ""
-## Paths holding a save that must not be overwritten (newer build, or a broken save that
-## could not be kept). save_game refuses to write over them.
+## Paths holding a broken save that could not be kept. save_game refuses to write over them.
 var _locked_paths: Dictionary = {}
 ## True while a game is running (set by the start screen and the screen flow). Off at launch,
 ## so the start screen never writes a save; on after New game or Continue; off again on
@@ -86,7 +72,6 @@ func _on_autosave_timeout() -> void:
 ## Builds the JSON-ready save data for the current GameState.
 func make_save_data() -> Dictionary:
 	return {
-		"version": SAVE_VERSION,
 		"saved_at": Time.get_unix_time_from_system(),
 		"state": GameState.to_dict(),
 	}
@@ -124,17 +109,11 @@ func save_game(path: String = SAVE_PATH) -> bool:
 ## Returns true if a save was loaded. With no save file, GameState keeps its new game.
 ## If `path` is missing or broken, the temp file of an interrupted save or the previous
 ## save (`.bak`) is used instead. A broken save is kept under a unique ".bad" name.
-## A save from a newer version is left in place and saving is turned off for the session.
 func load_game(path: String = SAVE_PATH) -> bool:
 	var read: Dictionary = _read_save(path)
-	match read.result:
-		LoadResult.NEWER:
-			push_error("Save file is from a newer version of Gelemon, not loading it and not saving this session.")
-			_lock(path)
-			return false
-		LoadResult.BAD:
-			push_error("Save file is broken (%s)." % read.reason)
-			_keep_bad_save(path)
+	if read.result == LoadResult.BAD:
+		push_error("Save file is broken (%s)." % read.reason)
+		_keep_bad_save(path)
 	if read.result != LoadResult.LOADED:
 		read = _recover(path)
 		if read.result != LoadResult.LOADED:
@@ -145,8 +124,7 @@ func load_game(path: String = SAVE_PATH) -> bool:
 	return true
 
 
-## True if save_game refuses to write to `path` (it holds a save from a newer build, or a
-## broken save that could not be kept).
+## True if save_game refuses to write to `path` (it holds a broken save that could not be kept).
 func is_locked(path: String = SAVE_PATH) -> bool:
 	return _locked_paths.has(path)
 
@@ -160,82 +138,6 @@ func delete_save(path: String = SAVE_PATH) -> void:
 			DirAccess.remove_absolute(p)
 
 
-## Upgrades old save data one version at a time, up to SAVE_VERSION.
-## Add a step here whenever SAVE_VERSION goes up, and a test with an old save.
-## A save without a "version" key is treated as version 1.
-func migrate(data: Dictionary) -> Dictionary:
-	var version: int = int(data.get("version", 1))
-	if version == 1:
-		_pay_banked_xp(data.state)
-		version = 2
-	if version == 2:
-		_grant_start_skills(data.state)
-		version = 3
-	if version == 3:
-		_rename_skills(data.state, RENAMED_SKILLS_V4)
-		version = 4
-	data.version = version
-	return data
-
-
-## Version 1 -> 2 (P3-10): XP is no longer banked for creatures off the team. Each creature's
-## "banked_xp" is paid into it (levelling it up as add_xp would) and the field is dropped.
-## Entries with a bad level, xp or banked_xp are left alone for state_problem to reject.
-func _pay_banked_xp(state: Dictionary) -> void:
-	var creature_entries: Variant = state.get("creatures")
-	if not creature_entries is Dictionary:
-		return
-	for key: Variant in creature_entries:
-		var entry: Variant = creature_entries[key]
-		if not entry is Dictionary or not entry.has("banked_xp"):
-			continue
-		var banked: Variant = entry.banked_xp
-		var level: Variant = entry.get("level", 1)
-		var xp: Variant = entry.get("xp", 0.0)
-		if not (_is_number(banked) and banked >= 0.0) or not _is_whole_in(level, 1, StatMath.MAX_LEVEL) \
-				or not (_is_number(xp) and xp >= 0.0):
-			continue
-		entry.level = int(level)
-		entry.xp = float(xp)
-		if banked > 0.0:
-			GameState.apply_xp(entry, float(banked))
-		entry.erase("banked_xp")
-
-
-## Version 2 -> 3 (P4-10): every game owns the skill tree's start nodes (the centre and the
-## starter area's unlock node). Older saves get them at rank 1; a bad "skills" entry is left
-## for state_problem to reject.
-func _grant_start_skills(state: Dictionary) -> void:
-	if not state.has("skills"):
-		state.skills = {}
-	if not state.skills is Dictionary:
-		return
-	for id: StringName in GameState.start_skill_ids():
-		var key := String(id)
-		var rank: Variant = state.skills.get(key, 0)
-		if _is_number(rank) and rank < 1:
-			state.skills[key] = 1
-
-
-## Version 3 -> 4 (P4-12): moves the ranks of renamed skill nodes to their new ids. If a save
-## somehow holds both ids, the higher rank is kept. A bad "skills" entry is left for
-## state_problem to reject.
-func _rename_skills(state: Dictionary, renames: Dictionary[String, String]) -> void:
-	if not state.get("skills") is Dictionary:
-		return
-	var skills: Dictionary = state.skills
-	for old_id: String in renames:
-		if not skills.has(old_id):
-			continue
-		var rank: Variant = skills[old_id]
-		skills.erase(old_id)
-		var new_id: String = renames[old_id]
-		var existing: Variant = skills.get(new_id, 0)
-		if _is_number(rank) and _is_number(existing) and existing > rank:
-			continue
-		skills[new_id] = rank
-
-
 ## Returns "" if `state` can be given to GameState.from_dict, otherwise what is wrong.
 ## A state must have at least one unlocked creature and one team member.
 func state_problem(state: Dictionary) -> String:
@@ -247,9 +149,8 @@ func state_problem(state: Dictionary) -> String:
 			return "creature entry is not an object"
 		if entry.has("level") and not _is_whole_in(entry.level, 1, StatMath.MAX_LEVEL):
 			return "creature level is not a whole number from 1 to %d" % StatMath.MAX_LEVEL
-		for field: String in ["xp", "banked_xp"]:
-			if entry.has(field) and not (_is_number(entry[field]) and entry[field] >= 0.0):
-				return "creature %s is not a number >= 0" % field
+		if entry.has("xp") and not (_is_number(entry.xp) and entry.xp >= 0.0):
+			return "creature xp is not a number >= 0"
 		if entry.has("rainbow") and not entry.rainbow is bool:
 			return "creature rainbow is not true/false"
 	if state.has("team_slots") and not _is_whole_in(state.team_slots, 1, GameState.MAX_TEAM_SLOTS):
@@ -301,16 +202,9 @@ func _read_save(file_path: String) -> Dictionary:
 		out.reason = "not a JSON object"
 		return out
 	var data: Dictionary = parsed
-	if data.has("version") and not _is_whole_in(data.version, 1, MAX_SAFE_INT):
-		out.reason = "version is not a whole number >= 1"
-		return out
-	if int(data.get("version", 1)) > SAVE_VERSION:
-		out.result = LoadResult.NEWER
-		return out
 	if not data.get("state") is Dictionary:
 		out.reason = "state is not an object"
 		return out
-	data = migrate(data)
 	var problem: String = state_problem(data.state)
 	if problem != "":
 		out.reason = problem

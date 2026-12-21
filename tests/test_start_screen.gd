@@ -245,7 +245,7 @@ func _press(button: Button) -> void:
 
 
 func test_new_game_refuses_a_locked_save_and_keeps_progress() -> void:
-	# As after loading a save from a newer build: the path is locked against writes.
+	# As after a broken save could not be kept: the path is locked against writes.
 	GameState.add_material(&"leaf_fiber", 5)
 	SaveManager._lock(_save_path)
 	var started := [0]

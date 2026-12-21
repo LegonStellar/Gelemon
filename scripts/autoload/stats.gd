@@ -139,13 +139,14 @@ func enemy_hp(creature_id: StringName, area_id: StringName, is_rainbow: bool) ->
 	return StatMath.enemy_hp(def.hp, area.enemy_difficulty(), is_rainbow)
 
 
-## Rainbow chance for one spawn. `spawn_area_id` is the area the enemy spawns in: AREA-scoped
-## effects match it instead of the creature's home area (matters in the special area), and
-## that area's rainbow boost (AreaDef.rainbow_boost, P4-6) applies. No area: no area boost.
-func rainbow_chance(creature: CreatureDef = null, spawn_area_id: StringName = &"") -> float:
-	return StatMath.rainbow_chance(
-		multiplier(SkillEffect.Kind.RAINBOW_CHANCE, creature, &"", spawn_area_id)
-		* area_rainbow_boost(spawn_area_id))
+## Rainbow chance for one spawn in `spawn_area_id`. RAINBOW_CHANCE effects are global (P4-14:
+## only ALL scope counts). The area's rainbow boost (AreaDef.rainbow_boost, P4-6; no area: no
+## boost) sets the starting chance and the skills move it to the cap
+## (StatMath.area_rainbow_chance). `creature` is kept for callers that pass it; the chance no
+## longer depends on it.
+func rainbow_chance(_creature: CreatureDef = null, spawn_area_id: StringName = &"") -> float:
+	return StatMath.area_rainbow_chance(global_bonus(SkillEffect.Kind.RAINBOW_CHANCE),
+			area_rainbow_boost(spawn_area_id))
 
 
 ## XP a creature gives when defeated in `area_id`: the tier's XP, times its XP_RATE skills,
@@ -194,15 +195,40 @@ func spawn_interval(area_id: StringName = &"") -> float:
 	return StatMath.spawn_interval(1.0 + _area_bonus(SkillEffect.Kind.SPAWN_RATE, area_id))
 
 
-## Most enemies on the board at once in `area_id` (default: the current area). The spawner
-## asks here (P4-12). SPAWN_LIMIT effects with ALL scope and with AREA scope matching
-## `area_id` add up; TIER scope never applies. Stays within StatMath's base and maximum.
-func spawn_limit(area_id: StringName = &"") -> int:
-	return StatMath.spawn_limit(_area_bonus(SkillEffect.Kind.SPAWN_LIMIT, area_id))
+## Most enemies on the board at once, in every area. The spawner asks here (P4-12). Only
+## SPAWN_LIMIT effects with ALL scope count (P4-14). Stays within StatMath's base and maximum.
+func spawn_limit() -> int:
+	return StatMath.spawn_limit(global_bonus(SkillEffect.Kind.SPAWN_LIMIT))
+
+
+## Summed RARITY_SHIFT value of every bought rank (P4-14, global only).
+func rarity_shift() -> float:
+	return global_bonus(SkillEffect.Kind.RARITY_SHIFT)
+
+
+## Spawn weight of each tier (common, uncommon, rare) after RARITY_SHIFT skills. The spawner
+## and the economy simulator pick tiers with it.
+func spawn_tier_weights() -> Array[float]:
+	return StatMath.spawn_tier_weights(rarity_shift())
+
+
+## Sum of every bought effect of `kind` with ALL scope (value per rank x rank). For the
+## global-only kinds (P4-14): rainbow chance, spawn limit and rarity shift.
+func global_bonus(kind: SkillEffect.Kind) -> float:
+	var bonus := 0.0
+	for skill_id in GameState.skills:
+		var rank: int = GameState.skills[skill_id]
+		var def := Content.skill(skill_id)
+		if def == null or rank <= 0:
+			continue
+		for effect in def.effects:
+			if effect.kind == kind and effect.scope == SkillEffect.Scope.ALL:
+				bonus += effect.value_per_rank * rank
+	return bonus
 
 
 ## Sum of every bought effect of `kind` with ALL scope, or AREA scope naming `area_id`
-## (default: the current area). For effects on the area itself (spawn rate, spawn limit).
+## (default: the current area). For effects on the area itself (spawn rate).
 func _area_bonus(kind: SkillEffect.Kind, area_id: StringName = &"") -> float:
 	var area: StringName = area_id if area_id != &"" else GameState.current_area
 	var bonus := 0.0

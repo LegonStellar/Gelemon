@@ -135,7 +135,7 @@ func test_real_run_has_no_zero_gaps() -> void:
 
 func test_wanted_material_is_cheapest_buyable_skill() -> void:
 	var sim := EconomySim.new()
-	# Starter state: forest_might (3 leaf_fiber) is the cheapest skill without missing prerequisites.
+	# Starter state: forest_might (5 leaf_fiber) is the cheapest skill without missing prerequisites.
 	assert_str(String(sim.wanted_material())).is_equal("leaf_fiber")
 
 
@@ -237,3 +237,34 @@ func test_spawn_cap_counts_spawn_limit_skills() -> void:
 	Content.skills[def.id] = def
 	GameState.skills[def.id] = 2
 	assert_int(sim._spawn_cap()).is_equal(EconomySim.SPAWN_CAP + 2)
+
+
+## P4-14: the model picks tiers with the game's spawn mix, which RARITY_SHIFT skills move.
+func test_pool_weights_follow_the_rarity_mix() -> void:
+	var sim := EconomySim.new()
+	var pool := Content.spawn_pool(&"forest")
+	var by_tier := func(weights: Array[float]) -> Array[float]:
+		var out: Array[float] = [0.0, 0.0, 0.0]
+		for i in pool.size():
+			out[pool[i].tier] += weights[i]
+		return out
+	var start: Array[float] = by_tier.call(sim._weights_for(pool))
+	for tier in 3:
+		assert_float(start[tier]).is_equal_approx(StatMath.SPAWN_TIER_WEIGHTS[tier], 0.0001)
+	var effect := SkillEffect.new()
+	effect.kind = SkillEffect.Kind.RARITY_SHIFT
+	effect.value_per_rank = StatMath.RARITY_SHIFT_FULL
+	var def := SkillNodeDef.new()
+	def.id = &"t_sim_rarity"
+	def.effects = [effect]
+	Content.skills[def.id] = def
+	GameState.skills[def.id] = 1
+	var full: Array[float] = by_tier.call(sim._weights_for(pool))
+	for tier in 3:
+		assert_float(full[tier]).is_equal_approx(StatMath.MAX_SPAWN_TIER_WEIGHTS[tier], 0.0001)
+
+
+func test_run_disconnects_the_skill_listener() -> void:
+	var sim := EconomySim.new()
+	sim.run(1.0)
+	assert_bool(EventBus.skill_bought.is_connected(sim._on_skill_bought)).is_false()

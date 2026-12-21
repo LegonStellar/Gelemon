@@ -6,16 +6,15 @@
 [sub_resource type="Resource" id="Resource_e0"]
 script = ExtResource("1_eff")
 kind = 7
-value_per_rank = 1
+value_per_rank = 1.0
 
 [resource]
 script = ExtResource("2_def")
 id = &"rift_crowd"
-display_name = "Rift Crowd"
-description = "+1 enemy on the board at once per rank."
-tree_position = Vector2i(0, -8)
-prerequisites = Array[StringName]([&"rift_reach"])
+display_name = "Prism Crowd"
+description = "+1 enemy on the board at once."
+tree_position = Vector2i(2, -13)
+prerequisites = Array[StringName]([&"rift_sheen"])
 cost_material = &"prism_shard"
-base_cost = 3
-max_rank = 3
+base_cost = 13
 effects = Array[ExtResource("1_eff")]([SubResource("Resource_e0")])

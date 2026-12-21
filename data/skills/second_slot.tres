@@ -1,20 +1,20 @@
 [gd_resource type="Resource" script_class="SkillNodeDef" format=3]
 
-[ext_resource type="Script" path="res://scripts/data/skill_effect.gd" id="1_au1r5"]
-[ext_resource type="Script" path="res://scripts/data/skill_node_def.gd" id="2_yfu1t"]
+[ext_resource type="Script" path="res://scripts/data/skill_effect.gd" id="1_eff"]
+[ext_resource type="Script" path="res://scripts/data/skill_node_def.gd" id="2_def"]
 
-[sub_resource type="Resource" id="Resource_v1pav"]
-script = ExtResource("1_au1r5")
+[sub_resource type="Resource" id="Resource_e0"]
+script = ExtResource("1_eff")
 kind = 5
 value_per_rank = 1.0
 
 [resource]
-script = ExtResource("2_yfu1t")
+script = ExtResource("2_def")
 id = &"second_slot"
-display_name = "Second Slot"
+display_name = "Team Slot 2"
 description = "Adds a team slot."
-tree_position = Vector2i(1, 3)
-prerequisites = Array[StringName]([&"quick_sprouts"])
-cost_material = &"leaf_fiber"
-base_cost = 30
-effects = Array[ExtResource("1_au1r5")]([SubResource("Resource_v1pav")])
+tree_position = Vector2i(0, 7)
+prerequisites = Array[StringName]([&"forest_reach"])
+cost_material = &"amber_sap"
+base_cost = 8
+effects = Array[ExtResource("1_eff")]([SubResource("Resource_e0")])

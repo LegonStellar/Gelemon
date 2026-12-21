@@ -11,11 +11,11 @@ value_per_rank = 0.25
 [resource]
 script = ExtResource("2_def")
 id = &"rift_fortune"
-display_name = "Rift Fortune"
+display_name = "Prism Fortune"
 description = "+25% Prism Shard chance per rank."
-tree_position = Vector2i(0, -10)
-prerequisites = Array[StringName]([&"rift_sight"])
+tree_position = Vector2i(0, -4)
+prerequisites = Array[StringName]([&"rift_surge"])
 cost_material = &"prism_shard"
 base_cost = 3
-max_rank = 5
+max_rank = 2
 effects = Array[ExtResource("1_eff")]([SubResource("Resource_e0")])

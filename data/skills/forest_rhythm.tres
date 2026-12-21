@@ -3,19 +3,21 @@
 [ext_resource type="Script" path="res://scripts/data/skill_effect.gd" id="1_eff"]
 [ext_resource type="Script" path="res://scripts/data/skill_node_def.gd" id="2_def"]
 
-[sub_resource type="Resource" id="Resource_eff"]
+[sub_resource type="Resource" id="Resource_e0"]
 script = ExtResource("1_eff")
+kind = 0
 stat = &"fire_rate"
-value_per_rank = 0.03
+scope = 1
+scope_id = &"forest"
+value_per_rank = 0.08
 
 [resource]
 script = ExtResource("2_def")
 id = &"forest_rhythm"
-display_name = "Forest Rhythm"
-description = "+3% fire rate for every creature per rank."
-tree_position = Vector2i(0, 10)
-prerequisites = Array[StringName]([&"scholar_roots"])
-cost_material = &"amber_sap"
-base_cost = 15
-max_rank = 5
-effects = Array[ExtResource("1_eff")]([SubResource("Resource_eff")])
+display_name = "Grove Rhythm"
+description = "+8% fire rate for Whisperwood creatures."
+tree_position = Vector2i(0, 3)
+prerequisites = Array[StringName]([&"forest_might"])
+cost_material = &"leaf_fiber"
+base_cost = 8
+effects = Array[ExtResource("1_eff")]([SubResource("Resource_e0")])

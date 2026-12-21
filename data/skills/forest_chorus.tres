@@ -3,21 +3,20 @@
 [ext_resource type="Script" path="res://scripts/data/skill_effect.gd" id="1_eff"]
 [ext_resource type="Script" path="res://scripts/data/skill_node_def.gd" id="2_def"]
 
-[sub_resource type="Resource" id="Resource_eff"]
+[sub_resource type="Resource" id="Resource_e0"]
 script = ExtResource("1_eff")
 kind = 8
 scope = 1
 scope_id = &"forest"
-value_per_rank = 0.02
+value_per_rank = 0.03
 
 [resource]
 script = ExtResource("2_def")
 id = &"forest_chorus"
-display_name = "Forest Chorus"
-description = "+2% of the forest BUFF creature's boost per rank."
-tree_position = Vector2i(-3, 8)
-prerequisites = Array[StringName]([&"common_lessons"])
-cost_material = &"amber_sap"
-base_cost = 9
-max_rank = 5
-effects = Array[ExtResource("1_eff")]([SubResource("Resource_eff")])
+display_name = "Grove Chorus"
+description = "+3% power for the Whisperwood BUFF creature."
+tree_position = Vector2i(-1, 12)
+prerequisites = Array[StringName]([&"forest_glimmer"])
+cost_material = &"heartwood"
+base_cost = 8
+effects = Array[ExtResource("1_eff")]([SubResource("Resource_e0")])

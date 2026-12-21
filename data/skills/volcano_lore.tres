@@ -3,20 +3,21 @@
 [ext_resource type="Script" path="res://scripts/data/skill_effect.gd" id="1_eff"]
 [ext_resource type="Script" path="res://scripts/data/skill_node_def.gd" id="2_def"]
 
-[sub_resource type="Resource" id="Resource_eff"]
+[sub_resource type="Resource" id="Resource_e0"]
 script = ExtResource("1_eff")
 kind = 1
 scope = 1
 scope_id = &"volcano"
+value_per_rank = 0.15
 
 [resource]
 script = ExtResource("2_def")
 id = &"volcano_lore"
 display_name = "Cinder Lore"
-description = "+5% XP from defeats in Cinder Crater per rank."
-tree_position = Vector2i(4, -4)
+description = "+15% XP from defeats in Cinder Crater per rank."
+tree_position = Vector2i(3, -4)
 prerequisites = Array[StringName]([&"volcano_rhythm"])
 cost_material = &"ash_flake"
-base_cost = 13
-max_rank = 5
-effects = Array[ExtResource("1_eff")]([SubResource("Resource_eff")])
+base_cost = 10
+max_rank = 2
+effects = Array[ExtResource("1_eff")]([SubResource("Resource_e0")])

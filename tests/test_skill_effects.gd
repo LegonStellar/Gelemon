@@ -96,27 +96,27 @@ func test_area_spawn_interval_has_floor() -> void:
 	assert_float(Stats.spawn_interval(&"area_a")).is_equal(StatMath.MIN_SPAWN_INTERVAL)
 
 
-func test_rainbow_chance_matches_area_scope_on_spawn_area() -> void:
-	_grant(&"t_rainbow_rift", [_effect(SkillEffect.Kind.RAINBOW_CHANCE, 1.0, SkillEffect.Scope.AREA, &"rift")], 1)
+## P4-14: rainbow chance is global only. AREA and TIER scoped effects do nothing.
+func test_rainbow_chance_counts_only_all_scope() -> void:
 	var forest_creature := Content.creature(&"mossling")
 	var base := StatMath.rainbow_chance(1.0)
-	var rift_boost := Content.area(&"rift").rainbow_boost
-	# Rift-scoped node applies to a forest creature spawned in the rift (on top of the rift's
-	# own endgame boost, P4-6)...
-	assert_float(Stats.rainbow_chance(forest_creature, &"rift")).is_equal_approx(
-			StatMath.rainbow_chance(2.0 * rift_boost), 0.00001)
-	# ...and not in the forest.
-	assert_float(Stats.rainbow_chance(forest_creature, &"forest")).is_equal_approx(base, 0.00001)
+	_grant(&"t_rainbow_forest", [_effect(SkillEffect.Kind.RAINBOW_CHANCE, 0.5, SkillEffect.Scope.AREA, &"forest"),
+			_tier_effect(SkillEffect.Kind.RAINBOW_CHANCE, 0.5, CreatureDef.Tier.COMMON)], 1)
+	assert_float(Stats.rainbow_chance(forest_creature, &"forest")).is_equal_approx(base, 0.0000001)
+	assert_float(Stats.rainbow_chance(forest_creature)).is_equal_approx(base, 0.0000001)
+	_grant(&"t_rainbow_rift", [_effect(SkillEffect.Kind.RAINBOW_CHANCE, 0.5)], 1)
+	assert_float(Stats.rainbow_chance(forest_creature, &"forest")).is_equal_approx(base * 1.5, 0.0000001)
+	assert_float(Stats.rainbow_chance(null, &"lagoon")).is_equal_approx(base * 1.5, 0.0000001)
 
 
-func test_forest_scoped_rainbow_does_not_apply_in_rift() -> void:
-	_grant(&"t_rainbow_forest", [_effect(SkillEffect.Kind.RAINBOW_CHANCE, 1.0, SkillEffect.Scope.AREA, &"forest")], 1)
-	var forest_creature := Content.creature(&"mossling")
-	# Only the rift's own endgame boost (P4-6) applies there.
-	assert_float(Stats.rainbow_chance(forest_creature, &"rift")).is_equal_approx(
-			StatMath.rainbow_chance(Content.area(&"rift").rainbow_boost), 0.00001)
-	# Without a spawn area the creature's home area is used, as before.
-	assert_float(Stats.rainbow_chance(forest_creature)).is_equal_approx(StatMath.rainbow_chance(2.0), 0.00001)
+## P4-14: 1 in 100 is a hard cap everywhere, the rift's own rainbow boost included.
+func test_rainbow_chance_never_goes_above_the_cap() -> void:
+	assert_float(Stats.rainbow_chance(null, &"rift")).is_less_equal(StatMath.MAX_RAINBOW_CHANCE)
+	_grant(&"t_rainbow_rift", [_effect(SkillEffect.Kind.RAINBOW_CHANCE, 100.0)], 1)
+	assert_float(Stats.rainbow_chance(null, &"forest")).is_equal(StatMath.MAX_RAINBOW_CHANCE)
+	assert_float(Stats.rainbow_chance(null, &"rift")).is_equal(StatMath.MAX_RAINBOW_CHANCE)
+	assert_float(StatMath.rainbow_chance(1e9)).is_equal(StatMath.MAX_RAINBOW_CHANCE)
+	assert_float(StatMath.MAX_RAINBOW_CHANCE).is_equal_approx(1.0 / 100.0, 0.0000001)
 
 
 # --- TIER scope (P4-12) ---
@@ -162,27 +162,62 @@ func test_spawn_limit_default_is_base() -> void:
 
 func test_spawn_limit_all_scope_raises_cap_everywhere() -> void:
 	_grant(&"t_limit", [_effect(SkillEffect.Kind.SPAWN_LIMIT, 1.0)], 2)
-	assert_int(Stats.spawn_limit(&"forest")).is_equal(StatMath.BASE_SPAWN_LIMIT + 2)
-	assert_int(Stats.spawn_limit(&"lagoon")).is_equal(StatMath.BASE_SPAWN_LIMIT + 2)
+	for area in [&"forest", &"lagoon", &"rift"]:
+		GameState.current_area = area
+		assert_int(Stats.spawn_limit()).is_equal(StatMath.BASE_SPAWN_LIMIT + 2)
 
 
-func test_spawn_limit_area_scope_only_in_that_area() -> void:
+## P4-14: the spawn limit is global only; an AREA-scoped effect does nothing, anywhere.
+func test_spawn_limit_area_scope_does_nothing() -> void:
 	_grant(&"t_limit_area", [_effect(SkillEffect.Kind.SPAWN_LIMIT, 1.0, SkillEffect.Scope.AREA, &"lagoon")], 3)
-	assert_int(Stats.spawn_limit(&"lagoon")).is_equal(StatMath.BASE_SPAWN_LIMIT + 3)
-	assert_int(Stats.spawn_limit(&"forest")).is_equal(StatMath.BASE_SPAWN_LIMIT)
 	GameState.current_area = &"lagoon"
-	assert_int(Stats.spawn_limit()).is_equal(StatMath.BASE_SPAWN_LIMIT + 3)
+	assert_int(Stats.spawn_limit()).is_equal(StatMath.BASE_SPAWN_LIMIT)
 	GameState.current_area = &"forest"
 	assert_int(Stats.spawn_limit()).is_equal(StatMath.BASE_SPAWN_LIMIT)
 
 
-func test_spawn_limit_all_and_area_stack_and_cap() -> void:
-	_grant(&"t_limit", [_effect(SkillEffect.Kind.SPAWN_LIMIT, 1.0)], 1)
-	_grant(&"t_limit_area", [_effect(SkillEffect.Kind.SPAWN_LIMIT, 1.0, SkillEffect.Scope.AREA, &"forest")], 1)
-	assert_int(Stats.spawn_limit(&"forest")).is_equal(StatMath.BASE_SPAWN_LIMIT + 2)
-	assert_int(Stats.spawn_limit(&"lagoon")).is_equal(StatMath.BASE_SPAWN_LIMIT + 1)
+func test_spawn_limit_is_capped() -> void:
 	_grant(&"t_limit", [_effect(SkillEffect.Kind.SPAWN_LIMIT, 1000.0)], 1)
-	assert_int(Stats.spawn_limit(&"lagoon")).is_equal(StatMath.MAX_SPAWN_LIMIT)
+	assert_int(Stats.spawn_limit()).is_equal(StatMath.MAX_SPAWN_LIMIT)
+	assert_int(StatMath.MAX_SPAWN_LIMIT).is_equal(20)
+
+
+# --- Rarity mix (P4-14) ---
+
+func test_rarity_mix_starts_at_base_weights() -> void:
+	assert_array(Stats.spawn_tier_weights()).is_equal(StatMath.SPAWN_TIER_WEIGHTS)
+	assert_float(Stats.rarity_shift()).is_equal(0.0)
+
+
+func test_rarity_shift_moves_weights_linearly_and_clamps() -> void:
+	var half := StatMath.spawn_tier_weights(StatMath.RARITY_SHIFT_FULL / 2.0)
+	for tier in 3:
+		assert_float(half[tier]).is_equal_approx(
+				(StatMath.SPAWN_TIER_WEIGHTS[tier] + StatMath.MAX_SPAWN_TIER_WEIGHTS[tier]) / 2.0, 0.0001)
+	assert_array(StatMath.spawn_tier_weights(StatMath.RARITY_SHIFT_FULL * 5.0)).is_equal(StatMath.MAX_SPAWN_TIER_WEIGHTS)
+	assert_array(StatMath.spawn_tier_weights(-1.0)).is_equal(StatMath.SPAWN_TIER_WEIGHTS)
+	# Float sums just short of full still give exactly the full mix.
+	var twentieths := 0.0
+	for i in 20:
+		twentieths += 0.05
+	assert_array(StatMath.spawn_tier_weights(twentieths)).is_equal(StatMath.MAX_SPAWN_TIER_WEIGHTS)
+
+
+func test_rarity_shift_counts_only_all_scope_and_every_rank() -> void:
+	_grant(&"t_tier", [_tier_effect(SkillEffect.Kind.RARITY_SHIFT, 0.5, CreatureDef.Tier.RARE)], 1)
+	assert_float(Stats.rarity_shift()).is_equal(0.0)
+	_grant(&"t_power", [_effect(SkillEffect.Kind.RARITY_SHIFT, 0.1)], 3)
+	assert_float(Stats.rarity_shift()).is_equal_approx(0.3, 0.000001)
+	assert_float(Stats.spawn_tier_weights()[2]).is_equal_approx(
+			lerpf(StatMath.SPAWN_TIER_WEIGHTS[2], StatMath.MAX_SPAWN_TIER_WEIGHTS[2], 0.3), 0.0001)
+
+
+func test_pick_spawn_tier_uses_given_weights() -> void:
+	var all: Array[bool] = [true, true, true]
+	var full := StatMath.MAX_SPAWN_TIER_WEIGHTS
+	assert_int(StatMath.pick_spawn_tier(0.49, all, full)).is_equal(0)
+	assert_int(StatMath.pick_spawn_tier(0.51, all, full)).is_equal(1)
+	assert_int(StatMath.pick_spawn_tier(0.81, all, full)).is_equal(2)
 
 
 func test_spawn_limit_math_rounds_down_within_bounds() -> void:

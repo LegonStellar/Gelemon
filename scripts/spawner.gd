@@ -108,7 +108,8 @@ static func shadow_fits(def: CreatureDef, cell_center: Vector2, board: PackedVec
 	return true
 
 
-## Picks a creature of the area: a tier by weight, then uniformly within that tier.
+## Picks a creature of the area: a tier by weight (Stats.spawn_tier_weights(), which RARITY_SHIFT
+## skills move, P4-14), then uniformly within that tier.
 func pick_creature(area_id: StringName) -> CreatureDef:
 	var pool := Content.spawn_pool(area_id)
 	var by_tier: Array = []
@@ -120,7 +121,7 @@ func pick_creature(area_id: StringName) -> CreatureDef:
 				members.append(def)
 		by_tier.append(members)
 		available.append(not members.is_empty())
-	var picked := StatMath.pick_spawn_tier(rng.randf(), available)
+	var picked := StatMath.pick_spawn_tier(rng.randf(), available, Stats.spawn_tier_weights())
 	if picked < 0:
 		return null
 	var candidates: Array[CreatureDef] = by_tier[picked]

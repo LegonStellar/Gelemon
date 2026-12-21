@@ -85,12 +85,13 @@ func test_autosave_is_off_during_tests() -> void:
 	assert_bool(SaveManager.enabled).is_false()
 
 
-func test_save_writes_versioned_json() -> void:
+## P4-14: no save versioning, so no "version" key.
+func test_save_writes_json_without_a_version() -> void:
 	assert_bool(SaveManager.save_game(_save_path)).is_true()
 	assert_bool(FileAccess.file_exists(_save_path)).is_true()
 	assert_bool(FileAccess.file_exists(_save_path + SaveManager.TMP_SUFFIX)).is_false()
 	var data: Dictionary = _read_json(_save_path)
-	assert_int(int(data.get("version", -1))).is_equal(SaveManager.SAVE_VERSION)
+	assert_bool(data.has("version")).is_false()
 	assert_bool(data.has("saved_at")).is_true()
 	assert_bool(data.get("state") is Dictionary).is_true()
 
@@ -160,19 +161,13 @@ func test_corrupt_file_is_kept_and_state_untouched() -> void:
 	assert_int(_bad_files().size()).is_equal(1)
 
 
-func test_save_from_newer_version_is_kept_and_never_overwritten() -> void:
-	var text: String = JSON.stringify({"version": SaveManager.SAVE_VERSION + 1, "state": {"team_slots": 6}})
-	_write_text(_save_path, text)
-	assert_bool(SaveManager.load_game(_save_path)).is_false()
-	assert_int(GameState.team_slots).is_equal(1)
-	assert_bool(SaveManager.enabled).is_false()
-	# Left in place, not moved to .bad, and saving over it is refused.
-	assert_int(_bad_files().size()).is_equal(0)
-	assert_bool(SaveManager.save_game(_save_path)).is_false()
-	assert_str(FileAccess.get_file_as_string(_save_path)).is_equal(text)
-	# Deleting the save on purpose lifts the lock.
-	SaveManager.delete_save(_save_path)
-	assert_bool(SaveManager.save_game(_save_path)).is_true()
+## P4-14: a "version" key left in an old file means nothing; the state still loads.
+func test_version_field_in_a_file_is_ignored() -> void:
+	_write_text(_save_path, JSON.stringify({"version": 99, "state": _valid_state()}))
+	assert_bool(SaveManager.load_game(_save_path)).is_true()
+	assert_array(GameState.team_members()).contains_exactly([&"mossling", &"fernfox"])
+	assert_bool(SaveManager.enabled).is_false()  # off only because tests run
+	assert_bool(SaveManager.is_locked(_save_path)).is_false()
 
 
 func test_bad_saves_never_overwrite_each_other() -> void:
@@ -192,13 +187,13 @@ func test_bad_saves_never_overwrite_each_other() -> void:
 func _valid_state() -> Dictionary:
 	return {
 		"creatures": {
-			"mossling": {"level": 3, "xp": 1.5, "banked_xp": 0.0, "rainbow": false},
-			"fernfox": {"level": 1, "xp": 0.0, "banked_xp": 2.0, "rainbow": true},
+			"mossling": {"level": 3, "xp": 1.5, "rainbow": false},
+			"fernfox": {"level": 1, "xp": 0.0, "rainbow": true},
 		},
 		"team": ["mossling", "fernfox"],
 		"team_slots": 2,
 		"materials": {"leaf_fiber": 12},
-		"skills": {"quick_study": 1},
+		"skills": {"forest_might": 1},
 		"unlocked_areas": ["forest"],
 		"current_area": "forest",
 		"completed": false,
@@ -208,19 +203,19 @@ func _valid_state() -> Dictionary:
 func _state_with(key: String, value: Variant) -> String:
 	var state: Dictionary = _valid_state()
 	state[key] = value
-	return JSON.stringify({"version": 1, "state": state})
+	return JSON.stringify({"state": state})
 
 
 func _creature_with(key: String, value: Variant) -> String:
 	var state: Dictionary = _valid_state()
 	state.creatures.mossling[key] = value
-	return JSON.stringify({"version": 1, "state": state})
+	return JSON.stringify({"state": state})
 
 
 func _without(key: String) -> String:
 	var state: Dictionary = _valid_state()
 	state.erase(key)
-	return JSON.stringify({"version": 1, "state": state})
+	return JSON.stringify({"state": state})
 
 
 func _assert_rejected(cases: Array[String]) -> void:
@@ -234,7 +229,7 @@ func _assert_rejected(cases: Array[String]) -> void:
 
 
 func test_valid_base_state_loads() -> void:
-	_write_text(_save_path, JSON.stringify({"version": 1, "state": _valid_state()}))
+	_write_text(_save_path, JSON.stringify({"state": _valid_state()}))
 	assert_bool(SaveManager.load_game(_save_path)).is_true()
 	assert_array(GameState.team_members()).contains_exactly([&"mossling", &"fernfox"])
 
@@ -242,9 +237,6 @@ func test_valid_base_state_loads() -> void:
 func test_badly_typed_saves_are_rejected() -> void:
 	var state_text: String = JSON.stringify(_valid_state())
 	_assert_rejected([
-		'{"version": null, "state": %s}' % state_text,
-		'{"version": "1", "state": %s}' % state_text,
-		'{"version": 0.5, "state": %s}' % state_text,
 		'{"state": []}',
 		_state_with("creatures", [1, 2]),
 		_state_with("creatures", {"mossling": 3}),
@@ -255,7 +247,7 @@ func test_badly_typed_saves_are_rejected() -> void:
 		_state_with("team", [1]),
 		_state_with("team_slots", null),
 		_state_with("materials", [3]),
-		_state_with("skills", {"quick_study": "two"}),
+		_state_with("skills", {"forest_might": "two"}),
 		_state_with("unlocked_areas", "forest"),
 		_state_with("current_area", 3),
 		_state_with("completed", "no"),
@@ -272,7 +264,7 @@ func test_team_must_be_unlocked_creatures_without_duplicates() -> void:
 
 func test_save_needs_a_creature_and_a_team_member() -> void:
 	_assert_rejected([
-		'{"version": 1, "state": {}}',
+		'{"state": {}}',
 		_state_with("creatures", {}),
 		_without("creatures"),
 		_without("team"),
@@ -284,18 +276,15 @@ func test_save_needs_a_creature_and_a_team_member() -> void:
 func test_numbers_must_be_in_safe_range() -> void:
 	var state_text: String = JSON.stringify(_valid_state())
 	_assert_rejected([
-		'{"version": 1e20, "state": %s}' % state_text,
 		_creature_with("level", 0),
 		_creature_with("level", StatMath.MAX_LEVEL + 1),
 		_creature_with("level", 1e20),
 		_creature_with("xp", -1.0),
-		_creature_with("banked_xp", -1.0),
-		_creature_with("banked_xp", "lots"),
 		_state_with("team_slots", GameState.MAX_TEAM_SLOTS + 1),
 		_state_with("team_slots", 1e20),
 		_state_with("materials", {"leaf_fiber": 1e20}),
 		_state_with("materials", {"leaf_fiber": -1}),
-		_state_with("skills", {"quick_study": 1e20}),
+		_state_with("skills", {"forest_might": 1e20}),
 	])
 	# The top of the range still loads.
 	_write_text(_save_path, _creature_with("level", StatMath.MAX_LEVEL))
@@ -379,21 +368,17 @@ func test_recovers_from_backup_when_temp_is_truncated() -> void:
 	GameState.add_material(&"amber_sap", 8)
 	SaveManager.save_game(_save_path)
 	DirAccess.rename_absolute(_save_path, _save_path + SaveManager.BACKUP_SUFFIX)
-	_write_text(_save_path + SaveManager.TMP_SUFFIX, '{"version": 1, "sta')
+	_write_text(_save_path + SaveManager.TMP_SUFFIX, '{"sta')
 	GameState.new_game()
 	assert_bool(SaveManager.load_game(_save_path)).is_true()
 	assert_int(GameState.material_count(&"amber_sap")).is_equal(8)
 	assert_bool(FileAccess.file_exists(_save_path)).is_true()
 
 
-func test_migrate_brings_save_to_current_version() -> void:
-	var data: Dictionary = SaveManager.migrate({"state": {}})
-	assert_int(int(data.version)).is_equal(SaveManager.SAVE_VERSION)
-
-
-func test_load_old_save_without_version() -> void:
+## P4-14: missing fields fall back to new-game values.
+func test_load_save_with_missing_fields() -> void:
 	var state: Dictionary = {
-		"creatures": {"mossling": {"level": 3, "xp": 1.5, "banked_xp": 0.0, "rainbow": true}},
+		"creatures": {"mossling": {"level": 3, "xp": 1.5, "rainbow": true}},
 		"team": ["mossling"],
 		"team_slots": 1,
 		"materials": {"leaf_fiber": 12},
@@ -403,113 +388,34 @@ func test_load_old_save_without_version() -> void:
 	assert_int(GameState.level_of(&"mossling")).is_equal(3)
 	assert_bool(GameState.is_rainbow(&"mossling")).is_true()
 	assert_int(GameState.material_count(&"leaf_fiber")).is_equal(12)
-	# Missing keys fall back to new-game defaults.
 	assert_array(GameState.unlocked_areas).contains_exactly([GameState.STARTER_AREA])
-	# Only the skill tree's start nodes, granted by the v2 -> v3 migration (P4-10).
+	# A game always owns the skill tree's start nodes.
 	assert_array(GameState.skills.keys()).contains_exactly_in_any_order(GameState.start_skill_ids())
 
 
-## A version 1 save (before P3-10) where creatures off the team had banked XP.
-func _v1_banked_state(banked: float) -> Dictionary:
+## P4-14: skill ids the tree no longer has (an old save) are dropped without errors; known
+## ones keep their rank, cut to the node's max rank.
+func test_save_with_unknown_skill_ids_loads() -> void:
 	var state: Dictionary = _valid_state()
-	state.team = ["mossling"]
-	state.creatures["fernfox"] = {"level": 1, "xp": 0.25, "banked_xp": banked, "rainbow": false}
-	return state
-
-
-func test_migrate_v1_pays_banked_xp_and_drops_field() -> void:
-	var banked: float = StatMath.xp_to_next(1) + StatMath.xp_to_next(2) + 0.5
-	var data: Dictionary = SaveManager.migrate({"version": 1, "state": _v1_banked_state(banked)})
-	assert_int(int(data.version)).is_equal(SaveManager.SAVE_VERSION)
-	var fernfox: Dictionary = data.state.creatures["fernfox"]
-	assert_bool(fernfox.has("banked_xp")).is_false()
-	assert_int(int(fernfox.level)).is_equal(3)
-	assert_float(float(fernfox.xp)).is_equal_approx(0.75, 0.0001)
-	# A zero bank leaves the creature as it was.
-	var mossling: Dictionary = data.state.creatures["mossling"]
-	assert_bool(mossling.has("banked_xp")).is_false()
-	assert_int(int(mossling.level)).is_equal(3)
-	assert_float(float(mossling.xp)).is_equal_approx(1.5, 0.0001)
-
-
-func test_load_v1_save_with_banked_xp_levels_the_creature() -> void:
-	var banked: float = StatMath.xp_to_next(1) + StatMath.xp_to_next(2) + 0.5
-	_write_text(_save_path, JSON.stringify({"version": 1, "state": _v1_banked_state(banked)}))
+	state.skills = {"first_slot": 1, "forest_passage": 1, "fernfox_bond": 4, "quick_study": 3,
+			"forest_might": 99}
+	_write_text(_save_path, JSON.stringify({"state": state}))
 	assert_bool(SaveManager.load_game(_save_path)).is_true()
-	assert_int(GameState.level_of(&"fernfox")).is_equal(3)
-	assert_float(GameState.creatures[&"fernfox"].xp).is_equal_approx(0.75, 0.0001)
-	assert_bool(GameState.creatures[&"fernfox"].has("banked_xp")).is_false()
-	assert_bool(GameState.is_on_team(&"fernfox")).is_false()
-	assert_int(GameState.level_of(&"mossling")).is_equal(3)
-	# Saving again writes the current version, with no banked XP anywhere.
+	assert_bool(GameState.skills.has(&"fernfox_bond")).is_false()
+	assert_bool(GameState.skills.has(&"quick_study")).is_false()
+	assert_int(GameState.skill_rank(&"forest_might")).is_equal(Content.skill(&"forest_might").max_rank)
+	assert_int(_bad_files().size()).is_equal(0)
+	# Saving again writes only known nodes.
 	assert_bool(SaveManager.save_game(_save_path)).is_true()
 	var saved: Dictionary = _read_json(_save_path)
-	assert_int(int(saved.version)).is_equal(SaveManager.SAVE_VERSION)
-	for id: String in saved.state.creatures:
-		assert_bool(saved.state.creatures[id].has("banked_xp")).is_false()
+	for key: String in saved.state.skills:
+		assert_object(Content.skill(StringName(key))).override_failure_message(key).is_not_null()
 
 
-func test_load_v1_save_with_huge_bank_caps_at_max_level() -> void:
-	_write_text(_save_path, JSON.stringify({"version": 1, "state": _v1_banked_state(1e12)}))
-	assert_bool(SaveManager.load_game(_save_path)).is_true()
-	assert_int(GameState.level_of(&"fernfox")).is_equal(StatMath.MAX_LEVEL)
-	assert_float(GameState.creatures[&"fernfox"].xp).is_equal(0.0)
-
-
-## P4-10: a version 2 save (before the skill tree star) is given the 2 start nodes.
-func test_migrate_v2_grants_start_skills_and_keeps_bought_ones() -> void:
-	var state: Dictionary = _valid_state()
-	state.skills = {"forest_might": 3}
-	var data: Dictionary = SaveManager.migrate({"version": 2, "state": state})
-	assert_int(int(data.version)).is_equal(SaveManager.SAVE_VERSION)
-	assert_int(int(data.state.skills["forest_might"])).is_equal(3)
-	for id: StringName in GameState.start_skill_ids():
-		assert_int(int(data.state.skills[String(id)])).is_equal(1)
-
-
-func test_migrate_v2_without_skills_adds_them() -> void:
-	var state: Dictionary = _valid_state()
-	state.erase("skills")
-	var data: Dictionary = SaveManager.migrate({"version": 2, "state": state})
-	assert_int(data.state.skills.size()).is_equal(GameState.start_skill_ids().size())
-
-
-func test_load_v2_save_owns_start_skills() -> void:
-	var state: Dictionary = _valid_state()
-	state.skills = {"forest_might": 2}
-	_write_text(_save_path, JSON.stringify({"version": 2, "state": state}))
-	assert_bool(SaveManager.load_game(_save_path)).is_true()
-	assert_int(GameState.skill_rank(GameState.CENTRE_SKILL)).is_equal(1)
-	assert_int(GameState.skill_rank(Content.area(GameState.STARTER_AREA).unlock_skill_id)).is_equal(1)
-	assert_int(GameState.skill_rank(&"forest_might")).is_equal(2)
-	# Granting the nodes applies no effects: no extra team slot.
-	assert_int(GameState.team_slots).is_equal(int(state.get("team_slots", 1)))
-
-
-## P4-12: a version 3 save with the old single-creature "*_bond" nodes keeps their ranks
-## under the new ids.
-func test_migrate_v3_moves_bond_ranks_to_new_ids() -> void:
-	var state: Dictionary = _valid_state()
-	state.skills = {"mossling_bond": 3, "elderwisp_bond": 5, "forest_might": 2}
-	var data: Dictionary = SaveManager.migrate({"version": 3, "state": state})
-	assert_int(int(data.version)).is_equal(SaveManager.SAVE_VERSION)
-	assert_bool(data.state.skills.has("mossling_bond")).is_false()
-	assert_bool(data.state.skills.has("elderwisp_bond")).is_false()
-	assert_int(int(data.state.skills["common_strength"])).is_equal(3)
-	assert_int(int(data.state.skills["rare_glimmer"])).is_equal(5)
-	assert_int(int(data.state.skills["forest_might"])).is_equal(2)
-
-
-func test_every_renamed_bond_points_at_an_existing_node() -> void:
-	for old_id: String in SaveManager.RENAMED_SKILLS_V4:
-		assert_object(Content.skill(StringName(old_id))).is_null()
-		assert_object(Content.skill(StringName(SaveManager.RENAMED_SKILLS_V4[old_id]))).is_not_null()
-
-
-func test_load_v3_save_with_a_bond_keeps_its_ranks() -> void:
-	var state: Dictionary = _valid_state()
-	state.skills = {"first_slot": 1, "forest_passage": 1, "fernfox_bond": 4}
-	_write_text(_save_path, JSON.stringify({"version": 3, "state": state}))
-	assert_bool(SaveManager.load_game(_save_path)).is_true()
-	assert_int(GameState.skill_rank(&"forest_chorus")).is_equal(4)
-	assert_int(GameState.skill_rank(&"fernfox_bond")).is_equal(0)
+## P4-14: save versioning and its migrations are gone.
+func test_save_manager_has_no_versioning() -> void:
+	var constants: Dictionary = SaveManager.get_script().get_script_constant_map()
+	for name: String in ["SAVE_VERSION", "RENAMED_SKILLS_V4"]:
+		assert_bool(constants.has(name)).override_failure_message(name).is_false()
+	assert_bool(SaveManager.has_method("migrate")).is_false()
+	assert_bool(SaveManager.LoadResult.has("NEWER")).is_false()

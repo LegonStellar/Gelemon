@@ -16,6 +16,11 @@ const RAINBOW_TEAM_MULT := 1.5
 const BUFF_LEVEL_STEP := 0.01
 const RAINBOW_ENEMY_HP_MULT := 3.0
 const BASE_RAINBOW_CHANCE := 1.0 / 200.0
+## Hard cap on the rainbow chance of any spawn, everywhere, including the special area's
+## rainbow boost (designer, P4-14): every RAINBOW_CHANCE node owned reaches exactly this.
+const MAX_RAINBOW_CHANCE := 1.0 / 100.0
+## Summed RAINBOW_CHANCE bonus of every rainbow node: it takes any area to MAX_RAINBOW_CHANCE.
+const RAINBOW_BONUS_FULL := MAX_RAINBOW_CHANCE / BASE_RAINBOW_CHANCE - 1.0
 ## Enemy HP grows by this factor per area (each new area is this much tougher than the last).
 ## The rift, the sixth area, follows the same rule. Placeholder: tuned later in task P4-7.
 const AREA_DIFFICULTY_STEP := 4.0
@@ -37,14 +42,20 @@ const SPREAD_SHOTS := 3
 const SPREAD_ARC := PI / 6.0
 ## Lowest fire rate used for timing, so a 0 never means "wait forever".
 const MIN_FIRE_RATE := 0.01
-## Chance weight of each tier (common, uncommon, rare) when the spawner picks an enemy.
-## Tiers with no creature in the area's pool are skipped. Tuned in task P4-7.
+## Chance weight of each tier (common, uncommon, rare) when the spawner picks an enemy, before
+## RARITY_SHIFT skills. Tiers with no creature in the area's pool are skipped.
 const SPAWN_TIER_WEIGHTS: Array[float] = [80.0, 17.0, 3.0]
+## Tier weights with every RARITY_SHIFT node owned (P4-14). A cap: P4-7 does not change it.
+const MAX_SPAWN_TIER_WEIGHTS: Array[float] = [50.0, 30.0, 20.0]
+## Summed RARITY_SHIFT value that reaches MAX_SPAWN_TIER_WEIGHTS. The rarity nodes add up to it.
+const RARITY_SHIFT_FULL := 1.0
+## A summed RARITY_SHIFT this close to RARITY_SHIFT_FULL counts as full, so float sums reach it.
+const RARITY_SHIFT_EPSILON := 0.000001
 ## Most enemies alive in the arena at once before SPAWN_LIMIT skills.
 const BASE_SPAWN_LIMIT := 5
-## The spawn limit never goes above this, however many SPAWN_LIMIT ranks are bought. Arena
-## decorations keep free tiles for this many enemies (ArenaDecor.max_blocked, P2-11).
-const MAX_SPAWN_LIMIT := 12
+## The spawn limit with every SPAWN_LIMIT rank bought (P4-14: +2 per main arm, +5 in the rift
+## arm). Arena decorations keep free tiles for this many enemies (ArenaDecor.max_blocked, P2-11).
+const MAX_SPAWN_LIMIT := 20
 ## Added before rounding the spawn limit down, so float sums like 0.1 x 10 ranks reach 1.
 const SPAWN_LIMIT_EPSILON := 0.000001
 ## Chance that a defeat in the special area also drops a rift drop, by CreatureDef.Tier
@@ -104,8 +115,22 @@ static func default_area_difficulty(order: int) -> float:
 	return pow(AREA_DIFFICULTY_STEP, maxi(order, 1) - 1)
 
 
+## Rainbow chance of one spawn: the base chance times `skill_mult` (RAINBOW_CHANCE skills and
+## any area boost), never above MAX_RAINBOW_CHANCE.
 static func rainbow_chance(skill_mult: float = 1.0) -> float:
-	return clampf(BASE_RAINBOW_CHANCE * skill_mult, 0.0, 1.0)
+	return clampf(BASE_RAINBOW_CHANCE * skill_mult, 0.0, MAX_RAINBOW_CHANCE)
+
+
+## Rainbow chance of a spawn in an area with rainbow boost `area_boost`, with `skill_bonus`
+## summed RAINBOW_CHANCE bonus (designer, 2026-12-21). The area boost sets the starting chance
+## (BASE_RAINBOW_CHANCE x area_boost, never above the cap); the skill bonus then moves it
+## linearly to MAX_RAINBOW_CHANCE, reached exactly at RAINBOW_BONUS_FULL. So every rainbow rank
+## raises the chance in every area until all are owned. With no area boost this is the same as
+## rainbow_chance(1 + skill_bonus).
+static func area_rainbow_chance(skill_bonus: float = 0.0, area_boost: float = 1.0) -> float:
+	var start := clampf(BASE_RAINBOW_CHANCE * area_boost, 0.0, MAX_RAINBOW_CHANCE)
+	var t := clampf(skill_bonus / RAINBOW_BONUS_FULL, 0.0, 1.0)
+	return clampf(start + (MAX_RAINBOW_CHANCE - start) * t, 0.0, MAX_RAINBOW_CHANCE)
 
 
 ## Chance that a defeated enemy of `tier` in the special area also drops a rift drop.
@@ -150,23 +175,36 @@ static func spread_angles(count: int = SPREAD_SHOTS, arc: float = SPREAD_ARC) ->
 	return out
 
 
-## Picks a tier index from `roll` (0 to 1) using SPAWN_TIER_WEIGHTS.
-## `available[tier]` says whether the pool has any creature of that tier; others are skipped.
-## Returns -1 when no tier is available.
-static func pick_spawn_tier(roll: float, available: Array[bool]) -> int:
-	var total := 0.0
+## Spawn weight of each tier (common, uncommon, rare) with `shift` summed RARITY_SHIFT value
+## (P4-14): moves linearly from SPAWN_TIER_WEIGHTS (no shift) to MAX_SPAWN_TIER_WEIGHTS
+## (RARITY_SHIFT_FULL or more), clamped at both ends.
+static func spawn_tier_weights(shift: float = 0.0) -> Array[float]:
+	var t := clampf(shift / RARITY_SHIFT_FULL, 0.0, 1.0)
+	if t >= 1.0 - RARITY_SHIFT_EPSILON:
+		t = 1.0
+	var out: Array[float] = []
 	for tier in SPAWN_TIER_WEIGHTS.size():
+		out.append(lerpf(SPAWN_TIER_WEIGHTS[tier], MAX_SPAWN_TIER_WEIGHTS[tier], t))
+	return out
+
+
+## Picks a tier index from `roll` (0 to 1) using `weights` (default SPAWN_TIER_WEIGHTS; the
+## game passes Stats.spawn_tier_weights()). `available[tier]` says whether the pool has any
+## creature of that tier; others are skipped. Returns -1 when no tier is available.
+static func pick_spawn_tier(roll: float, available: Array[bool], weights: Array[float] = SPAWN_TIER_WEIGHTS) -> int:
+	var total := 0.0
+	for tier in weights.size():
 		if tier < available.size() and available[tier]:
-			total += SPAWN_TIER_WEIGHTS[tier]
+			total += weights[tier]
 	if total <= 0.0:
 		return -1
 	var target := clampf(roll, 0.0, 1.0) * total
 	var last := -1
-	for tier in SPAWN_TIER_WEIGHTS.size():
+	for tier in weights.size():
 		if tier >= available.size() or not available[tier]:
 			continue
 		last = tier
-		if target < SPAWN_TIER_WEIGHTS[tier]:
+		if target < weights[tier]:
 			return tier
-		target -= SPAWN_TIER_WEIGHTS[tier]
+		target -= weights[tier]
 	return last

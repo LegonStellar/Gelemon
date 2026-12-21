@@ -1,0 +1,23 @@
+[gd_resource type="Resource" script_class="SkillNodeDef" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/skill_effect.gd" id="1_eff"]
+[ext_resource type="Script" path="res://scripts/data/skill_node_def.gd" id="2_def"]
+
+[sub_resource type="Resource" id="Resource_e0"]
+script = ExtResource("1_eff")
+kind = 0
+stat = &"fire_rate"
+scope = 1
+scope_id = &"lagoon"
+value_per_rank = 0.08
+
+[resource]
+script = ExtResource("2_def")
+id = &"lagoon_volley"
+display_name = "Tide Volley"
+description = "+8% fire rate for Azure Lagoon creatures."
+tree_position = Vector2i(5, 1)
+prerequisites = Array[StringName]([&"lagoon_stride"])
+cost_material = &"tide_pearl"
+base_cost = 20
+effects = Array[ExtResource("1_eff")]([SubResource("Resource_e0")])

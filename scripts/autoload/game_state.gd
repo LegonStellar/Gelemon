@@ -278,19 +278,30 @@ func to_dict() -> Dictionary:
 
 func from_dict(data: Dictionary) -> void:
 	creatures.clear()
+	# Creature ids the game no longer has are dropped (P5-5), like unknown skill ids.
 	for key in data.get("creatures", {}):
+		if Content.creature(StringName(key)) == null:
+			continue
 		var e: Dictionary = data.creatures[key]
 		creatures[StringName(key)] = {
-			"level": int(e.get("level", 1)),
-			"xp": float(e.get("xp", 0.0)),
+			"level": clampi(int(e.get("level", 1)), 1, StatMath.MAX_LEVEL),
+			"xp": maxf(float(e.get("xp", 0.0)), 0.0),
 			"rainbow": bool(e.get("rainbow", false)),
 		}
-	team_slots = int(data.get("team_slots", 1))
+	team_slots = clampi(int(data.get("team_slots", 1)), 1, MAX_TEAM_SLOTS)
 	team.assign(Array(data.get("team", [])).map(func(s): return StringName(s)))
 	team.resize(team_slots)
+	# A slot keeps only a known, unlocked creature that is in no earlier slot (P5-5).
 	for i in team.size():
-		if team[i] == null:
-			team[i] = &""
+		var id: StringName = team[i]
+		if id != &"" and (not is_unlocked(id) or team.find(id) < i):
+			id = &""
+		team[i] = id
+	# The team is never empty: with no usable member left, the starter comes back (new-game value).
+	if team_members().is_empty():
+		if not is_unlocked(STARTER_CREATURE):
+			creatures[STARTER_CREATURE] = {"level": 1, "xp": 0.0, "rainbow": false}
+		team[0] = STARTER_CREATURE
 	materials.clear()
 	for key in data.get("materials", {}):
 		materials[StringName(key)] = int(data.materials[key])
@@ -304,7 +315,25 @@ func from_dict(data: Dictionary) -> void:
 	for id in start_skill_ids():
 		if skill_rank(id) < 1:
 			skills[id] = 1
-	unlocked_areas.assign(Array(data.get("unlocked_areas", [STARTER_AREA])).map(func(s): return StringName(s)))
-	current_area = StringName(data.get("current_area", STARTER_AREA))
+	_load_areas(data)
 	completed = bool(data.get("completed", false))
 	EventBus.team_changed.emit()
+
+
+## Reads unlocked_areas and current_area from save data (P5-5). Area ids the game does not know
+## are dropped, the starter area is always unlocked, an area whose unlock node is owned is
+## unlocked, and a current area that is not unlocked falls back to the starter area, so the
+## arena always has a board to build.
+func _load_areas(data: Dictionary) -> void:
+	unlocked_areas.clear()
+	for value: Variant in Array(data.get("unlocked_areas", [])):
+		var id := StringName(str(value))
+		if Content.area(id) != null and not unlocked_areas.has(id):
+			unlocked_areas.append(id)
+	for def in Content.areas_in_order():
+		var owned := def.id == STARTER_AREA or (def.unlock_skill_id != &"" and skill_rank(def.unlock_skill_id) >= 1)
+		if owned and not unlocked_areas.has(def.id):
+			unlocked_areas.append(def.id)
+	current_area = StringName(str(data.get("current_area", STARTER_AREA)))
+	if not unlocked_areas.has(current_area):
+		current_area = STARTER_AREA

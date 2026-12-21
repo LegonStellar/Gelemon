@@ -16,5 +16,5 @@ description = "+10% materials from every drop."
 tree_position = Vector2i(7, 3)
 prerequisites = Array[StringName]([&"lagoon_tier_bounty"])
 cost_material = &"sea_glass"
-base_cost = 23
+base_cost = 54
 effects = Array[ExtResource("1_eff")]([SubResource("Resource_e0")])

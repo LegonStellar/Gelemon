@@ -7,15 +7,15 @@
 script = ExtResource("1_eff")
 kind = 0
 stat = &"damage"
-value_per_rank = 0.25
+value_per_rank = 50.0
 
 [resource]
 script = ExtResource("2_def")
 id = &"rift_fury"
 display_name = "Prism Fury"
-description = "+25% damage for every creature."
+description = "+5,000% damage for every creature."
 tree_position = Vector2i(-3, -9)
 prerequisites = Array[StringName]([&"rift_rare_power"])
 cost_material = &"prism_shard"
-base_cost = 11
+base_cost = 42
 effects = Array[ExtResource("1_eff")]([SubResource("Resource_e0")])

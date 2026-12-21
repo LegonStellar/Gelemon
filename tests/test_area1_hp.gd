@@ -13,11 +13,11 @@ func test_forest_creatures_have_tiered_base_hp() -> void:
 		assert_float(def.hp).is_equal(BASE_HP_BY_TIER[def.tier])
 
 
-func test_step_is_four_and_drives_difficulty() -> void:
-	assert_float(StatMath.AREA_DIFFICULTY_STEP).is_equal(4.0)
+func test_step_is_five_and_drives_difficulty() -> void:
+	assert_float(StatMath.AREA_DIFFICULTY_STEP).is_equal(5.0)
 	assert_float(StatMath.default_area_difficulty(1)).is_equal(1.0)
-	assert_float(StatMath.default_area_difficulty(2)).is_equal(4.0)
-	assert_float(StatMath.default_area_difficulty(6)).is_equal(1024.0)
+	assert_float(StatMath.default_area_difficulty(2)).is_equal(5.0)
+	assert_float(StatMath.default_area_difficulty(6)).is_equal(3125.0)
 
 
 func test_rift_is_order_six_and_uses_the_default_difficulty() -> void:

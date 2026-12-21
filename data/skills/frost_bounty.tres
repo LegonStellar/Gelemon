@@ -18,5 +18,5 @@ description = "+15% materials from drops in Frostveil Peaks."
 tree_position = Vector2i(-7, -1)
 prerequisites = Array[StringName]([&"sixth_slot"])
 cost_material = &"frost_fang"
-base_cost = 15
+base_cost = 68
 effects = Array[ExtResource("1_eff")]([SubResource("Resource_e0")])

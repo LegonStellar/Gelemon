@@ -19,5 +19,5 @@ description = "+10% fire rate for common creatures."
 tree_position = Vector2i(-2, 7)
 prerequisites = Array[StringName]([&"forest_volley"])
 cost_material = &"leaf_fiber"
-base_cost = 24
+base_cost = 342
 effects = Array[ExtResource("1_eff")]([SubResource("Resource_e0")])

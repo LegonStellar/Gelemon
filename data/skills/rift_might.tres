@@ -7,7 +7,7 @@
 script = ExtResource("1_eff")
 kind = 0
 stat = &"damage"
-value_per_rank = 0.15
+value_per_rank = 30.0
 
 [sub_resource type="Resource" id="Resource_e1"]
 script = ExtResource("1_eff")
@@ -31,10 +31,10 @@ value_per_rank = 0.15
 script = ExtResource("2_def")
 id = &"rift_might"
 display_name = "Prism Might"
-description = "+15% damage, fire rate, range and move speed for every creature per rank."
+description = "+3,000% damage and +15% fire rate, range and move speed for every creature per rank."
 tree_position = Vector2i(0, -6)
 prerequisites = Array[StringName]([&"rift_spark"])
 cost_material = &"prism_shard"
-base_cost = 5
+base_cost = 19
 max_rank = 2
 effects = Array[ExtResource("1_eff")]([SubResource("Resource_e0"), SubResource("Resource_e1"), SubResource("Resource_e2"), SubResource("Resource_e3")])

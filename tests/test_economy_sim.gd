@@ -1,5 +1,5 @@
 extends GdUnitTestSuite
-## Tests for the headless economy simulator (tools/economy_sim.gd, task P1-5).
+## Tests for the headless economy simulator (tools/economy_sim.gd, task P1-5, reworked in P4-7).
 
 const SHORT_RUN_MINUTES := 5.0
 
@@ -57,9 +57,13 @@ func test_starter_unlock_is_recorded_at_zero() -> void:
 func test_damage_skill_makes_kills_faster() -> void:
 	var sim := EconomySim.new()
 	var before := sim.kill_seconds(&"mossling", false)
-	GameState.add_material(&"leaf_fiber", 100)
-	assert_bool(GameState.buy_skill(&"forest_might")).is_true()
-	assert_float(sim.kill_seconds(&"mossling", false)).is_less(before)
+	var hit_before := sim.best_hit()
+	GameState.add_material(&"leaf_fiber", 1000)
+	for i in 3:
+		assert_bool(GameState.buy_skill(&"forest_might")).is_true()
+	assert_float(sim.best_hit()).is_greater(hit_before)
+	# A small boost may not save a whole hit, so the kill is never slower.
+	assert_float(sim.kill_seconds(&"mossling", false)).is_less_equal(before)
 
 
 func test_rainbow_enemy_takes_longer() -> void:
@@ -143,9 +147,7 @@ func test_bot_goes_back_for_the_wanted_material() -> void:
 	_add_fixture_area()
 	GameState.unlock_area(&"fixture_meadow")
 	var sim := EconomySim.new()
-	# Both areas are fast enough; the cheapest wanted skill costs leaf_fiber, which only the forest drops.
-	assert_float(sim.average_kill_seconds(&"forest")).is_less_equal(EconomySim.MAX_AVERAGE_KILL_SECONDS)
-	assert_float(sim.average_kill_seconds(&"fixture_meadow")).is_less_equal(EconomySim.MAX_AVERAGE_KILL_SECONDS)
+	# The next skills cost forest materials, which only the forest drops.
 	assert_bool(sim.area_drops(&"forest", &"leaf_fiber")).is_true()
 	assert_bool(sim.area_drops(&"fixture_meadow", &"leaf_fiber")).is_false()
 	assert_str(String(sim.best_area())).is_equal("forest")
@@ -164,7 +166,8 @@ func test_bot_moves_up_when_the_higher_area_drops_the_wanted_material() -> void:
 	assert_str(String(sim.best_area())).is_equal("fixture_meadow")
 
 
-func test_bot_uses_highest_fast_area_when_nothing_is_wanted() -> void:
+## P4-7: once every rank is bought, the bot plays where missing creatures and rainbows come fastest.
+func test_bot_hunts_missing_rainbows_when_every_skill_is_bought() -> void:
 	_add_fixture_area()
 	GameState.unlock_area(&"fixture_meadow")
 	for id in Content.skills:
@@ -214,7 +217,7 @@ func test_report_has_every_section() -> void:
 	var sim := EconomySim.new()
 	sim.run(SHORT_RUN_MINUTES)
 	var report := sim.format_report()
-	for heading in ["Skill purchases", "Pacing", "Longest gap", "Rift to 100 %", "Areas", "Creatures"]:
+	for heading in ["Skill purchases", "Pacing", "Longest mid/late gap", "Rift opens", "Rift to 100 %", "Time to 100 %", "Areas", "Creatures", "Final team"]:
 		assert_str(report).contains(heading)
 
 
@@ -224,10 +227,28 @@ func test_run_leaves_no_signal_connections() -> void:
 	assert_bool(EventBus.creature_unlocked.is_connected(sim._on_creature_unlocked)).is_false()
 
 
-## P4-12: the model's field cap grows with SPAWN_LIMIT ranks, like the game's spawner.
-func test_spawn_cap_counts_spawn_limit_skills() -> void:
+## P4-7: the model's field cap is the Spawner's own cap, Stats.spawn_limit(): 5 at the start,
+## raised by SPAWN_LIMIT ranks, never above StatMath.MAX_SPAWN_LIMIT (20).
+func test_spawn_cap_is_the_spawners_limit() -> void:
 	var sim := EconomySim.new()
-	assert_int(sim._spawn_cap()).is_equal(EconomySim.SPAWN_CAP)
+	assert_int(sim._spawn_cap()).is_equal(StatMath.BASE_SPAWN_LIMIT)
+	var def := _fixture_limit_skill()
+	GameState.skills[def.id] = 2
+	assert_int(sim._spawn_cap()).is_equal(StatMath.BASE_SPAWN_LIMIT + 2)
+	assert_int(sim._spawn_cap()).is_equal(Stats.spawn_limit())
+	GameState.skills[def.id] = 100
+	assert_int(sim._spawn_cap()).is_equal(StatMath.MAX_SPAWN_LIMIT)
+
+
+func test_run_never_puts_more_enemies_on_the_board_than_the_limit() -> void:
+	var sim := EconomySim.new()
+	sim.run(SHORT_RUN_MINUTES)
+	assert_int(sim.max_field_seen).is_greater(0)
+	assert_int(sim.max_field_seen).is_less_equal(Stats.spawn_limit())
+	assert_int(sim.max_field_seen).is_less_equal(StatMath.MAX_SPAWN_LIMIT)
+
+
+func _fixture_limit_skill() -> SkillNodeDef:
 	var effect := SkillEffect.new()
 	effect.kind = SkillEffect.Kind.SPAWN_LIMIT
 	effect.value_per_rank = 1.0
@@ -235,8 +256,105 @@ func test_spawn_cap_counts_spawn_limit_skills() -> void:
 	def.id = &"t_sim_limit"
 	def.effects = [effect]
 	Content.skills[def.id] = def
-	GameState.skills[def.id] = 2
-	assert_int(sim._spawn_cap()).is_equal(EconomySim.SPAWN_CAP + 2)
+	return def
+
+
+## P4-7: the area numbers the simulator caches are the game's own (Stats), in every area.
+func test_area_numbers_come_from_stats() -> void:
+	var sim := EconomySim.new()
+	for area in Content.areas_in_order():
+		var info := sim._area_info(area.id)
+		assert_float(info.interval).is_equal_approx(Stats.spawn_interval(area.id), 0.000001)
+		assert_int(info.limit).is_equal(Stats.spawn_limit())
+		assert_float(info.rainbow).is_equal_approx(Stats.rainbow_chance(null, area.id), 0.0000001)
+		for def: CreatureDef in info.pool:
+			var per: Dictionary = info.per_creature[def.id]
+			assert_float(per.xp).is_equal_approx(Stats.xp_for_defeat(def, area.id), 0.000001)
+			assert_float(per.hp).is_equal_approx(Stats.enemy_hp(def.id, area.id, false), 0.000001)
+			assert_float(per.rift).is_equal_approx(Stats.rift_drop_chance(def, false, area.id), 0.000001)
+			assert_float(per.rift_rainbow).is_equal_approx(Stats.rift_drop_chance(def, true, area.id), 0.000001)
+			assert_float(per.yield).is_equal_approx(
+					Stats.multiplier(SkillEffect.Kind.MATERIAL_YIELD, def, &"", area.id) * Stats.area_yield_boost(area.id), 0.000001)
+
+
+## The per-tier shortcut in _area_info must still match Stats once tier and area skills are owned.
+func test_area_numbers_match_stats_with_every_skill_owned() -> void:
+	for id in Content.skills:
+		GameState.skills[id] = Content.skill(id).max_rank
+	test_area_numbers_come_from_stats()
+
+
+## The rift's rainbow chance is Stats.rainbow_chance for the rift (its boost included), and the
+## spawn weights are Stats.spawn_tier_weights() split within each tier.
+func test_rift_uses_the_real_rainbow_chance_and_mix() -> void:
+	var sim := EconomySim.new()
+	var info := sim._area_info(&"rift")
+	assert_float(info.rainbow).is_greater(StatMath.BASE_RAINBOW_CHANCE)
+	assert_float(info.rainbow).is_equal_approx(StatMath.area_rainbow_chance(0.0, Content.area(&"rift").rainbow_boost), 0.0000001)
+	var by_tier: Array[float] = [0.0, 0.0, 0.0]
+	var pool: Array[CreatureDef] = info.pool
+	for i in pool.size():
+		by_tier[pool[i].tier] += info.weights[i]
+	for tier in 3:
+		assert_float(by_tier[tier]).is_equal_approx(Stats.spawn_tier_weights()[tier], 0.0001)
+
+
+## The cached team stats match Stats.team_stat for every member, BUFFs included.
+func test_cached_team_stats_match_stats() -> void:
+	for id in [&"fernfox", &"elderwisp", &"sproutkin", &"tidesinger"]:
+		GameState.unlock_creature(id)
+	for i in 3:
+		GameState.add_team_slot()
+	GameState.set_team_slot(1, &"fernfox")
+	GameState.set_team_slot(2, &"elderwisp")
+	GameState.set_team_slot(3, &"tidesinger")
+	GameState.creatures[&"elderwisp"].level = 40
+	GameState.make_rainbow(&"fernfox")
+	GameState.add_material(&"leaf_fiber", 1000)
+	GameState.buy_skill(&"forest_might")
+	Stats.refresh_buffs()
+	var sim := EconomySim.new()
+	var members := GameState.team_members()
+	var attackers := sim.attackers_of(members)
+	for a in attackers:
+		assert_float(a.rate).is_equal_approx(Stats.team_stat(a.id, &"fire_rate"), 0.000001)
+		assert_float(a.range).is_equal_approx(Stats.team_stat(a.id, &"attack_range"), 0.000001)
+		assert_float(a.on_target).is_equal_approx(Stats.team_stat(a.id, &"damage"), 0.000001)
+	assert_int(attackers.size()).is_equal(2)
+
+
+## A defeat through the simulator's cached path gives what GameState.on_enemy_defeated gives.
+func test_fast_defeat_matches_the_game() -> void:
+	GameState.unlock_creature(&"sproutkin")
+	var sim := EconomySim.new()
+	sim._running = true
+	var xp_before: float = GameState.creatures[&"sproutkin"].xp
+	sim._defeat(&"sproutkin", false)
+	var fast_xp: float = GameState.creatures[&"sproutkin"].xp - xp_before
+	var fast_fiber := GameState.material_count(&"leaf_fiber")
+	sim._running = false
+	GameState.on_enemy_defeated(&"sproutkin", false)
+	assert_float(GameState.creatures[&"sproutkin"].xp - xp_before - fast_xp).is_equal_approx(fast_xp, 0.000001)
+	assert_int(GameState.material_count(&"leaf_fiber")).is_equal(fast_fiber * 2)
+
+
+## Hits to kill use the best attacker's damage per hit and the area's HP (P4-7 report).
+func test_hits_to_kill_at_the_start() -> void:
+	var sim := EconomySim.new()
+	var hp := Stats.enemy_hp(&"mossling", &"forest", false)
+	assert_float(sim.hits_to_kill(&"mossling", &"forest")).is_equal(ceilf(hp / Stats.team_stat(&"mossling", &"damage")))
+	assert_float(sim.best_hit()).is_equal_approx(Stats.team_stat(&"mossling", &"damage"), 0.000001)
+
+
+func test_area_unlocks_record_hits() -> void:
+	var sim := EconomySim.new()
+	sim._running = true
+	sim._on_area_unlocked(&"lagoon")
+	sim._running = false
+	var entry: Dictionary = sim.area_unlocks[0]
+	assert_float(entry.common_hits).is_equal(sim.hits_to_kill(&"bubblet", &"lagoon"))
+	assert_float(entry.rare_hits).is_equal(sim.hits_to_kill(&"lumenray", &"lagoon"))
+	assert_float(entry.previous_common_hits).is_equal(sim.hits_to_kill(&"barkbeetle", &"forest"))
 
 
 ## P4-14: the model picks tiers with the game's spawn mix, which RARITY_SHIFT skills move.

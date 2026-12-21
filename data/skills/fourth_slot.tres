@@ -16,5 +16,5 @@ description = "Adds a team slot."
 tree_position = Vector2i(-7, 7)
 prerequisites = Array[StringName]([&"desert_reach"])
 cost_material = &"scarab_shell"
-base_cost = 10
+base_cost = 23
 effects = Array[ExtResource("1_eff")]([SubResource("Resource_e0")])

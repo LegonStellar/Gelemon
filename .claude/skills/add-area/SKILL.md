@@ -10,7 +10,7 @@ description: Add a Gelemon area with its 7 creatures and 3 materials as data. Us
 3. Create 7 creatures with the `add-creature` skill: 4 common, 2 uncommon, 1 rare, themed on the area. Any fantasy creature fits.
    - Exactly one of the 7 is a BUFF creature (DESIGN.md, Creatures), with its `buffs` as data like `fernfox.tres`. The other 6 attack. `tests/test_buff_style.gd::test_each_main_area_has_one_buff_creature` checks this.
 4. Create `data/areas/<id>.tres` (copy `forest.tres`):
-   - `order` 1 to 5, leave `difficulty` unset (0): `AreaDef.enemy_difficulty()` then uses `StatMath.default_area_difficulty(order)` = STEP^(order-1) (STEP is 4.0: 1, 4, 16, 64, 256, and 1024 for the rift)
+   - `order` 1 to 5, leave `difficulty` unset (0): `AreaDef.enemy_difficulty()` then uses `StatMath.default_area_difficulty(order)` = STEP^(order-1) (STEP is 5.0 since P4-7: 1, 5, 25, 125, 625, and 3125 for the rift)
    - `creature_ids` (7), `material_ids` (3, index = tier), `tile_ramp`
      (the special area lists no creatures and one material: its rift drop, P4-11)
    - leave `xp_boost`, `rainbow_boost` and `yield_boost` at 1: only the special area (rift) has endgame boosts (P4-6, `tests/test_rift.gd` checks it)

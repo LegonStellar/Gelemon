@@ -19,5 +19,5 @@ description = "+8% range for Sunscar Dunes creatures."
 tree_position = Vector2i(-6, 6)
 prerequisites = Array[StringName]([&"desert_stride"])
 cost_material = &"scarab_shell"
-base_cost = 5
+base_cost = 12
 effects = Array[ExtResource("1_eff")]([SubResource("Resource_e0")])

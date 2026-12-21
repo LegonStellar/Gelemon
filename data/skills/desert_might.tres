@@ -9,16 +9,16 @@ kind = 0
 stat = &"damage"
 scope = 1
 scope_id = &"desert"
-value_per_rank = 0.08
+value_per_rank = 1.5
 
 [resource]
 script = ExtResource("2_def")
 id = &"desert_might"
 display_name = "Dune Might"
-description = "+8% damage for Sunscar Dunes creatures per rank."
+description = "+150% damage for Sunscar Dunes creatures per rank."
 tree_position = Vector2i(-2, 2)
 prerequisites = Array[StringName]([&"dune_passage"])
 cost_material = &"dune_grit"
-base_cost = 5
+base_cost = 42
 max_rank = 3
 effects = Array[ExtResource("1_eff")]([SubResource("Resource_e0")])

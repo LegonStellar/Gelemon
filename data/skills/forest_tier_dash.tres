@@ -19,5 +19,5 @@ description = "+10% move speed for rare creatures."
 tree_position = Vector2i(-2, 11)
 prerequisites = Array[StringName]([&"forest_dash"])
 cost_material = &"amber_sap"
-base_cost = 26
+base_cost = 45
 effects = Array[ExtResource("1_eff")]([SubResource("Resource_e0")])

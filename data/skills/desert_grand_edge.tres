@@ -7,15 +7,15 @@
 script = ExtResource("1_eff")
 kind = 0
 stat = &"damage"
-value_per_rank = 0.05
+value_per_rank = 0.91
 
 [resource]
 script = ExtResource("2_def")
 id = &"desert_grand_edge"
 display_name = "Grand Edge"
-description = "+5% damage for every creature."
+description = "+91% damage for every creature."
 tree_position = Vector2i(-5, 8)
 prerequisites = Array[StringName]([&"desert_tier_edge"])
 cost_material = &"scarab_shell"
-base_cost = 6
+base_cost = 14
 effects = Array[ExtResource("1_eff")]([SubResource("Resource_e0")])

@@ -3,9 +3,10 @@ extends SceneTree
 ## upgrade was bought, when areas unlocked and how long the rift took to reach 100 %.
 ##
 ## Usage:
-##   "$GODOT_BIN" --headless --path . --script res://tools/simulate.gd -- --minutes 180
+##   "$GODOT_BIN" --headless --path . --script res://tools/simulate.gd -- --minutes 300
 ## Options (after "--"):
-##   --minutes N   simulated minutes to play (default 180); stops early at 100 %
+##   --minutes N   simulated minutes to play (default 300); stops early at 100 %
+##   --brief       leave the list of every purchase out of the report
 ##   --seed N      random seed (default 1); the same seed gives the same run
 ##   --json PATH   also write the results as JSON (res://, user:// or a file system path)
 ##
@@ -14,7 +15,7 @@ extends SceneTree
 ## simulator is loaded at runtime instead of named here.
 
 const SIM_PATH := "res://tools/economy_sim.gd"
-const DEFAULT_MINUTES := 180.0
+const DEFAULT_MINUTES := 300.0
 const DEFAULT_SEED := 1
 
 var _started: bool = false
@@ -34,7 +35,7 @@ func _process(_delta: float) -> bool:
 	var sim: RefCounted = sim_script.new()
 	sim.set("seed_value", options.seed)
 	var result: Dictionary = sim.call("run", options.minutes)
-	print(sim.call("format_report"))
+	print(sim.call("format_report", not options.brief))
 	if options.json != "":
 		var file := FileAccess.open(options.json, FileAccess.WRITE)
 		if file == null:
@@ -50,11 +51,15 @@ func _process(_delta: float) -> bool:
 
 ## Returns { minutes, seed, json } or { error } for bad input.
 func _parse_args(args: PackedStringArray) -> Dictionary:
-	var options := {"minutes": DEFAULT_MINUTES, "seed": DEFAULT_SEED, "json": ""}
+	var options := {"minutes": DEFAULT_MINUTES, "seed": DEFAULT_SEED, "json": "", "brief": false}
 	var i := 0
 	while i < args.size():
 		var key := args[i]
 		var value := args[i + 1] if i + 1 < args.size() else ""
+		if key == "--brief":
+			options.brief = true
+			i += 1
+			continue
 		match key:
 			"--minutes":
 				if not value.is_valid_float() or value.to_float() <= 0.0:
@@ -69,7 +74,7 @@ func _parse_args(args: PackedStringArray) -> Dictionary:
 					return {"error": "--json needs a path"}
 				options.json = value
 			_:
-				return {"error": "Unknown option %s. Use --minutes N, --seed N, --json PATH." % key}
+				return {"error": "Unknown option %s. Use --minutes N, --seed N, --json PATH, --brief." % key}
 		i += 2
 	return options
 

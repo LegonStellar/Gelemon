@@ -18,5 +18,5 @@ description = "+3% power for the Azure Lagoon BUFF creature."
 tree_position = Vector2i(11, 1)
 prerequisites = Array[StringName]([&"lagoon_glimmer"])
 cost_material = &"abyss_coral"
-base_cost = 8
+base_cost = 5
 effects = Array[ExtResource("1_eff")]([SubResource("Resource_e0")])

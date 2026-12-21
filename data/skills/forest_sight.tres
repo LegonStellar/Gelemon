@@ -19,5 +19,5 @@ description = "+8% range for Whisperwood creatures."
 tree_position = Vector2i(1, 9)
 prerequisites = Array[StringName]([&"forest_tempo"])
 cost_material = &"amber_sap"
-base_cost = 22
+base_cost = 38
 effects = Array[ExtResource("1_eff")]([SubResource("Resource_e0")])

@@ -19,5 +19,5 @@ description = "+8% fire rate for Cinder Crater creatures."
 tree_position = Vector2i(3, -3)
 prerequisites = Array[StringName]([&"volcano_might"])
 cost_material = &"ash_flake"
-base_cost = 8
+base_cost = 87
 effects = Array[ExtResource("1_eff")]([SubResource("Resource_e0")])

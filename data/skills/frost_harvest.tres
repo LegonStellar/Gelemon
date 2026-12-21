@@ -18,6 +18,6 @@ description = "+15% materials from drops in Frostveil Peaks per rank."
 tree_position = Vector2i(-3, -1)
 prerequisites = Array[StringName]([&"frost_rhythm"])
 cost_material = &"snow_crystal"
-base_cost = 10
+base_cost = 104
 max_rank = 2
 effects = Array[ExtResource("1_eff")]([SubResource("Resource_e0")])

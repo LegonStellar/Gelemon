@@ -8,8 +8,9 @@ const MAX_LEVEL := 100
 const LEVEL_STEP := 0.04
 const XP_BASE := 10.0
 const XP_GROWTH := 1.05
-## XP for one defeat, by CreatureDef.Tier (common, uncommon, rare). Tuned in task P4-7.
-const XP_PER_DEFEAT: Array[float] = [5.0, 15.0, 50.0]
+## XP for one defeat, by CreatureDef.Tier (common, uncommon, rare). Tuned in P4-7: low, so
+## levels come mostly from playing newer areas, not from farming the forest.
+const XP_PER_DEFEAT: Array[float] = [1.0, 2.0, 5.0]
 const RAINBOW_TEAM_MULT := 1.5
 ## Each level of a BUFF creature adds this share of its base bonus (the part of the
 ## multiplier above x1). Smaller than LEVEL_STEP. Tuned in task P4-7.
@@ -22,8 +23,9 @@ const MAX_RAINBOW_CHANCE := 1.0 / 100.0
 ## Summed RAINBOW_CHANCE bonus of every rainbow node: it takes any area to MAX_RAINBOW_CHANCE.
 const RAINBOW_BONUS_FULL := MAX_RAINBOW_CHANCE / BASE_RAINBOW_CHANCE - 1.0
 ## Enemy HP grows by this factor per area (each new area is this much tougher than the last).
-## The rift, the sixth area, follows the same rule. Placeholder: tuned later in task P4-7.
-const AREA_DIFFICULTY_STEP := 4.0
+## The rift, the sixth area, follows the same rule. Tuned in P4-7 (was 4): with 5, a new
+## area's commons take 3 to 5 hits at unlock and the last area's commons one hit.
+const AREA_DIFFICULTY_STEP := 5.0
 ## Seconds between enemy spawns before SPAWN_RATE skills.
 const BASE_SPAWN_INTERVAL := 1.5
 ## The spawner never goes faster than this, however many SPAWN_RATE ranks are bought.

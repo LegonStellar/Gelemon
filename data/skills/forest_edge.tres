@@ -9,15 +9,15 @@ kind = 0
 stat = &"damage"
 scope = 1
 scope_id = &"forest"
-value_per_rank = 0.08
+value_per_rank = 0.02
 
 [resource]
 script = ExtResource("2_def")
 id = &"forest_edge"
 display_name = "Grove Edge"
-description = "+8% damage for Whisperwood creatures."
+description = "+2% damage for Whisperwood creatures."
 tree_position = Vector2i(1, 5)
 prerequisites = Array[StringName]([&"forest_stride"])
 cost_material = &"leaf_fiber"
-base_cost = 20
+base_cost = 285
 effects = Array[ExtResource("1_eff")]([SubResource("Resource_e0")])

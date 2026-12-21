@@ -9,7 +9,7 @@ kind = 0
 stat = &"damage"
 scope = 2
 tier = 2
-value_per_rank = 0.2
+value_per_rank = 40.0
 
 [sub_resource type="Resource" id="Resource_e1"]
 script = ExtResource("1_eff")
@@ -39,9 +39,9 @@ value_per_rank = 0.2
 script = ExtResource("2_def")
 id = &"rift_radiance"
 display_name = "Prism Radiance"
-description = "+20% damage, fire rate, range and move speed for rare creatures."
+description = "+4,000% damage and +20% fire rate, range and move speed for rare creatures."
 tree_position = Vector2i(0, -9)
 prerequisites = Array[StringName]([&"rift_lode"])
 cost_material = &"prism_shard"
-base_cost = 8
+base_cost = 31
 effects = Array[ExtResource("1_eff")]([SubResource("Resource_e0"), SubResource("Resource_e1"), SubResource("Resource_e2"), SubResource("Resource_e3")])

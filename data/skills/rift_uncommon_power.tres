@@ -9,15 +9,15 @@ kind = 0
 stat = &"damage"
 scope = 2
 tier = 1
-value_per_rank = 0.3
+value_per_rank = 60.0
 
 [resource]
 script = ExtResource("2_def")
 id = &"rift_uncommon_power"
 display_name = "Uncommon Power"
-description = "+30% damage for uncommon creatures."
+description = "+6,000% damage for uncommon creatures."
 tree_position = Vector2i(-1, -9)
 prerequisites = Array[StringName]([&"rift_radiance"])
 cost_material = &"prism_shard"
-base_cost = 9
+base_cost = 34
 effects = Array[ExtResource("1_eff")]([SubResource("Resource_e0")])

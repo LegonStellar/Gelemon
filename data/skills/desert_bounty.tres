@@ -18,5 +18,5 @@ description = "+15% materials from drops in Sunscar Dunes."
 tree_position = Vector2i(-8, 7)
 prerequisites = Array[StringName]([&"fourth_slot"])
 cost_material = &"scarab_shell"
-base_cost = 15
+base_cost = 35
 effects = Array[ExtResource("1_eff")]([SubResource("Resource_e0")])

@@ -19,5 +19,5 @@ description = "+30% fire rate for uncommon creatures."
 tree_position = Vector2i(1, -10)
 prerequisites = Array[StringName]([&"rift_radiance"])
 cost_material = &"prism_shard"
-base_cost = 9
+base_cost = 34
 effects = Array[ExtResource("1_eff")]([SubResource("Resource_e0")])

@@ -18,5 +18,5 @@ description = "Enemies spawn 8% faster in Cinder Crater."
 tree_position = Vector2i(11, -12)
 prerequisites = Array[StringName]([&"volcano_glimmer"])
 cost_material = &"magma_core"
-base_cost = 8
+base_cost = 6
 effects = Array[ExtResource("1_eff")]([SubResource("Resource_e0")])

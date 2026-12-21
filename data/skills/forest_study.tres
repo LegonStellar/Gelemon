@@ -18,5 +18,5 @@ description = "+15% XP from defeats in Whisperwood."
 tree_position = Vector2i(1, 7)
 prerequisites = Array[StringName]([&"second_slot"])
 cost_material = &"amber_sap"
-base_cost = 15
+base_cost = 26
 effects = Array[ExtResource("1_eff")]([SubResource("Resource_e0")])

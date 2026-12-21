@@ -19,5 +19,5 @@ description = "+8% move speed for Sunscar Dunes creatures."
 tree_position = Vector2i(-5, 5)
 prerequisites = Array[StringName]([&"desert_call"])
 cost_material = &"dune_grit"
-base_cost = 16
+base_cost = 135
 effects = Array[ExtResource("1_eff")]([SubResource("Resource_e0")])

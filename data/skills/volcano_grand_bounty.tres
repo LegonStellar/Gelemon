@@ -16,5 +16,5 @@ description = "+10% materials from every drop."
 tree_position = Vector2i(10, -7)
 prerequisites = Array[StringName]([&"volcano_tier_bounty"])
 cost_material = &"obsidian_shard"
-base_cost = 23
+base_cost = 86
 effects = Array[ExtResource("1_eff")]([SubResource("Resource_e0")])

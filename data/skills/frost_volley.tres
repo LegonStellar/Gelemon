@@ -19,5 +19,5 @@ description = "+8% fire rate for Frostveil Peaks creatures."
 tree_position = Vector2i(-5, -1)
 prerequisites = Array[StringName]([&"frost_stride"])
 cost_material = &"snow_crystal"
-base_cost = 20
+base_cost = 208
 effects = Array[ExtResource("1_eff")]([SubResource("Resource_e0")])

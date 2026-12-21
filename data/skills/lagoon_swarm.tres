@@ -18,5 +18,5 @@ description = "Enemies spawn 8% faster in Azure Lagoon."
 tree_position = Vector2i(12, -1)
 prerequisites = Array[StringName]([&"lagoon_glimmer"])
 cost_material = &"abyss_coral"
-base_cost = 8
+base_cost = 5
 effects = Array[ExtResource("1_eff")]([SubResource("Resource_e0")])

@@ -16,5 +16,5 @@ description = "Adds a team slot."
 tree_position = Vector2i(7, -7)
 prerequisites = Array[StringName]([&"volcano_reach"])
 cost_material = &"obsidian_shard"
-base_cost = 11
+base_cost = 41
 effects = Array[ExtResource("1_eff")]([SubResource("Resource_e0")])

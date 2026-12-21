@@ -18,5 +18,5 @@ description = "+25% materials from common creatures."
 tree_position = Vector2i(-9, 7)
 prerequisites = Array[StringName]([&"desert_bounty"])
 cost_material = &"scarab_shell"
-base_cost = 19
+base_cost = 44
 effects = Array[ExtResource("1_eff")]([SubResource("Resource_e0")])

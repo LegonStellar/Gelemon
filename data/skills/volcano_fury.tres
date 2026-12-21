@@ -9,16 +9,16 @@ kind = 0
 stat = &"damage"
 scope = 1
 scope_id = &"volcano"
-value_per_rank = 0.08
+value_per_rank = 5.4
 
 [resource]
 script = ExtResource("2_def")
 id = &"volcano_fury"
 display_name = "Cinder Fury"
-description = "+8% damage for Cinder Crater creatures per rank."
+description = "+540% damage for Cinder Crater creatures per rank."
 tree_position = Vector2i(8, -8)
 prerequisites = Array[StringName]([&"fifth_slot"])
 cost_material = &"obsidian_shard"
-base_cost = 14
+base_cost = 53
 max_rank = 2
 effects = Array[ExtResource("1_eff")]([SubResource("Resource_e0")])

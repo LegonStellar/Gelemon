@@ -19,5 +19,5 @@ description = "+8% range for Azure Lagoon creatures."
 tree_position = Vector2i(10, -1)
 prerequisites = Array[StringName]([&"lagoon_tempo"])
 cost_material = &"sea_glass"
-base_cost = 22
+base_cost = 51
 effects = Array[ExtResource("1_eff")]([SubResource("Resource_e0")])

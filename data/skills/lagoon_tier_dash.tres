@@ -19,5 +19,5 @@ description = "+10% move speed for common creatures."
 tree_position = Vector2i(9, 2)
 prerequisites = Array[StringName]([&"lagoon_dash"])
 cost_material = &"sea_glass"
-base_cost = 26
+base_cost = 61
 effects = Array[ExtResource("1_eff")]([SubResource("Resource_e0")])

@@ -19,5 +19,5 @@ description = "+8% range for Cinder Crater creatures."
 tree_position = Vector2i(9, -10)
 prerequisites = Array[StringName]([&"volcano_tempo"])
 cost_material = &"obsidian_shard"
-base_cost = 22
+base_cost = 83
 effects = Array[ExtResource("1_eff")]([SubResource("Resource_e0")])

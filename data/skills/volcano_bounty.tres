@@ -18,5 +18,5 @@ description = "+15% materials from drops in Cinder Crater."
 tree_position = Vector2i(8, -7)
 prerequisites = Array[StringName]([&"fifth_slot"])
 cost_material = &"obsidian_shard"
-base_cost = 15
+base_cost = 56
 effects = Array[ExtResource("1_eff")]([SubResource("Resource_e0")])

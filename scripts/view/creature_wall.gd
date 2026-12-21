@@ -76,6 +76,7 @@ func _ready() -> void:
 	clip_contents = true
 	_rainbow_material = ShaderMaterial.new()
 	_rainbow_material.shader = RAINBOW_PREMUL_SHADER
+	_rainbow_material.set_shader_parameter("rainbow_on", true)
 	_atlas = DrawingBake.new()
 	add_child(_atlas)
 	if pool.is_empty():
@@ -196,6 +197,7 @@ func _bake_atlas() -> void:
 		_slots[def.id] = Rect2(corner, slot_size)
 		var view := CreatureView.new()
 		view.creature = def
+		view.live = true
 		view.hold_pose()
 		view.modulate.a = opacity
 		view.scale = Vector2.ONE * CREATURE_SCALE

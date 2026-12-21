@@ -16,5 +16,5 @@ description = "Unlocks the Cinder Crater."
 tree_position = Vector2i(1, -1)
 prerequisites = Array[StringName]([&"first_slot"])
 cost_material = &"sunstone"
-base_cost = 20
+base_cost = 245
 effects = Array[ExtResource("1_eff")]([SubResource("Resource_eff")])

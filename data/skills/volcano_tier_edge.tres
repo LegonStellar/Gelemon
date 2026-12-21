@@ -9,15 +9,15 @@ kind = 0
 stat = &"damage"
 scope = 2
 tier = 0
-value_per_rank = 0.1
+value_per_rank = 6.7
 
 [resource]
 script = ExtResource("2_def")
 id = &"volcano_tier_edge"
 display_name = "Common Edge"
-description = "+10% damage for common creatures."
+description = "+670% damage for common creatures."
 tree_position = Vector2i(5, -7)
 prerequisites = Array[StringName]([&"volcano_edge"])
 cost_material = &"ash_flake"
-base_cost = 24
+base_cost = 260
 effects = Array[ExtResource("1_eff")]([SubResource("Resource_e0")])

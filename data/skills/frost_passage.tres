@@ -16,5 +16,5 @@ description = "Unlocks the Frostveil Peaks."
 tree_position = Vector2i(-1, 0)
 prerequisites = Array[StringName]([&"first_slot"])
 cost_material = &"magma_core"
-base_cost = 20
+base_cost = 470
 effects = Array[ExtResource("1_eff")]([SubResource("Resource_eff")])

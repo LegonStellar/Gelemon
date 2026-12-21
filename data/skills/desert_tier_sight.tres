@@ -19,5 +19,5 @@ description = "+10% range for uncommon creatures."
 tree_position = Vector2i(-9, 11)
 prerequisites = Array[StringName]([&"desert_sight"])
 cost_material = &"scarab_shell"
-base_cost = 26
+base_cost = 61
 effects = Array[ExtResource("1_eff")]([SubResource("Resource_e0")])

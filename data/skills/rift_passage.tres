@@ -16,5 +16,5 @@ description = "Unlocks The Prism Rift."
 tree_position = Vector2i(0, -1)
 prerequisites = Array[StringName]([&"first_slot"])
 cost_material = &"aurora_shard"
-base_cost = 20
+base_cost = 630
 effects = Array[ExtResource("1_eff")]([SubResource("Resource_eff")])

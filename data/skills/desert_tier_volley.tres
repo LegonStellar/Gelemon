@@ -19,5 +19,5 @@ description = "+10% fire rate for rare creatures."
 tree_position = Vector2i(-7, 5)
 prerequisites = Array[StringName]([&"desert_volley"])
 cost_material = &"dune_grit"
-base_cost = 24
+base_cost = 202
 effects = Array[ExtResource("1_eff")]([SubResource("Resource_e0")])

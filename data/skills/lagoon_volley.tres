@@ -19,5 +19,5 @@ description = "+8% fire rate for Azure Lagoon creatures."
 tree_position = Vector2i(5, 1)
 prerequisites = Array[StringName]([&"lagoon_stride"])
 cost_material = &"tide_pearl"
-base_cost = 20
+base_cost = 192
 effects = Array[ExtResource("1_eff")]([SubResource("Resource_e0")])

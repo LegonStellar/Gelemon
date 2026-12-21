@@ -16,5 +16,5 @@ description = "Unlocks the Sunscar Dunes."
 tree_position = Vector2i(-1, 1)
 prerequisites = Array[StringName]([&"first_slot"])
 cost_material = &"abyss_coral"
-base_cost = 20
+base_cost = 130
 effects = Array[ExtResource("1_eff")]([SubResource("Resource_eff")])

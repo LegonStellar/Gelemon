@@ -9,16 +9,16 @@ kind = 0
 stat = &"damage"
 scope = 1
 scope_id = &"forest"
-value_per_rank = 0.08
+value_per_rank = 0.02
 
 [resource]
 script = ExtResource("2_def")
 id = &"forest_fury"
 display_name = "Grove Fury"
-description = "+8% damage for Whisperwood creatures per rank."
+description = "+2% damage for Whisperwood creatures per rank."
 tree_position = Vector2i(0, 8)
 prerequisites = Array[StringName]([&"second_slot"])
 cost_material = &"amber_sap"
-base_cost = 14
+base_cost = 24
 max_rank = 2
 effects = Array[ExtResource("1_eff")]([SubResource("Resource_e0")])

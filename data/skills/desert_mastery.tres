@@ -9,7 +9,7 @@ kind = 0
 stat = &"damage"
 scope = 1
 scope_id = &"desert"
-value_per_rank = 0.06
+value_per_rank = 1.1
 
 [sub_resource type="Resource" id="Resource_e1"]
 script = ExtResource("1_eff")
@@ -39,9 +39,9 @@ value_per_rank = 0.06
 script = ExtResource("2_def")
 id = &"desert_mastery"
 display_name = "Dune Mastery"
-description = "+6% damage, fire rate, range and move speed for Sunscar Dunes creatures."
+description = "+110% damage and +6% fire rate, range and move speed for Sunscar Dunes creatures."
 tree_position = Vector2i(-10, 10)
 prerequisites = Array[StringName]([&"desert_tempo"])
 cost_material = &"sunstone"
-base_cost = 4
+base_cost = 3
 effects = Array[ExtResource("1_eff")]([SubResource("Resource_e0"), SubResource("Resource_e1"), SubResource("Resource_e2"), SubResource("Resource_e3")])

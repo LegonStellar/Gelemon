@@ -9,15 +9,15 @@ kind = 0
 stat = &"damage"
 scope = 2
 tier = 0
-value_per_rank = 0.1
+value_per_rank = 0.025
 
 [resource]
 script = ExtResource("2_def")
 id = &"forest_tier_edge"
 display_name = "Common Edge"
-description = "+10% damage for common creatures."
+description = "+2.5% damage for common creatures."
 tree_position = Vector2i(2, 5)
 prerequisites = Array[StringName]([&"forest_edge"])
 cost_material = &"leaf_fiber"
-base_cost = 24
+base_cost = 342
 effects = Array[ExtResource("1_eff")]([SubResource("Resource_e0")])

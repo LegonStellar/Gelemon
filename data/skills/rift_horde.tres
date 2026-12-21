@@ -16,6 +16,6 @@ description = "+1 enemy on the board at once per rank."
 tree_position = Vector2i(0, -13)
 prerequisites = Array[StringName]([&"rift_gleam"])
 cost_material = &"prism_shard"
-base_cost = 13
+base_cost = 50
 max_rank = 3
 effects = Array[ExtResource("1_eff")]([SubResource("Resource_e0")])

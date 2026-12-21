@@ -9,16 +9,16 @@ kind = 0
 stat = &"damage"
 scope = 1
 scope_id = &"lagoon"
-value_per_rank = 0.08
+value_per_rank = 0.36
 
 [resource]
 script = ExtResource("2_def")
 id = &"lagoon_might"
 display_name = "Tide Might"
-description = "+8% damage for Azure Lagoon creatures per rank."
+description = "+36% damage for Azure Lagoon creatures per rank."
 tree_position = Vector2i(2, 0)
 prerequisites = Array[StringName]([&"lagoon_passage"])
 cost_material = &"tide_pearl"
-base_cost = 5
+base_cost = 48
 max_rank = 3
 effects = Array[ExtResource("1_eff")]([SubResource("Resource_e0")])

@@ -18,5 +18,5 @@ description = "+25% XP from defeating common creatures."
 tree_position = Vector2i(-7, 9)
 prerequisites = Array[StringName]([&"desert_study"])
 cost_material = &"scarab_shell"
-base_cost = 19
+base_cost = 44
 effects = Array[ExtResource("1_eff")]([SubResource("Resource_e0")])

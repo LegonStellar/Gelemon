@@ -16,5 +16,5 @@ description = "+8% rainbow chance everywhere (at most 1 in 100)."
 tree_position = Vector2i(-12, 12)
 prerequisites = Array[StringName]([&"desert_glimmer"])
 cost_material = &"sunstone"
-base_cost = 9
+base_cost = 7
 effects = Array[ExtResource("1_eff")]([SubResource("Resource_e0")])

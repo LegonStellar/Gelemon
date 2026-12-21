@@ -18,5 +18,5 @@ description = "+25% XP from defeating rare creatures."
 tree_position = Vector2i(9, -2)
 prerequisites = Array[StringName]([&"lagoon_study"])
 cost_material = &"sea_glass"
-base_cost = 19
+base_cost = 44
 effects = Array[ExtResource("1_eff")]([SubResource("Resource_e0")])

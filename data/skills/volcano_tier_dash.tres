@@ -19,5 +19,5 @@ description = "+10% move speed for rare creatures."
 tree_position = Vector2i(11, -9)
 prerequisites = Array[StringName]([&"volcano_dash"])
 cost_material = &"obsidian_shard"
-base_cost = 26
+base_cost = 98
 effects = Array[ExtResource("1_eff")]([SubResource("Resource_e0")])

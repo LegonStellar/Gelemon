@@ -16,5 +16,5 @@ description = "+50% materials from every drop."
 tree_position = Vector2i(3, -8)
 prerequisites = Array[StringName]([&"rift_rare_trove"])
 cost_material = &"prism_shard"
-base_cost = 7
+base_cost = 27
 effects = Array[ExtResource("1_eff")]([SubResource("Resource_e0")])

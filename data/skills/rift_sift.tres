@@ -18,6 +18,6 @@ description = "+50% Prism Shard chance from common creatures per rank."
 tree_position = Vector2i(-1, -3)
 prerequisites = Array[StringName]([&"rift_surge"])
 cost_material = &"prism_shard"
-base_cost = 3
+base_cost = 11
 max_rank = 2
 effects = Array[ExtResource("1_eff")]([SubResource("Resource_e0")])

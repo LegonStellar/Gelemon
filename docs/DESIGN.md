@@ -46,9 +46,9 @@ Confirmed with the designer on 2026-12-19. Agents follow this; change it only wh
 | 5 | frost | to be named | frost |
 | 6 | rift | The Prism Rift (special) | rift |
 
-- Main areas have 3 materials each (15 total). Enemy HP rises 4x per area (`StatMath.AREA_DIFFICULTY_STEP`, a placeholder tuned in P4-7, see Balance targets): each new area multiplies all of the previous area's values by 4.
-- Base HP by tier, the same for creatures of every area: common 3, uncommon 6, rare 12. The area's difficulty (4^(order-1)) makes them tougher, so area 1 is deliberately quick to defeat (the starting team does about 1 damage per hit) and each area's creatures are stronger than the last.
-- The rift is the sixth and, for now, last area. It follows the same step: its difficulty is 4^5 = 1024, taken from the constant (not stored in its data), so retuning the step moves it too.
+- Main areas have 3 materials each (15 total). Enemy HP rises 5x per area (`StatMath.AREA_DIFFICULTY_STEP`, tuned in P4-7, see Balance targets): each new area multiplies all of the previous area's values by 5.
+- Base HP by tier, the same for creatures of every area: common 3, uncommon 6, rare 12. The area's difficulty (5^(order-1)) makes them tougher, so area 1 is deliberately quick to defeat (the starting team does about 1 damage per hit) and each area's creatures are stronger than the last.
+- The rift is the sixth and, for now, last area. It follows the same step: its difficulty is 5^5 = 3125, taken from the constant (not stored in its data), so retuning the step moves it too.
 - Area 6 is special: any of the 35 creatures can spawn there. It is the endgame.
 - Each area looks like its place: its own decorations on the board (trees in the forest, cacti in the desert, lava in the volcano, ice in the frost ...) and its own drawn background behind it.
 - Areas 2 to 6 are unlocked by skill nodes, in order. The node that unlocks an area costs the rare material of the area before it, so it can only be bought after playing that area. Every area unlock node hangs straight off the centre of the skill tree (see Skill tree).
@@ -153,6 +153,7 @@ Set by the designer on 2026-12-21 for the balance pass (P4-7), checked with the 
 - Area difficulty: right after unlocking an area, its common creatures take 3 to 5 hits from the team's best attacker and its rare takes 10 to 20, and by the time the next area unlocks, that area's commons take one hit. The designer found area 2 too easy straight out of area 1; `AREA_DIFFICULTY_STEP` may go above 4.
 - Rainbow upgrades must always matter in the rift (fixed rule, designer 2026-12-21): the rift starts at about 1 in 180 and every rainbow node raises its chance; the cap is reached only with every rainbow node owned. P4-7 may retune the rift's rainbow boost but must keep it below x2 (the cap), and must keep the rainbow nodes adding up to exactly `RAINBOW_BONUS_FULL`.
 - P4-7 may tune `AREA_DIFFICULTY_STEP`, the spawn rate (including its cap), the base rift drop chances, all costs and boost values, and BUFF values, but not the caps: 20 enemies, rainbow 1 in 100, spawn mix 50/30/20.
+- Results (P4-7, economy simulator, seeds 1 to 5): early upgrades median 0:19 to 0:27; longest mid/late wait 2:55 to 4:48; areas open at about 0:31-0:40, 1:12-1:24, 1:49-2:04, 2:27-2:42 and the rift at 3:00-3:12; 100 % at 4:13-4:25 (rift to 100 % 1:11-1:14); every new area's commons take 3 to 5 hits and its rare 10 to 19 at unlock, the previous area's commons one hit; best endgame team has 3 BUFF creatures. The simulator plays perfectly, so real play is likely somewhat slower.
 
 ## Platform and business
 

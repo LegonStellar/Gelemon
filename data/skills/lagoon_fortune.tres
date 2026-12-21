@@ -16,5 +16,5 @@ description = "Rarer spawns: the spawn mix moves 5% of the way from 80/17/3 to 5
 tree_position = Vector2i(11, -4)
 prerequisites = Array[StringName]([&"lagoon_grand_study"])
 cost_material = &"abyss_coral"
-base_cost = 5
+base_cost = 3
 effects = Array[ExtResource("1_eff")]([SubResource("Resource_e0")])

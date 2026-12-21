@@ -16,5 +16,5 @@ description = "+10% XP from every defeat."
 tree_position = Vector2i(-10, 3)
 prerequisites = Array[StringName]([&"frost_tier_study"])
 cost_material = &"frost_fang"
-base_cost = 23
+base_cost = 105
 effects = Array[ExtResource("1_eff")]([SubResource("Resource_e0")])

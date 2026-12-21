@@ -6,15 +6,15 @@
 [sub_resource type="Resource" id="Resource_e0"]
 script = ExtResource("1_eff")
 kind = 4
-value_per_rank = 0.2
+value_per_rank = 1.0
 
 [resource]
 script = ExtResource("2_def")
 id = &"rift_surge"
 display_name = "Prism Surge"
-description = "Enemies spawn 20% faster everywhere."
+description = "Enemies spawn 100% faster everywhere."
 tree_position = Vector2i(0, -3)
 prerequisites = Array[StringName]([&"rift_rush"])
 cost_material = &"prism_shard"
-base_cost = 2
+base_cost = 8
 effects = Array[ExtResource("1_eff")]([SubResource("Resource_e0")])

@@ -18,5 +18,5 @@ description = "+25% materials from uncommon creatures."
 tree_position = Vector2i(9, -7)
 prerequisites = Array[StringName]([&"volcano_bounty"])
 cost_material = &"obsidian_shard"
-base_cost = 19
+base_cost = 71
 effects = Array[ExtResource("1_eff")]([SubResource("Resource_e0")])

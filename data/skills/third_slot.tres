@@ -16,5 +16,5 @@ description = "Adds a team slot."
 tree_position = Vector2i(7, 0)
 prerequisites = Array[StringName]([&"lagoon_reach"])
 cost_material = &"sea_glass"
-base_cost = 9
+base_cost = 21
 effects = Array[ExtResource("1_eff")]([SubResource("Resource_e0")])

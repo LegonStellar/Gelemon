@@ -18,5 +18,5 @@ description = "+50% Prism Shard chance from rare creatures."
 tree_position = Vector2i(0, -8)
 prerequisites = Array[StringName]([&"rift_chorus"])
 cost_material = &"prism_shard"
-base_cost = 7
+base_cost = 27
 effects = Array[ExtResource("1_eff")]([SubResource("Resource_e0")])

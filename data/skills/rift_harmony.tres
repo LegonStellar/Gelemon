@@ -16,5 +16,5 @@ description = "+4% power for every BUFF creature."
 tree_position = Vector2i(-4, -7)
 prerequisites = Array[StringName]([&"rift_far_gaze"])
 cost_material = &"prism_shard"
-base_cost = 10
+base_cost = 38
 effects = Array[ExtResource("1_eff")]([SubResource("Resource_e0")])

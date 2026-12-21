@@ -16,5 +16,5 @@ description = "Rarer spawns: the spawn mix moves 5% of the way from 80/17/3 to 5
 tree_position = Vector2i(-4, 11)
 prerequisites = Array[StringName]([&"forest_grand_bounty"])
 cost_material = &"heartwood"
-base_cost = 5
+base_cost = 2
 effects = Array[ExtResource("1_eff")]([SubResource("Resource_e0")])

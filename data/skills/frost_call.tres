@@ -18,6 +18,6 @@ description = "Enemies spawn 8% faster in Frostveil Peaks per rank."
 tree_position = Vector2i(-4, 0)
 prerequisites = Array[StringName]([&"frost_rhythm"])
 cost_material = &"snow_crystal"
-base_cost = 12
+base_cost = 125
 max_rank = 3
 effects = Array[ExtResource("1_eff")]([SubResource("Resource_e0")])

@@ -18,5 +18,5 @@ description = "Enemies spawn 8% faster in Frostveil Peaks."
 tree_position = Vector2i(-12, 1)
 prerequisites = Array[StringName]([&"frost_glimmer"])
 cost_material = &"aurora_shard"
-base_cost = 8
+base_cost = 6
 effects = Array[ExtResource("1_eff")]([SubResource("Resource_e0")])

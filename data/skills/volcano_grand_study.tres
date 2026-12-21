@@ -16,5 +16,5 @@ description = "+10% XP from every defeat."
 tree_position = Vector2i(7, -10)
 prerequisites = Array[StringName]([&"volcano_tier_study"])
 cost_material = &"obsidian_shard"
-base_cost = 23
+base_cost = 86
 effects = Array[ExtResource("1_eff")]([SubResource("Resource_e0")])

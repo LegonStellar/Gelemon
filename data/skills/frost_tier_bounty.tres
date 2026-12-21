@@ -18,5 +18,5 @@ description = "+25% materials from rare creatures."
 tree_position = Vector2i(-7, -2)
 prerequisites = Array[StringName]([&"frost_bounty"])
 cost_material = &"frost_fang"
-base_cost = 19
+base_cost = 87
 effects = Array[ExtResource("1_eff")]([SubResource("Resource_e0")])

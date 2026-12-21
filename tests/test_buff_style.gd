@@ -222,7 +222,7 @@ func test_buffs_are_saved_as_data_in_tres() -> void:
 func test_fernfox_is_the_area_1_buff_creature() -> void:
 	var fox := Content.creature(&"fernfox")
 	assert_bool(fox.is_buff()).is_true()
-	assert_float(fox.buffs[&"fire_rate"]).is_equal_approx(1.15, 0.0001)
+	assert_float(fox.buffs[&"fire_rate"]).is_equal_approx(1.1, 0.0001)
 	assert_float(fox.buffs[&"move_speed"]).is_equal_approx(1.1, 0.0001)
 	for stat in fox.buffs:
 		assert_array(Stats.TEAM_STATS).contains([stat])
@@ -249,7 +249,7 @@ func test_each_main_area_has_one_buff_creature() -> void:
 
 func test_fernfox_on_team_speeds_up_mossling() -> void:
 	_join(&"fernfox")
-	assert_float(Stats.team_stat(&"mossling", &"fire_rate")).is_equal_approx(_plain(&"fire_rate") * 1.15, 0.0001)
+	assert_float(Stats.team_stat(&"mossling", &"fire_rate")).is_equal_approx(_plain(&"fire_rate") * 1.1, 0.0001)
 	assert_float(Stats.team_stat(&"mossling", &"move_speed")).is_equal_approx(_plain(&"move_speed") * 1.1, 0.0001)
 	assert_float(Stats.team_stat(&"mossling", &"damage")).is_equal_approx(_plain(&"damage"), 0.0001)
 

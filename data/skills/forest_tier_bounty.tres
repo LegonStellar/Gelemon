@@ -18,5 +18,5 @@ description = "+25% materials from uncommon creatures."
 tree_position = Vector2i(-2, 9)
 prerequisites = Array[StringName]([&"forest_bounty"])
 cost_material = &"amber_sap"
-base_cost = 19
+base_cost = 33
 effects = Array[ExtResource("1_eff")]([SubResource("Resource_e0")])

@@ -9,15 +9,15 @@ kind = 0
 stat = &"damage"
 scope = 1
 scope_id = &"frost"
-value_per_rank = 0.08
+value_per_rank = 17.0
 
 [resource]
 script = ExtResource("2_def")
 id = &"frost_edge"
 display_name = "Frost Edge"
-description = "+8% damage for Frostveil Peaks creatures."
+description = "+1,700% damage for Frostveil Peaks creatures."
 tree_position = Vector2i(-6, 1)
 prerequisites = Array[StringName]([&"frost_stride"])
 cost_material = &"snow_crystal"
-base_cost = 20
+base_cost = 208
 effects = Array[ExtResource("1_eff")]([SubResource("Resource_e0")])

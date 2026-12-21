@@ -17,5 +17,5 @@ description = "+5% move speed for every creature."
 tree_position = Vector2i(-3, 12)
 prerequisites = Array[StringName]([&"forest_tier_dash"])
 cost_material = &"heartwood"
-base_cost = 7
+base_cost = 2
 effects = Array[ExtResource("1_eff")]([SubResource("Resource_e0")])

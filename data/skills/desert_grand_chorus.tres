@@ -16,5 +16,5 @@ description = "+2% power for every BUFF creature."
 tree_position = Vector2i(-13, 11)
 prerequisites = Array[StringName]([&"desert_chorus"])
 cost_material = &"sunstone"
-base_cost = 11
+base_cost = 9
 effects = Array[ExtResource("1_eff")]([SubResource("Resource_e0")])

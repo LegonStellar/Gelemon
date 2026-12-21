@@ -19,5 +19,5 @@ description = "+10% fire rate for uncommon creatures."
 tree_position = Vector2i(5, 2)
 prerequisites = Array[StringName]([&"lagoon_volley"])
 cost_material = &"tide_pearl"
-base_cost = 24
+base_cost = 230
 effects = Array[ExtResource("1_eff")]([SubResource("Resource_e0")])

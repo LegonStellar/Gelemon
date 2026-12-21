@@ -9,15 +9,15 @@ kind = 0
 stat = &"damage"
 scope = 2
 tier = 2
-value_per_rank = 0.1
+value_per_rank = 1.8
 
 [resource]
 script = ExtResource("2_def")
 id = &"desert_tier_edge"
 display_name = "Rare Edge"
-description = "+10% damage for rare creatures."
+description = "+180% damage for rare creatures."
 tree_position = Vector2i(-5, 7)
 prerequisites = Array[StringName]([&"desert_edge"])
 cost_material = &"dune_grit"
-base_cost = 24
+base_cost = 202
 effects = Array[ExtResource("1_eff")]([SubResource("Resource_e0")])

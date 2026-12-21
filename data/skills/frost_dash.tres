@@ -19,5 +19,5 @@ description = "+8% move speed for Frostveil Peaks creatures."
 tree_position = Vector2i(-9, -1)
 prerequisites = Array[StringName]([&"frost_tempo"])
 cost_material = &"frost_fang"
-base_cost = 22
+base_cost = 100
 effects = Array[ExtResource("1_eff")]([SubResource("Resource_e0")])

@@ -17,5 +17,5 @@ description = "+5% move speed for every creature."
 tree_position = Vector2i(12, -9)
 prerequisites = Array[StringName]([&"volcano_tier_dash"])
 cost_material = &"magma_core"
-base_cost = 7
+base_cost = 6
 effects = Array[ExtResource("1_eff")]([SubResource("Resource_e0")])

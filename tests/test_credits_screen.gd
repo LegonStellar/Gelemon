@@ -83,3 +83,84 @@ func test_credits_focus_moves_in_and_back() -> void:
 	start.credits_screen().closed.emit()
 	await await_idle_frame()
 	assert_object(start.get_viewport().gui_get_focus_owner()).is_same(start._credits_button)
+
+
+func test_license_text_is_not_in_a_plain_label() -> void:
+	var screen: CreditsScreen = auto_free(load("res://scenes/credits/credits_screen.tscn").instantiate())
+	add_child(screen)
+	await await_idle_frame()
+	var license: Object = screen.license_label()
+	var third: Object = screen.third_party_label()
+	assert_bool(license is Label).is_false()
+	assert_bool(third is Label).is_false()
+	assert_bool(license is RichTextLabel).is_true()
+
+
+func test_focus_stays_in_credits_and_menu_is_inert() -> void:
+	var start: StartScreen = auto_free(load("res://scenes/start/start_screen.tscn").instantiate())
+	add_child(start)
+	await await_idle_frame()
+	start._credits_button.pressed.emit()
+	await await_idle_frame()
+	var credits := start.credits_screen()
+	for action: StringName in [&"ui_focus_next", &"ui_focus_prev", &"ui_down", &"ui_up", &"ui_left", &"ui_right"]:
+		var event := InputEventAction.new()
+		event.action = action
+		event.pressed = true
+		Input.parse_input_event(event)
+		await await_idle_frame()
+		var focus := start.get_viewport().gui_get_focus_owner()
+		assert_bool(focus != null and credits.is_ancestor_of(focus)).override_failure_message("focus left credits on " + action).is_true()
+	# Focus-moving checks directly, independent of input mapping.
+	var button := credits.close_button()
+	for side: Side in [SIDE_LEFT, SIDE_TOP, SIDE_RIGHT, SIDE_BOTTOM]:
+		assert_object(button.find_valid_focus_neighbor(side)).is_same(button)
+	assert_object(button.find_next_valid_focus()).is_same(button)
+	assert_object(button.find_prev_valid_focus()).is_same(button)
+	credits.closed.emit()
+	await await_idle_frame()
+	assert_object(start.get_viewport().gui_get_focus_owner()).is_same(start._credits_button)
+
+
+func test_released_focus_does_not_reach_menu() -> void:
+	var start: StartScreen = auto_free(load("res://scenes/start/start_screen.tscn").instantiate())
+	add_child(start)
+	await await_idle_frame()
+	start._credits_button.pressed.emit()
+	await await_idle_frame()
+	start.get_viewport().gui_release_focus()
+	for action: StringName in [&"ui_focus_next", &"ui_down"]:
+		var event := InputEventAction.new()
+		event.action = action
+		event.pressed = true
+		Input.parse_input_event(event)
+		await await_idle_frame()
+		var focus := start.get_viewport().gui_get_focus_owner()
+		assert_bool(focus is Button and focus.get_parent() is VBoxContainer and not start.credits_screen().is_ancestor_of(focus)).is_false()
+	for button: Button in [start._continue_button, start._new_game_button, start._credits_button, start._quit_button]:
+		assert_int(button.focus_mode).is_equal(Control.FOCUS_NONE)
+	start.credits_screen().closed.emit()
+	await await_idle_frame()
+	for button: Button in [start._continue_button, start._new_game_button, start._credits_button, start._quit_button]:
+		assert_int(button.focus_mode).is_equal(Control.FOCUS_ALL)
+
+
+func test_keys_scroll_credits() -> void:
+	var screen: CreditsScreen = auto_free(load("res://scenes/credits/credits_screen.tscn").instantiate())
+	add_child(screen)
+	var scroll: ScrollContainer = screen._scroll
+	for i: int in 120:
+		await await_idle_frame()
+		if scroll.get_v_scroll_bar().max_value > scroll.size.y + 100.0:
+			break
+	assert_float(scroll.get_v_scroll_bar().max_value).is_greater(scroll.size.y)
+	var down := InputEventAction.new()
+	down.action = &"ui_down"
+	down.pressed = true
+	screen._input(down)
+	assert_int(scroll.scroll_vertical).is_greater(0)
+	var up := InputEventAction.new()
+	up.action = &"ui_up"
+	up.pressed = true
+	screen._input(up)
+	assert_int(scroll.scroll_vertical).is_equal(0)

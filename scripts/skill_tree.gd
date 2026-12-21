@@ -99,6 +99,11 @@ func _ready() -> void:
 	_tooltip_extra_label.custom_minimum_size.x = TOOLTIP_WIDTH
 	_tooltip.get_child(0).add_child(_tooltip_extra_label)
 	_tooltip.visible = false
+	# P5-9: the tooltip can land on the screen buttons. Keep it (and everything in it) out of
+	# mouse picking, and put it before the X button and the nav row in the tree, so the buttons
+	# draw above it and take the click.
+	_ignore_mouse(_tooltip)
+	move_child(_tooltip, _close_button.get_index())
 
 	for sig in [EventBus.skill_bought, EventBus.material_gained]:
 		sig.connect(func(_a: Variant, _b: Variant) -> void: _refresh())
@@ -203,6 +208,27 @@ func _make_panel(min_width: float) -> PanelContainer:
 	return panel
 
 
+## Sets `control` and every control under it to MOUSE_FILTER_IGNORE.
+func _ignore_mouse(control: Control) -> void:
+	control.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	for child in control.get_children():
+		if child is Control:
+			_ignore_mouse(child)
+
+
+## True while the cursor is over the X button or the nav row (the screen buttons).
+func is_mouse_over_buttons() -> bool:
+	return buttons_contain(get_global_mouse_position())
+
+
+## True if `global_point` lies on the X button or the nav row.
+func buttons_contain(global_point: Vector2) -> bool:
+	for control: Control in [_close_button, _nav_row]:
+		if control.visible and control.get_global_rect().has_point(global_point):
+			return true
+	return false
+
+
 func _nav_button(text: String, tooltip: String, sig: Signal) -> Button:
 	var button := Button.new()
 	button.text = text
@@ -220,7 +246,7 @@ func _unhandled_input(event: InputEvent) -> void:
 
 func _on_hovered(id: StringName) -> void:
 	var def := Content.skill(id)
-	if def == null:
+	if def == null or is_mouse_over_buttons():
 		_tooltip.visible = false
 		return
 	var parts := _tooltip_parts(def)
@@ -250,7 +276,15 @@ func _place_tooltip() -> void:
 
 
 func _process(_delta: float) -> void:
-	if _tooltip.visible:
+	if _canvas.hovered == &"":
+		return
+	# P5-9: no stale node tooltip over a screen button; it comes back when the cursor leaves
+	# the button while the node is still hovered.
+	if is_mouse_over_buttons():
+		_tooltip.visible = false
+	elif not _tooltip.visible:
+		_on_hovered(_canvas.hovered)
+	else:
 		_place_tooltip()
 
 

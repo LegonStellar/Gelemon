@@ -58,7 +58,6 @@ var _ending_layer: CanvasLayer
 func _ready() -> void:
 	# Being in the game means a game is running, also when this scene is run on its own.
 	SaveManager.session_active = true
-	add_child(GameAudio.new())
 	_screens = CanvasLayer.new()
 	_screens.name = "Screens"
 	_screens.layer = SCREEN_LAYER

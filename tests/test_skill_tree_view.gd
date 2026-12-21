@@ -308,3 +308,59 @@ func test_rarity_node_tooltip_shows_the_spawn_mix() -> void:
 	assert_str(screen.describe(fortune)).contains("Spawn mix now: 50/30/20")
 	# Other nodes have no mix line.
 	assert_str(screen.describe(Content.skill(&"forest_might"))).not_contains("Spawn mix")
+
+
+## The control Godot's GUI would hand a click at global `point` to, under `node`: children are
+## tried last-drawn first, hidden ones and MOUSE_FILTER_IGNORE ones never take it (the same
+## rules as the viewport's own picking, which headless test runs cannot drive with real events).
+func _control_at(node: Node, point: Vector2) -> Control:
+	if node is CanvasItem and not (node as CanvasItem).visible:
+		return null
+	for i in range(node.get_child_count() - 1, -1, -1):
+		var hit := _control_at(node.get_child(i), point)
+		if hit != null:
+			return hit
+	if node is Control:
+		var control := node as Control
+		if control.mouse_filter != Control.MOUSE_FILTER_IGNORE and control.get_global_rect().has_point(point):
+			return control
+	return null
+
+
+## P5-9: the X button and the nav row come after the tooltip in the tree, so they draw above it.
+func test_screen_buttons_draw_above_the_tooltip() -> void:
+	var screen := _screen()
+	assert_int(screen._close_button.get_index()).is_greater(screen._tooltip.get_index())
+	assert_int(screen._nav_row.get_index()).is_greater(screen._tooltip.get_index())
+	assert_int(screen._tooltip.mouse_filter).is_equal(Control.MOUSE_FILTER_IGNORE)
+	for child: Control in screen._tooltip.find_children("*", "Control", true, false):
+		assert_int(child.mouse_filter).is_equal(Control.MOUSE_FILTER_IGNORE)
+
+
+## P5-9: with the tooltip lying over the Team button, a click at the button's centre still
+## reaches the button.
+func test_click_on_team_button_under_tooltip_reaches_the_button() -> void:
+	var screen := _screen()
+	await await_idle_frame()
+	var team_button := screen._nav_row.get_child(0) as Button
+	var centre := team_button.get_global_rect().get_center()
+	screen._on_hovered(&"forest_might")
+	screen._tooltip.position = centre - screen._tooltip.size / 2.0
+	assert_bool(screen._tooltip.visible).is_true()
+	assert_bool(screen._tooltip.get_global_rect().has_point(centre)).is_true()
+	assert_object(_control_at(screen, centre)).is_same(team_button)
+	# The close button too, with the tooltip moved over it.
+	var x_centre := screen._close_button.get_global_rect().get_center()
+	screen._tooltip.position = x_centre - screen._tooltip.size / 2.0
+	assert_object(_control_at(screen, x_centre)).is_same(screen._close_button)
+
+
+## P5-9: the screen buttons count as "under the cursor" for hiding the node tooltip; the
+## canvas does not.
+func test_buttons_contain_only_the_screen_buttons() -> void:
+	var screen := _screen()
+	await await_idle_frame()
+	for button: Control in screen._nav_row.get_children():
+		assert_bool(screen.buttons_contain(button.get_global_rect().get_center())).is_true()
+	assert_bool(screen.buttons_contain(screen._close_button.get_global_rect().get_center())).is_true()
+	assert_bool(screen.buttons_contain(screen.get_global_rect().get_center())).is_false()

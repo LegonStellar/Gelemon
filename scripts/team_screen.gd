@@ -11,6 +11,16 @@ signal close_requested
 const MARGIN := 24
 const GAP := 8
 const TITLE_FONT_SIZE := 24
+## P5-9: size of the hover stats pane (fixed, so the layout never jumps as it fills and empties).
+const STATS_PANE_SIZE := Vector2(260, 230)
+const STATS_NAME_FONT_SIZE := 18
+## Row labels of the stats pane, one per Stats.TEAM_STATS entry.
+const STAT_LABELS: Dictionary[StringName, String] = {
+	&"damage": "Damage",
+	&"fire_rate": "Fire rate",
+	&"attack_range": "Range",
+	&"move_speed": "Speed",
+}
 
 var _slots: Array[TeamCard] = []
 var _cards: Dictionary[StringName, TeamCard] = {}
@@ -19,6 +29,13 @@ var _grid: HFlowContainer
 var _collection_panel: PanelContainer
 var _count_label: Label
 var _hint_label: Label
+## P5-9: top-right pane with the stats of the hovered creature, empty when none is hovered.
+var _stats_pane: PanelContainer
+var _stats_name: Label
+var _stats_info: Label
+var _stats_values: Label
+## Card under the mouse, or null.
+var _hovered_card: TeamCard
 
 
 func _ready() -> void:
@@ -49,22 +66,35 @@ func _ready() -> void:
 	back.pressed.connect(func() -> void: close_requested.emit())
 	header.add_child(back)
 
+	# P5-9: the hint, slots and count on the left; the hover stats pane on the right, under the X.
+	var top := HBoxContainer.new()
+	top.add_theme_constant_override("separation", GAP * 2)
+	root.add_child(top)
+	var left := VBoxContainer.new()
+	left.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	left.add_theme_constant_override("separation", GAP * 2)
+	top.add_child(left)
+	_build_stats_pane()
+	top.add_child(_stats_pane)
+
 	_hint_label = _label("Drag a creature onto a slot. Drag a member back to the collection to remove it.", 0, Palette.UI_TEXT_DIM)
-	root.add_child(_hint_label)
+	_hint_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	left.add_child(_hint_label)
 
 	_slot_row = HBoxContainer.new()
 	_slot_row.add_theme_constant_override("separation", GAP)
-	root.add_child(_slot_row)
+	left.add_child(_slot_row)
 	for i in GameState.MAX_TEAM_SLOTS:
 		var card := TeamCard.new()
 		card.kind = TeamCard.Kind.SLOT
 		card.slot_index = i
 		card.creature_dropped.connect(_on_dropped.bind(i))
+		_watch_hover(card)
 		_slot_row.add_child(card)
 		_slots.append(card)
 
 	_count_label = _label("", 0, Palette.UI_TEXT)
-	root.add_child(_count_label)
+	left.add_child(_count_label)
 
 	_collection_panel = PanelContainer.new()
 	_collection_panel.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -132,6 +162,98 @@ func refresh() -> void:
 		if GameState.is_unlocked(id):
 			unlocked += 1
 	_count_label.text = "Collection  %d / %d" % [unlocked, _cards.size()]
+	show_stats(_hovered_card)
+
+
+## Fills the stats pane for `card`'s creature, or empties it for null, an empty slot or a
+## locked slot. An undiscovered creature shows the card's tooltip ("Not discovered yet").
+## Every number comes from Stats.
+func show_stats(card: TeamCard) -> void:
+	_stats_name.text = ""
+	_stats_info.text = ""
+	_stats_values.text = ""
+	if card == null or card.locked_slot:
+		return
+	var id := card.creature_id
+	var def := Content.creature(id)
+	if def == null:
+		return
+	if not GameState.is_unlocked(id):
+		_stats_info.text = card.tooltip_for()
+		return
+	_stats_name.text = def.display_name
+	var level := "Lv %d / %d" % [GameState.level_of(id), StatMath.MAX_LEVEL]
+	if GameState.is_rainbow(id):
+		level += "  (Rainbow)"
+	var info: Array[String] = [
+		level,
+		"%s  %s" % [_enum_name(CreatureDef.Tier.keys(), def.tier), _enum_name(CreatureDef.AttackStyle.keys(), def.attack_style)],
+	]
+	if GameState.is_on_team(id):
+		info.append("On the team")
+	_stats_info.text = "\n".join(info)
+	_stats_values.text = "\n".join(stat_lines(id))
+
+
+## Stat rows of the pane for creature `id`: an attacker's final team stats (Stats.team_stat),
+## a BUFF creature's boost per stat (Stats.buff_multiplier_of for it alone).
+func stat_lines(id: StringName) -> Array[String]:
+	var def := Content.creature(id)
+	var lines: Array[String] = []
+	if def == null:
+		return lines
+	if def.is_buff():
+		lines.append("Boosts the attackers:")
+		for stat in Stats.TEAM_STATS:
+			if def.buffs.has(stat):
+				var members: Array[StringName] = [id]
+				lines.append("%s  x%s" % [STAT_LABELS[stat], NumberFormat.short(Stats.buff_multiplier_of(members, stat))])
+		return lines
+	for stat in Stats.TEAM_STATS:
+		lines.append("%s  %s" % [STAT_LABELS[stat], NumberFormat.short(Stats.team_stat(id, stat))])
+	return lines
+
+
+func _build_stats_pane() -> void:
+	_stats_pane = PanelContainer.new()
+	_stats_pane.custom_minimum_size = STATS_PANE_SIZE
+	_stats_pane.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	_stats_pane.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var style := StyleBoxFlat.new()
+	style.bg_color = Palette.UI_PANEL
+	style.border_color = Palette.OUTLINE
+	style.set_border_width_all(int(Palette.OUTLINE_WIDTH))
+	style.set_content_margin_all(GAP + 2)
+	_stats_pane.add_theme_stylebox_override("panel", style)
+	var box := VBoxContainer.new()
+	box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_stats_pane.add_child(box)
+	_stats_name = _label("", STATS_NAME_FONT_SIZE, Palette.UI_ACCENT)
+	_stats_info = _label("", 0, Palette.UI_TEXT_DIM)
+	_stats_values = _label("", 0, Palette.UI_TEXT)
+	for label: Label in [_stats_name, _stats_info, _stats_values]:
+		label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		box.add_child(label)
+
+
+func _watch_hover(card: TeamCard) -> void:
+	card.mouse_entered.connect(_on_card_hovered.bind(card))
+	card.mouse_exited.connect(_on_card_unhovered.bind(card))
+
+
+func _on_card_hovered(card: TeamCard) -> void:
+	_hovered_card = card
+	show_stats(card)
+
+
+func _on_card_unhovered(card: TeamCard) -> void:
+	if _hovered_card == card:
+		_hovered_card = null
+		show_stats(null)
+
+
+static func _enum_name(keys: Array, value: int) -> String:
+	return String(keys[value]).capitalize()
 
 
 ## Handles a creature dropped on slot `target`. A member dragged from another slot swaps
@@ -182,6 +304,7 @@ func _build_collection() -> void:
 		var card := TeamCard.new()
 		card.kind = TeamCard.Kind.COLLECTION
 		card.creature_dropped.connect(_on_collection_dropped)
+		_watch_hover(card)
 		_grid.add_child(card)
 		_cards[id] = card
 

@@ -149,3 +149,68 @@ func test_off_team_level_up_shows_without_team_change() -> void:
 	GameState.add_xp(&"fernfox", StatMath.xp_to_next(1))
 	assert_bool(GameState.is_on_team(&"fernfox")).is_false()
 	assert_str(card.tooltip_text).contains("Lv 2")
+
+
+## P5-9: hovering a card fills the top-right stats pane with that creature's name and stats.
+func test_hover_fills_stats_pane_and_exit_clears_it() -> void:
+	assert_str(_screen._stats_name.text).is_empty()
+	assert_str(_screen._stats_values.text).is_empty()
+	assert_bool(_screen._stats_pane.visible).is_true()
+	var card: TeamCard = _screen._cards[&"mossling"]
+	card.mouse_entered.emit()
+	assert_str(_screen._stats_name.text).is_equal(Content.creature(&"mossling").display_name)
+	assert_str(_screen._stats_info.text).contains("Lv 1")
+	for stat in Stats.TEAM_STATS:
+		var line := "%s  %s" % [TeamScreen.STAT_LABELS[stat], NumberFormat.short(Stats.team_stat(&"mossling", stat))]
+		assert_str(_screen._stats_values.text).contains(line)
+	card.mouse_exited.emit()
+	assert_str(_screen._stats_name.text).is_empty()
+	assert_str(_screen._stats_info.text).is_empty()
+	assert_str(_screen._stats_values.text).is_empty()
+	assert_bool(_screen._stats_pane.visible).is_true()
+
+
+## P5-9: team slots fill the pane too, and it follows level and rainbow changes while hovered.
+func test_slot_hover_and_live_refresh() -> void:
+	var slot := _screen._slots[0]
+	slot.mouse_entered.emit()
+	assert_str(_screen._stats_name.text).is_equal(Content.creature(&"mossling").display_name)
+	assert_str(_screen._stats_info.text).contains("On the team")
+	GameState.make_rainbow(&"mossling")
+	assert_str(_screen._stats_info.text).contains("Rainbow")
+	var dmg := "%s  %s" % [TeamScreen.STAT_LABELS[&"damage"], NumberFormat.short(Stats.team_stat(&"mossling", &"damage"))]
+	assert_str(_screen._stats_values.text).contains(dmg)
+	# An empty slot and a locked slot leave the pane blank.
+	slot.mouse_exited.emit()
+	_screen._slots[1].mouse_entered.emit()
+	assert_str(_screen._stats_name.text).is_empty()
+	assert_str(_screen._stats_values.text).is_empty()
+
+
+## P5-9: a BUFF creature shows its boosts (Stats.buff_multiplier_of), an undiscovered one the tooltip.
+func test_stats_pane_buff_and_locked() -> void:
+	_screen._cards[&"fernfox"].mouse_entered.emit()
+	assert_str(_screen._stats_name.text).is_empty()
+	assert_str(_screen._stats_info.text).contains("Not discovered")
+	GameState.unlock_creature(&"fernfox")
+	_screen._cards[&"fernfox"].mouse_entered.emit()
+	assert_str(_screen._stats_name.text).is_equal(Content.creature(&"fernfox").display_name)
+	var members: Array[StringName] = [&"fernfox"]
+	for stat in Content.creature(&"fernfox").buffs:
+		var line := "%s  x%s" % [TeamScreen.STAT_LABELS[stat], NumberFormat.short(Stats.buff_multiplier_of(members, stat))]
+		assert_str(_screen._stats_values.text).contains(line)
+	assert_str(_screen._stats_values.text).not_contains("Damage  ")
+
+
+## P5-9: the pane sits in the top-right corner, right-aligned with the X button and below it.
+func test_stats_pane_sits_under_the_close_button() -> void:
+	await await_idle_frame()
+	var pane := _screen._stats_pane.get_global_rect()
+	var close_rect := Rect2()
+	for b: Button in _screen.find_children("*", "Button", true, false):
+		if b.text == "X":
+			close_rect = b.get_global_rect()
+	assert_float(pane.end.x).is_equal_approx(close_rect.end.x, 1.0)
+	assert_float(pane.position.y).is_greater_equal(close_rect.end.y)
+	assert_bool(pane.intersects(close_rect)).is_false()
+	assert_float(pane.position.x).is_greater(_screen.get_global_rect().get_center().x)

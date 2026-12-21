@@ -29,6 +29,8 @@ const START_SCENE := "res://scenes/start/start_screen.tscn"
 const SAVE_FAILED_TEXT := "The game could not be saved, so you are still in the game. Check the debug output."
 ## Canvas layer of the menu screens, above every arena layer.
 const SCREEN_LAYER := 10
+## Canvas layer of hint banners, above the menu screens and below the settings panel.
+const HINT_LAYER := 15
 ## Canvas layer of the settings panel, above the menu screens.
 const SETTINGS_LAYER := 20
 ## Canvas layer of the ending screen, above everything else.
@@ -52,6 +54,11 @@ var ending: EndingScreen
 
 var _screens: CanvasLayer
 var _settings_layer: CanvasLayer
+var _hint_layer: CanvasLayer
+## The hint banner on screen, or null.
+var hint: HintBanner
+var _hint_id: StringName = &""
+var _hint_queue: Array[StringName] = []
 var _ending_layer: CanvasLayer
 
 
@@ -62,6 +69,10 @@ func _ready() -> void:
 	_screens.name = "Screens"
 	_screens.layer = SCREEN_LAYER
 	add_child(_screens)
+	_hint_layer = CanvasLayer.new()
+	_hint_layer.name = "Hints"
+	_hint_layer.layer = HINT_LAYER
+	add_child(_hint_layer)
 	_settings_layer = CanvasLayer.new()
 	_settings_layer.name = "Settings"
 	_settings_layer.layer = SETTINGS_LAYER
@@ -71,6 +82,7 @@ func _ready() -> void:
 	_ending_layer.layer = ENDING_LAYER
 	add_child(_ending_layer)
 	EventBus.game_completed.connect(show_ending, CONNECT_DEFERRED)
+	EventBus.creature_unlocked.connect(func(_id: StringName) -> void: show_hint(Hints.FIRST_UNLOCK))
 	open_arena()
 
 
@@ -85,6 +97,7 @@ func current_screen() -> Screen:
 
 ## Closes every menu and builds a fresh arena for the current area.
 func open_arena() -> void:
+	_clear_hint()
 	close_settings()
 	_drop(overlay)
 	overlay = null
@@ -97,36 +110,97 @@ func open_arena() -> void:
 	arena.hud.settings_requested.connect(open_settings, CONNECT_DEFERRED)
 	arena.hud.area_chosen.connect(func(_id: StringName) -> void: open_arena(), CONNECT_DEFERRED)
 	_update_arena_pause()
+	show_hint(Hints.MOVE)
 
 
 ## Frees the arena and opens the skill tree.
 func open_skill_tree() -> void:
+	_clear_hint()
 	close_settings()
 	_drop(arena)
 	arena = null
 	_drop(overlay)
 	overlay = null
-	if skill_tree == null:
-		skill_tree = SKILL_TREE_SCENE.instantiate()
-		_screens.add_child(skill_tree)
-		skill_tree.close_requested.connect(open_arena, CONNECT_DEFERRED)
-		skill_tree.team_requested.connect(open_team, CONNECT_DEFERRED)
-		skill_tree.settings_requested.connect(open_settings, CONNECT_DEFERRED)
+	_ensure_skill_tree()
 	skill_tree.visible = true
+	show_hint(Hints.FIRST_SKILL)
+
+
+## Builds the skill tree if it does not exist yet (hidden state is the caller's business).
+func _ensure_skill_tree() -> void:
+	if skill_tree != null:
+		return
+	skill_tree = SKILL_TREE_SCENE.instantiate()
+	_screens.add_child(skill_tree)
+	skill_tree.close_requested.connect(open_arena, CONNECT_DEFERRED)
+	skill_tree.team_requested.connect(open_team, CONNECT_DEFERRED)
+	skill_tree.settings_requested.connect(open_settings, CONNECT_DEFERRED)
 
 
 ## Opens the team screen on top of the skill tree.
 func open_team() -> void:
-	if skill_tree == null:
-		open_skill_tree()
+	_clear_hint()
 	close_settings()
+	_drop(arena)
+	arena = null
 	_drop(overlay)
+	_ensure_skill_tree()
 	var team: TeamScreen = TEAM_SCENE.instantiate()
 	overlay = team
 	# Hidden, so its Esc and clicks go to the screen on top.
 	skill_tree.visible = false
 	_screens.add_child(team)
 	team.close_requested.connect(open_skill_tree, CONNECT_DEFERRED)
+	show_hint(Hints.FIRST_TEAM_CHANGE)
+
+
+## Shows a first-time hint banner, once per install (seen hints live in the settings file).
+## A hint is marked seen only when it is displayed. While another hint is on screen the new
+## one waits in a queue and shows when that one is dismissed. Returns true if it was shown now.
+func show_hint(hint_id: StringName) -> bool:
+	if Hints.is_seen(hint_id, settings_path) or hint_id == _hint_id or hint_id in _hint_queue:
+		return false
+	if hint != null:
+		_hint_queue.append(hint_id)
+		return false
+	_display_hint(hint_id)
+	return true
+
+
+func _display_hint(hint_id: StringName) -> void:
+	Hints.mark_seen(hint_id, settings_path)
+	_hint_id = hint_id
+	hint = HintBanner.new(Hints.text_of(hint_id))
+	_hint_layer.add_child(hint)
+	hint.dismissed.connect(_on_hint_dismissed.bind(hint))
+
+
+func _on_hint_dismissed(banner: HintBanner) -> void:
+	if banner != hint:
+		return
+	hint = null
+	_hint_id = &""
+	while not _hint_queue.is_empty():
+		var next: StringName = _hint_queue.pop_front()
+		if not Hints.is_seen(next, settings_path):
+			_display_hint(next)
+			return
+
+
+## Drops the banner and the queue (a screen change: queued hints belong to the screen left).
+func _clear_hint() -> void:
+	_drop(hint)
+	hint = null
+	_hint_id = &""
+	_hint_queue.clear()
+
+
+## The move hint goes away as soon as the player moves the view.
+func _process(_delta: float) -> void:
+	if _hint_id == Hints.MOVE and is_instance_valid(hint) \
+			and Input.get_vector(ArenaCamera.ACTION_LEFT, ArenaCamera.ACTION_RIGHT,
+			ArenaCamera.ACTION_UP, ArenaCamera.ACTION_DOWN) != Vector2.ZERO:
+		hint.dismiss()
 
 
 ## Opens the settings panel over the current screen and pauses the arena under it.

@@ -161,7 +161,7 @@ func test_hover_fills_stats_pane_and_exit_clears_it() -> void:
 	assert_str(_screen._stats_name.text).is_equal(Content.creature(&"mossling").display_name)
 	assert_str(_screen._stats_info.text).contains("Lv 1")
 	for stat in Stats.TEAM_STATS:
-		var line := "%s  %s" % [TeamScreen.STAT_LABELS[stat], NumberFormat.short(Stats.team_stat(&"mossling", stat))]
+		var line := "%s  %s" % [TeamScreen.STAT_LABELS[stat], TeamScreen.stat_text(stat, Stats.team_stat(&"mossling", stat))]
 		assert_str(_screen._stats_values.text).contains(line)
 	card.mouse_exited.emit()
 	assert_str(_screen._stats_name.text).is_empty()
@@ -197,7 +197,7 @@ func test_stats_pane_buff_and_locked() -> void:
 	assert_str(_screen._stats_name.text).is_equal(Content.creature(&"fernfox").display_name)
 	var members: Array[StringName] = [&"fernfox"]
 	for stat in Content.creature(&"fernfox").buffs:
-		var line := "%s  x%s" % [TeamScreen.STAT_LABELS[stat], NumberFormat.short(Stats.buff_multiplier_of(members, stat))]
+		var line := "%s  %s" % [TeamScreen.STAT_LABELS[stat], NumberFormat.multiplier(Stats.buff_multiplier_of(members, stat))]
 		assert_str(_screen._stats_values.text).contains(line)
 	assert_str(_screen._stats_values.text).not_contains("Damage  ")
 
@@ -214,3 +214,87 @@ func test_stats_pane_sits_under_the_close_button() -> void:
 	assert_float(pane.position.y).is_greater_equal(close_rect.end.y)
 	assert_bool(pane.intersects(close_rect)).is_false()
 	assert_float(pane.position.x).is_greater(_screen.get_global_rect().get_center().x)
+
+
+
+## P5-9 follow-up: fire rate and multipliers keep two decimals.
+func test_stat_text_precision() -> void:
+	assert_str(TeamScreen.stat_text(&"fire_rate", 1.04)).is_equal("1.04")
+	assert_str(TeamScreen.stat_text(&"damage", 1.7)).is_equal(NumberFormat.short(1.7))
+	_unlock_all()
+	_screen._cards[&"ignisprite"].mouse_entered.emit()
+	var members: Array[StringName] = [&"ignisprite"]
+	var dmg := Stats.buff_multiplier_of(members, &"damage")
+	assert_str(_screen._stats_values.text).contains("Damage  " + NumberFormat.multiplier(dmg))
+
+
+## P5-9 follow-up: the pane is STATS_PANE_CARDS cards (and their gaps) wide.
+func test_stats_pane_width_from_card_constants() -> void:
+	await await_idle_frame()
+	var expected := TeamScreen.STATS_PANE_CARDS * TeamCard.SIZE + (TeamScreen.STATS_PANE_CARDS - 1) * TeamScreen.GAP
+	assert_float(TeamScreen.stats_pane_size().x).is_equal(expected)
+	assert_float(_screen._stats_pane.size.x).is_equal_approx(expected, 0.5)
+
+
+## P5-9 follow-up: the pane keeps one size whatever it shows, so the grid never moves.
+func test_stats_pane_size_is_fixed() -> void:
+	_unlock_all()
+	GameState.add_team_slot()
+	_screen.place_in_slot(&"tidesinger", -1, 1)
+	GameState.make_rainbow(&"mossling")
+	await await_idle_frame()
+	var blank := _screen._stats_pane.size
+	var grid_top := _screen._collection_panel.global_position.y
+	for id: StringName in [&"sproutkin", &"mossling", &"ignisprite", &"fernfox", &"tidesinger"]:
+		if not _screen._cards.has(id):
+			continue
+		_screen._cards[id].mouse_entered.emit()
+		await await_idle_frame()
+		assert_vector(_screen._stats_pane.size).is_equal(blank)
+		assert_float(_screen._collection_panel.global_position.y).is_equal(grid_top)
+	assert_vector(blank).is_equal(TeamScreen.stats_pane_size())
+
+
+## P5-9 follow-up: the big view shows the hovered creature (rainbow too), clears on exit and
+## hides undiscovered creatures behind a "?".
+func test_big_view_follows_hover() -> void:
+	assert_bool(_screen._stats_view.visible).is_false()
+	var card: TeamCard = _screen._cards[&"mossling"]
+	card.mouse_entered.emit()
+	assert_bool(_screen._stats_view.visible).is_true()
+	assert_object(_screen._stats_view.creature).is_same(Content.creature(&"mossling"))
+	assert_bool(_screen._stats_view.rainbow).is_false()
+	GameState.make_rainbow(&"mossling")
+	assert_bool(_screen._stats_view.rainbow).is_true()
+	# Inside the portrait box, scaled up from the card portrait.
+	var fit := PartySlot.fit_in(Rect2(Vector2.ZERO, _screen._stats_portrait.custom_minimum_size), Content.creature(&"mossling").recipe.size)
+	assert_bool(Rect2(Vector2.ZERO, _screen._stats_portrait.custom_minimum_size).encloses(fit.extent)).is_true()
+	assert_float(_screen._stats_view.scale.x).is_greater(PartySlot.portrait_fit(Content.creature(&"mossling").recipe.size).scale)
+	card.mouse_exited.emit()
+	assert_bool(_screen._stats_view.visible).is_false()
+	assert_object(_screen._stats_view.creature).is_null()
+	_screen._cards[&"fernfox"].mouse_entered.emit()
+	assert_bool(_screen._stats_view.visible).is_false()
+	assert_object(_screen._stats_view.creature).is_null()
+	assert_bool(_screen._stats_unknown).is_true()
+
+
+## P5-9 follow-up: after the collection scrolls under a still cursor, the pane follows the card
+## now under it.
+func test_scroll_rechecks_hover() -> void:
+	_unlock_all()
+	# Keep the screen clear of the test cursor (viewport origin).
+	_screen.position = Vector2(50, 50)
+	await await_idle_frame()
+	assert_bool(_screen.get_global_rect().has_point(_screen.get_global_mouse_position())).is_false()
+	var a: TeamCard = _screen._cards[&"mossling"]
+	var b: TeamCard = _screen._cards[&"fernfox"]
+	a.mouse_entered.emit()
+	_screen.recheck_hover_at(b.get_global_rect().get_center())
+	assert_str(_screen._stats_name.text).is_equal(Content.creature(&"fernfox").display_name)
+	_screen.recheck_hover_at(_screen.get_global_rect().position - Vector2(10, 10))
+	assert_str(_screen._stats_name.text).is_empty()
+	# A scroll triggers the recheck (the test cursor is not over any card).
+	a.mouse_entered.emit()
+	_screen._scroll.get_v_scroll_bar().value_changed.emit(10.0)
+	assert_str(_screen._stats_name.text).is_empty()

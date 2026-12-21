@@ -24,3 +24,16 @@ static func short(value: float) -> String:
 		scaled = v / pow(1000.0, tier)
 	var decimals := 2 if scaled < 10.0 else (1 if scaled < 100.0 else 0)
 	return prefix + String.num(scaled, decimals).pad_decimals(decimals) + SUFFIXES[tier]
+
+
+## Like short(), but small values keep `decimals` decimals (1.12, 0.85, 12.50), so small
+## changes still show. From 1000 up it is the same as short().
+static func precise(value: float, decimals: int = 2) -> String:
+	if is_nan(value) or is_inf(value) or absf(value) >= 1000.0:
+		return short(value)
+	return String.num(value, decimals).pad_decimals(decimals)
+
+
+## A multiplier with two decimals: x1.12.
+static func multiplier(value: float) -> String:
+	return "x" + precise(value, 2)

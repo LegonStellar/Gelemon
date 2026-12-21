@@ -62,6 +62,7 @@ func _ready() -> void:
 	SaveManager.session_active = false
 	set_anchors_preset(Control.PRESET_FULL_RECT)
 	Settings.apply_volume(Settings.load_volume(settings_path))
+	add_child(GameAudio.new())
 
 	var bg := ColorRect.new()
 	bg.color = Palette.UI_BG

@@ -45,12 +45,14 @@ func text() -> String:
 	return _label.text
 
 
-## Fades the banner out and frees it. Safe to call more than once.
+## Fades the banner out and frees it; `dismissed` is emitted when the fade is over.
+## Safe to call more than once.
 func dismiss() -> void:
 	if _done or not is_inside_tree():
 		return
 	_done = true
-	dismissed.emit()
 	var tween := create_tween()
 	tween.tween_property(self, "modulate:a", 0.0, FADE_TIME)
-	tween.tween_callback(queue_free)
+	tween.tween_callback(func() -> void:
+		dismissed.emit()
+		queue_free())

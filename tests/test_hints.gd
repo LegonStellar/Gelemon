@@ -94,3 +94,35 @@ func test_banner_dismiss_frees_it() -> void:
 	banner.dismiss()
 	await await_millis(600)
 	assert_bool(is_instance_valid(banner)).is_false()
+
+
+func test_team_hint_text_mentions_dragging() -> void:
+	assert_str(Hints.text_of(Hints.FIRST_TEAM_CHANGE).to_lower()).contains("drag")
+
+
+func test_unlock_during_move_hint_is_queued_and_shown_after() -> void:
+	assert_str(_main.hint.text()).is_equal(Hints.text_of(Hints.MOVE))
+	GameState.unlock_creature(&"fernfox")
+	# The move hint stays, and the unlock hint is not yet marked seen.
+	assert_str(_main.hint.text()).is_equal(Hints.text_of(Hints.MOVE))
+	assert_bool(Hints.is_seen(Hints.FIRST_UNLOCK, _settings())).is_false()
+	_main.hint.dismiss()
+	await await_millis(700)
+	assert_object(_main.hint).is_not_null()
+	assert_str(_main.hint.text()).is_equal(Hints.text_of(Hints.FIRST_UNLOCK))
+	assert_bool(Hints.is_seen(Hints.FIRST_UNLOCK, _settings())).is_true()
+
+
+func test_queue_is_cleared_on_screen_change() -> void:
+	GameState.unlock_creature(&"fernfox")
+	_main.open_skill_tree()
+	assert_str(_main.hint.text()).is_equal(Hints.text_of(Hints.FIRST_SKILL))
+	assert_bool(Hints.is_seen(Hints.FIRST_UNLOCK, _settings())).is_false()
+
+
+func test_open_team_without_skill_tree_does_not_mark_skill_hint() -> void:
+	assert_object(_main.skill_tree).is_null()
+	_main.open_team()
+	assert_bool(Hints.is_seen(Hints.FIRST_SKILL, _settings())).is_false()
+	assert_str(_main.hint.text()).is_equal(Hints.text_of(Hints.FIRST_TEAM_CHANGE))
+	assert_object(_main.arena).is_null()

@@ -58,6 +58,7 @@ var _hint_layer: CanvasLayer
 ## The hint banner on screen, or null.
 var hint: HintBanner
 var _hint_id: StringName = &""
+var _hint_queue: Array[StringName] = []
 var _ending_layer: CanvasLayer
 
 
@@ -120,23 +121,30 @@ func open_skill_tree() -> void:
 	arena = null
 	_drop(overlay)
 	overlay = null
-	if skill_tree == null:
-		skill_tree = SKILL_TREE_SCENE.instantiate()
-		_screens.add_child(skill_tree)
-		skill_tree.close_requested.connect(open_arena, CONNECT_DEFERRED)
-		skill_tree.team_requested.connect(open_team, CONNECT_DEFERRED)
-		skill_tree.settings_requested.connect(open_settings, CONNECT_DEFERRED)
+	_ensure_skill_tree()
 	skill_tree.visible = true
 	show_hint(Hints.FIRST_SKILL)
+
+
+## Builds the skill tree if it does not exist yet (hidden state is the caller's business).
+func _ensure_skill_tree() -> void:
+	if skill_tree != null:
+		return
+	skill_tree = SKILL_TREE_SCENE.instantiate()
+	_screens.add_child(skill_tree)
+	skill_tree.close_requested.connect(open_arena, CONNECT_DEFERRED)
+	skill_tree.team_requested.connect(open_team, CONNECT_DEFERRED)
+	skill_tree.settings_requested.connect(open_settings, CONNECT_DEFERRED)
 
 
 ## Opens the team screen on top of the skill tree.
 func open_team() -> void:
 	_clear_hint()
-	if skill_tree == null:
-		open_skill_tree()
 	close_settings()
+	_drop(arena)
+	arena = null
 	_drop(overlay)
+	_ensure_skill_tree()
 	var team: TeamScreen = TEAM_SCENE.instantiate()
 	overlay = team
 	# Hidden, so its Esc and clicks go to the screen on top.
@@ -147,23 +155,44 @@ func open_team() -> void:
 
 
 ## Shows a first-time hint banner, once per install (seen hints live in the settings file).
-## Does nothing if the hint was already seen. A new hint replaces the one on screen.
-## Returns true if it was shown.
+## A hint is marked seen only when it is displayed. While another hint is on screen the new
+## one waits in a queue and shows when that one is dismissed. Returns true if it was shown now.
 func show_hint(hint_id: StringName) -> bool:
-	if Hints.is_seen(hint_id, settings_path):
+	if Hints.is_seen(hint_id, settings_path) or hint_id == _hint_id or hint_id in _hint_queue:
 		return false
-	Hints.mark_seen(hint_id, settings_path)
-	_clear_hint()
-	_hint_id = hint_id
-	hint = HintBanner.new(Hints.text_of(hint_id))
-	_hint_layer.add_child(hint)
+	if hint != null:
+		_hint_queue.append(hint_id)
+		return false
+	_display_hint(hint_id)
 	return true
 
 
+func _display_hint(hint_id: StringName) -> void:
+	Hints.mark_seen(hint_id, settings_path)
+	_hint_id = hint_id
+	hint = HintBanner.new(Hints.text_of(hint_id))
+	_hint_layer.add_child(hint)
+	hint.dismissed.connect(_on_hint_dismissed.bind(hint))
+
+
+func _on_hint_dismissed(banner: HintBanner) -> void:
+	if banner != hint:
+		return
+	hint = null
+	_hint_id = &""
+	while not _hint_queue.is_empty():
+		var next: StringName = _hint_queue.pop_front()
+		if not Hints.is_seen(next, settings_path):
+			_display_hint(next)
+			return
+
+
+## Drops the banner and the queue (a screen change: queued hints belong to the screen left).
 func _clear_hint() -> void:
 	_drop(hint)
 	hint = null
 	_hint_id = &""
+	_hint_queue.clear()
 
 
 ## The move hint goes away as soon as the player moves the view.
@@ -172,7 +201,6 @@ func _process(_delta: float) -> void:
 			and Input.get_vector(ArenaCamera.ACTION_LEFT, ArenaCamera.ACTION_RIGHT,
 			ArenaCamera.ACTION_UP, ArenaCamera.ACTION_DOWN) != Vector2.ZERO:
 		hint.dismiss()
-		_hint_id = &""
 
 
 ## Opens the settings panel over the current screen and pauses the arena under it.

@@ -15,7 +15,7 @@ const TEXTS := {
 	MOVE: "Move the view with W A S D or the arrow keys. Drag with the right mouse button, scroll to zoom.",
 	FIRST_UNLOCK: "New creature unlocked! Open the Skill tree, then Team, to put it on your team.",
 	FIRST_SKILL: "Spend materials on a node to buy it. Green outlines are the ones you can afford.",
-	FIRST_TEAM_CHANGE: "Click a creature card, then a team slot, to change your team. Leaving the tree applies it.",
+	FIRST_TEAM_CHANGE: "Drag a creature onto a team slot to change your team. Leaving the skill tree applies it.",
 }
 
 

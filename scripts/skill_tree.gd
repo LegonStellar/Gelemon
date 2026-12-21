@@ -17,6 +17,9 @@ const TOOLTIP_WIDTH := 280.0
 const GRID_COLUMNS := 3
 const GRID_SEPARATION := 14
 const ICON_BOX := 24.0
+## Padding and corner radius of the panel behind the material grid.
+const GRID_PADDING := 8.0
+const GRID_CORNER := 8
 
 var _canvas: SkillTreeCanvas
 var _tooltip: PanelContainer
@@ -27,6 +30,8 @@ var _tooltip_cost_icon: Control
 var _tooltip_extra_label: Label
 ## Corner grid of material squares, one row per area with collected materials.
 var _grid: GridContainer
+## Panel behind the grid.
+var _grid_panel: PanelContainer
 var _close_button: Button
 ## Bottom-right row with the Team button and the settings cog.
 var _nav_row: HBoxContainer
@@ -40,12 +45,22 @@ func _ready() -> void:
 	_canvas.node_clicked.connect(_on_node_clicked)
 	_canvas.node_hovered.connect(_on_hovered)
 
+	# P5-5: the grid sits on a see-through panel, so its numbers stay readable over the nodes
+	# and their names (they used to be drawn straight over them). Hidden while it is empty.
+	_grid_panel = PanelContainer.new()
+	var grid_style := StyleBoxFlat.new()
+	grid_style.bg_color = Palette.UI_PANEL_ALPHA
+	grid_style.set_corner_radius_all(GRID_CORNER)
+	grid_style.set_content_margin_all(GRID_PADDING)
+	_grid_panel.add_theme_stylebox_override("panel", grid_style)
+	_grid_panel.position = Vector2(PANEL_MARGIN, PANEL_MARGIN)
+	_grid_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(_grid_panel)
 	_grid = GridContainer.new()
 	_grid.columns = GRID_COLUMNS
-	_grid.position = Vector2(PANEL_MARGIN, PANEL_MARGIN)
 	_grid.add_theme_constant_override("h_separation", GRID_SEPARATION)
 	_grid.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(_grid)
+	_grid_panel.add_child(_grid)
 
 	_close_button = Button.new()
 	_close_button.text = "X"
@@ -257,5 +272,8 @@ func _refresh() -> void:
 		label.text = ": %s" % NumberFormat.short(GameState.material_count(id))
 		square.add_child(label)
 		_grid.add_child(square)
+	_grid_panel.visible = _grid.get_child_count() > 0
+	# Shrink the panel to the grid (it never shrinks by itself when rows go away).
+	_grid_panel.reset_size()
 	if _tooltip.visible:
 		_on_hovered(_canvas.hovered)

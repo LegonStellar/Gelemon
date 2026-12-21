@@ -191,3 +191,28 @@ func test_spawn_limit_skill_raises_cap() -> void:
 		spawner.spawn()
 	Content.skills.erase(def.id)
 	assert_int(spawner.enemies().size()).is_equal(StatMath.BASE_SPAWN_LIMIT + 2)
+
+
+## P4-14: the spawner picks tiers with Stats.spawn_tier_weights(), so RARITY_SHIFT ranks make
+## rare creatures spawn more often (3 % -> 20 % with the full shift).
+func test_rarity_shift_makes_rares_spawn_more_often() -> void:
+	var spawner := _make()
+	var count_rares := func() -> int:
+		var rares := 0
+		for i in 3000:
+			if spawner.pick_creature(GameState.current_area).tier == CreatureDef.Tier.RARE:
+				rares += 1
+		return rares
+	var before: int = count_rares.call()
+	var effect := SkillEffect.new()
+	effect.kind = SkillEffect.Kind.RARITY_SHIFT
+	effect.value_per_rank = StatMath.RARITY_SHIFT_FULL
+	var def := SkillNodeDef.new()
+	def.id = &"t_spawner_rarity"
+	def.effects = [effect]
+	Content.skills[def.id] = def
+	GameState.skills[def.id] = 1
+	var after: int = count_rares.call()
+	Content.skills.erase(def.id)
+	assert_int(before).is_between(30, 180)
+	assert_int(after).is_between(450, 750)

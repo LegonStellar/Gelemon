@@ -1,0 +1,47 @@
+[gd_resource type="Resource" script_class="SkillNodeDef" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/skill_effect.gd" id="1_eff"]
+[ext_resource type="Script" path="res://scripts/data/skill_node_def.gd" id="2_def"]
+
+[sub_resource type="Resource" id="Resource_e0"]
+script = ExtResource("1_eff")
+kind = 0
+stat = &"damage"
+scope = 1
+scope_id = &"forest"
+value_per_rank = 0.06
+
+[sub_resource type="Resource" id="Resource_e1"]
+script = ExtResource("1_eff")
+kind = 0
+stat = &"fire_rate"
+scope = 1
+scope_id = &"forest"
+value_per_rank = 0.06
+
+[sub_resource type="Resource" id="Resource_e2"]
+script = ExtResource("1_eff")
+kind = 0
+stat = &"attack_range"
+scope = 1
+scope_id = &"forest"
+value_per_rank = 0.06
+
+[sub_resource type="Resource" id="Resource_e3"]
+script = ExtResource("1_eff")
+kind = 0
+stat = &"move_speed"
+scope = 1
+scope_id = &"forest"
+value_per_rank = 0.06
+
+[resource]
+script = ExtResource("2_def")
+id = &"forest_mastery"
+display_name = "Grove Mastery"
+description = "+6% damage, fire rate, range and move speed for Whisperwood creatures."
+tree_position = Vector2i(0, 10)
+prerequisites = Array[StringName]([&"forest_tempo"])
+cost_material = &"heartwood"
+base_cost = 4
+effects = Array[ExtResource("1_eff")]([SubResource("Resource_e0"), SubResource("Resource_e1"), SubResource("Resource_e2"), SubResource("Resource_e3")])

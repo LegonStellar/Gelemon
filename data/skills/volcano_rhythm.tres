@@ -3,21 +3,21 @@
 [ext_resource type="Script" path="res://scripts/data/skill_effect.gd" id="1_eff"]
 [ext_resource type="Script" path="res://scripts/data/skill_node_def.gd" id="2_def"]
 
-[sub_resource type="Resource" id="Resource_eff"]
+[sub_resource type="Resource" id="Resource_e0"]
 script = ExtResource("1_eff")
+kind = 0
 stat = &"fire_rate"
 scope = 1
 scope_id = &"volcano"
-value_per_rank = 0.04
+value_per_rank = 0.08
 
 [resource]
 script = ExtResource("2_def")
 id = &"volcano_rhythm"
 display_name = "Cinder Rhythm"
-description = "+4% fire rate for Cinder Crater creatures per rank."
+description = "+8% fire rate for Cinder Crater creatures."
 tree_position = Vector2i(3, -3)
 prerequisites = Array[StringName]([&"volcano_might"])
 cost_material = &"ash_flake"
-base_cost = 11
-max_rank = 10
-effects = Array[ExtResource("1_eff")]([SubResource("Resource_eff")])
+base_cost = 8
+effects = Array[ExtResource("1_eff")]([SubResource("Resource_e0")])

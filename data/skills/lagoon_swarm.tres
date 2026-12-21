@@ -3,20 +3,20 @@
 [ext_resource type="Script" path="res://scripts/data/skill_effect.gd" id="1_eff"]
 [ext_resource type="Script" path="res://scripts/data/skill_node_def.gd" id="2_def"]
 
-[sub_resource type="Resource" id="Resource_eff"]
+[sub_resource type="Resource" id="Resource_e0"]
 script = ExtResource("1_eff")
 kind = 4
 scope = 1
 scope_id = &"lagoon"
+value_per_rank = 0.08
 
 [resource]
 script = ExtResource("2_def")
 id = &"lagoon_swarm"
-display_name = "Tidal Swarm"
-description = "+5% spawn rate in Azure Lagoon only per rank."
-tree_position = Vector2i(7, -2)
-prerequisites = Array[StringName]([&"lagoon_g_edge"])
-cost_material = &"sea_glass"
-base_cost = 13
-max_rank = 8
-effects = Array[ExtResource("1_eff")]([SubResource("Resource_eff")])
+display_name = "Tide Swarm"
+description = "Enemies spawn 8% faster in Azure Lagoon."
+tree_position = Vector2i(12, -1)
+prerequisites = Array[StringName]([&"lagoon_glimmer"])
+cost_material = &"abyss_coral"
+base_cost = 8
+effects = Array[ExtResource("1_eff")]([SubResource("Resource_e0")])

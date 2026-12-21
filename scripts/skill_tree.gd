@@ -112,11 +112,30 @@ func _tooltip_parts(def: SkillNodeDef) -> Dictionary:
 		cost = "Cost: %s" % NumberFormat.short(def.cost_at(rank))
 	else:
 		head += "\nMax rank"
+	var mix := rarity_mix_text(def)
+	if mix != "":
+		extra.append(mix)
 	for pre in def.prerequisites:
 		if GameState.skill_rank(pre) < 1:
 			var pre_def := Content.skill(pre)
 			extra.append("Requires: %s" % (pre_def.display_name if pre_def else String(pre)))
 	return {"head": head, "cost": cost, "extra": "\n".join(extra)}
+
+
+## Tooltip line for a node with a RARITY_SHIFT effect (P4-14): the spawn mix (common /
+## uncommon / rare, in %) right now. Empty for any other node.
+func rarity_mix_text(def: SkillNodeDef) -> String:
+	for effect in def.effects:
+		if effect.kind == SkillEffect.Kind.RARITY_SHIFT:
+			var weights := Stats.spawn_tier_weights()
+			var total := 0.0
+			for w in weights:
+				total += w
+			var parts: PackedStringArray = []
+			for w in weights:
+				parts.append(str(roundi(100.0 * w / total)) if total > 0.0 else "0")
+			return "Spawn mix now: %s (common/uncommon/rare)" % "/".join(parts)
+	return ""
 
 
 func _plain_label() -> Label:

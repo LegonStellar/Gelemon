@@ -1,0 +1,23 @@
+[gd_resource type="Resource" script_class="SkillNodeDef" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/skill_effect.gd" id="1_eff"]
+[ext_resource type="Script" path="res://scripts/data/skill_node_def.gd" id="2_def"]
+
+[sub_resource type="Resource" id="Resource_e0"]
+script = ExtResource("1_eff")
+kind = 0
+stat = &"fire_rate"
+scope = 2
+tier = 0
+value_per_rank = 0.1
+
+[resource]
+script = ExtResource("2_def")
+id = &"volcano_tier_volley"
+display_name = "Common Volley"
+description = "+10% fire rate for common creatures."
+tree_position = Vector2i(7, -5)
+prerequisites = Array[StringName]([&"volcano_volley"])
+cost_material = &"ash_flake"
+base_cost = 24
+effects = Array[ExtResource("1_eff")]([SubResource("Resource_e0")])

@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="SkillNodeDef" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/skill_effect.gd" id="1_eff"]
+[ext_resource type="Script" path="res://scripts/data/skill_node_def.gd" id="2_def"]
+
+[sub_resource type="Resource" id="Resource_e0"]
+script = ExtResource("1_eff")
+kind = 1
+value_per_rank = 0.1
+
+[resource]
+script = ExtResource("2_def")
+id = &"frost_grand_study"
+display_name = "Grand Study"
+description = "+10% XP from every defeat."
+tree_position = Vector2i(-10, 3)
+prerequisites = Array[StringName]([&"frost_tier_study"])
+cost_material = &"frost_fang"
+base_cost = 23
+effects = Array[ExtResource("1_eff")]([SubResource("Resource_e0")])

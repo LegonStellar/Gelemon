@@ -30,7 +30,7 @@ const BUTTON_WIDTH := 260.0
 const GAP := 10
 const PANEL_PADDING := 16.0
 ## Shown when New game cannot save.
-const SAVE_LOCKED_TEXT := "Cannot start a new game: the save file is from a newer version or could not be read, and it is kept safe. Check the debug output."
+const SAVE_LOCKED_TEXT := "Cannot start a new game: the save file could not be read or moved aside, and it is kept safe. Check the debug output."
 const SAVE_FAILED_TEXT := "Cannot start a new game: the save could not be written. Check the debug output."
 ## Letter height of the drawn title.
 const TITLE_HEIGHT := 84.0

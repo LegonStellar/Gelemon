@@ -6,16 +6,17 @@
 [sub_resource type="Resource" id="Resource_e0"]
 script = ExtResource("1_eff")
 kind = 1
+scope = 1
+scope_id = &"rift"
 value_per_rank = 0.5
 
 [resource]
 script = ExtResource("2_def")
 id = &"rift_wisdom"
-display_name = "Rift Wisdom"
-description = "+50% XP from defeats per rank."
-tree_position = Vector2i(0, -5)
-prerequisites = Array[StringName]([&"rift_surge"])
+display_name = "Prism Wisdom"
+description = "+50% XP from defeats in The Prism Rift."
+tree_position = Vector2i(-1, -5)
+prerequisites = Array[StringName]([&"rift_spark"])
 cost_material = &"prism_shard"
-base_cost = 2
-max_rank = 5
+base_cost = 5
 effects = Array[ExtResource("1_eff")]([SubResource("Resource_e0")])

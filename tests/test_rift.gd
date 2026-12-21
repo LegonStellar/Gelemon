@@ -175,6 +175,9 @@ func test_rift_boosts_rainbow_chance_of_its_spawns() -> void:
 	var def := Content.creature(&"mossling")
 	assert_float(Stats.rainbow_chance(def, &"forest")).is_equal_approx(StatMath.rainbow_chance(1.0), 0.000001)
 	assert_float(Stats.rainbow_chance(def, RIFT)).is_equal_approx(StatMath.rainbow_chance(rift.rainbow_boost), 0.000001)
+	# The boost is real, but 1 in 100 is a hard cap there too (P4-14).
+	assert_float(Stats.rainbow_chance(def, RIFT)).is_greater(Stats.rainbow_chance(def, &"forest"))
+	assert_float(Stats.rainbow_chance(def, RIFT)).is_less_equal(StatMath.MAX_RAINBOW_CHANCE)
 	# No area (start screen wall, gallery): no area boost.
 	assert_float(Stats.rainbow_chance(def)).is_equal_approx(StatMath.rainbow_chance(1.0), 0.000001)
 

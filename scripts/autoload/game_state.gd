@@ -84,8 +84,7 @@ func add_xp(creature_id: StringName, amount: float) -> void:
 
 
 ## Adds `amount` XP to a creature entry ({ "level": int, "xp": float, ... }) and levels it up,
-## without signals. Returns true if it gained a level. add_xp and the save migration
-## (SaveManager, paying old banked XP) both use it, so levelling has one rule.
+## without signals. Returns true if it gained a level. add_xp uses it, so levelling has one rule.
 static func apply_xp(entry: Dictionary, amount: float) -> bool:
 	entry.xp += amount
 	var leveled := false
@@ -296,8 +295,15 @@ func from_dict(data: Dictionary) -> void:
 	for key in data.get("materials", {}):
 		materials[StringName(key)] = int(data.materials[key])
 	skills.clear()
+	# Skill ids the tree no longer has are dropped (no save versioning, P4-14), ranks above a
+	# node's max are cut to it, and the start nodes are always owned.
 	for key in data.get("skills", {}):
-		skills[StringName(key)] = int(data.skills[key])
+		var def := Content.skill(StringName(key))
+		if def != null:
+			skills[StringName(key)] = mini(int(data.skills[key]), def.max_rank)
+	for id in start_skill_ids():
+		if skill_rank(id) < 1:
+			skills[id] = 1
 	unlocked_areas.assign(Array(data.get("unlocked_areas", [STARTER_AREA])).map(func(s): return StringName(s)))
 	current_area = StringName(data.get("current_area", STARTER_AREA))
 	completed = bool(data.get("completed", false))

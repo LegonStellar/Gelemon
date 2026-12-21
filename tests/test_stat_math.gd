@@ -24,4 +24,7 @@ func test_area_difficulty_rises() -> void:
 
 func test_rainbow_chance_is_clamped() -> void:
 	assert_float(StatMath.rainbow_chance(1.0)).is_equal_approx(0.005, 0.00001)
-	assert_float(StatMath.rainbow_chance(1000.0)).is_equal(1.0)
+	# P4-14: never above 1 in 100.
+	assert_float(StatMath.rainbow_chance(1000.0)).is_equal(StatMath.MAX_RAINBOW_CHANCE)
+	assert_float(StatMath.rainbow_chance(2.0)).is_equal_approx(StatMath.MAX_RAINBOW_CHANCE, 0.0000001)
+	assert_float(StatMath.rainbow_chance(-1.0)).is_equal(0.0)

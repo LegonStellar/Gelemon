@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="SkillNodeDef" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/skill_effect.gd" id="1_eff"]
+[ext_resource type="Script" path="res://scripts/data/skill_node_def.gd" id="2_def"]
+
+[sub_resource type="Resource" id="Resource_e0"]
+script = ExtResource("1_eff")
+kind = 1
+scope = 2
+tier = 1
+value_per_rank = 0.25
+
+[resource]
+script = ExtResource("2_def")
+id = &"forest_tier_study"
+display_name = "Uncommon Study"
+description = "+25% XP from defeating uncommon creatures."
+tree_position = Vector2i(2, 7)
+prerequisites = Array[StringName]([&"forest_study"])
+cost_material = &"amber_sap"
+base_cost = 19
+effects = Array[ExtResource("1_eff")]([SubResource("Resource_e0")])

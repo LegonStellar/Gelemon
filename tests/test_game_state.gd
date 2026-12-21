@@ -75,11 +75,16 @@ func test_no_duplicates_on_team() -> void:
 
 func test_buy_skill_spends_and_applies() -> void:
 	GameState.add_material(&"leaf_fiber", 100)
-	# second_slot hangs below quick_sprouts, which hangs below forest_might (P4-10 star).
+	GameState.add_material(&"amber_sap", 100)
+	# second_slot sits on the forest spine, behind forest_might ... forest_reach (P4-14 star).
 	assert_bool(GameState.buy_skill(&"second_slot")).is_false()
 	assert_bool(GameState.buy_skill(&"forest_might")).is_true()
-	assert_float(Stats.team_stat(&"mossling", &"damage")).is_equal_approx(1.05, 0.0001)
-	assert_bool(GameState.buy_skill(&"quick_sprouts")).is_true()
+	var might: float = Content.skill(&"forest_might").effects[0].value_per_rank
+	assert_float(Stats.team_stat(&"mossling", &"damage")).is_equal_approx(1.0 + might, 0.0001)
+	var leaf_before := GameState.material_count(&"leaf_fiber")
+	for id: StringName in [&"forest_rhythm", &"forest_call", &"forest_stride", &"forest_reach"]:
+		assert_bool(GameState.buy_skill(id)).override_failure_message(String(id)).is_true()
+	assert_int(GameState.material_count(&"leaf_fiber")).is_less(leaf_before)
 	assert_bool(GameState.buy_skill(&"second_slot")).is_true()
 	assert_int(GameState.team_slots).is_equal(2)
 	assert_bool(GameState.buy_skill(&"second_slot")).is_false()

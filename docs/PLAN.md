@@ -153,13 +153,14 @@ Task notes:
 | P4-4 | Area 5 (frost): 7 creatures, 3 materials | milestone | 10 | done |
 | P4-5 | Fill the star's area arms: about 40 nodes in each of the lagoon, desert, volcano and frost arms (area and global boosts, team slots 3 to 6); every area's materials get a use | P4-10, P4-12 | 10 | done |
 | P4-6 | Special area 6 (rift): spawns all 35 creatures, endgame boosts, completion bar, ending screen at 100 % | P4-1 to P4-4 | 11 | done |
-| P4-7 | Balance pass with the simulator: early upgrades every 20 to 60 s, rift to 100 % in about 1 to 2 hours | P4-5, P4-6, P4-11 | 12 | todo |
+| P4-7 | Balance pass with the simulator: tune numbers only to meet the Balance targets in DESIGN.md | P4-14 | 13 | todo |
 | P4-8 | Skill tree material display: icons instead of names, a 3 x N grid in the corner with one row per area whose materials were collected | P3-9 | 9 | done |
 | P4-9 | Area looks: new decoration kinds for each area and a background drawn for each area | P4-1 to P4-4 | 11 | done |
 | P4-10 | Skill tree star: centre node and forest unlock owned at the start, 6 area arms, unlock nodes linked to the centre, nodes filled in their area's colour, snowflake layout | P3-9, P4-1 to P4-4 | 10 | done |
 | P4-11 | Rift drop and the rift arm: a rare extra drop in the rift that pays for about 40 final upgrades, one or more for every game stat | P4-6, P4-10, P4-12 | 12 | done |
 | P4-12 | Skill effects: no single-creature target (tier scope instead), a spawn limit effect, a BUFF power effect; area scope always names an area | P1-2 | 9 | done |
 | P4-13 | Creature variety: new body shapes, eye styles, mouths, markings and accessories so every creature has its own silhouette and face | P4-1 to P4-4 | 11 | done |
+| P4-14 | Skill tree rework: radially symmetric arms, price order by distance and material, area > rarity > global chains, team slots 2 to 6 in the main arms, global enemy limit to 20 and rainbow to 1 in 100, rarity mix upgrade to 50/30/20, rift drop upgrades, no save versioning | P4-5, P4-11, P4-12 | 12 | done |
 
 
 Task notes:
@@ -240,6 +241,8 @@ Task notes:
 - **P4-7, spawn limit (designer, 2026-12-20):** found in review after P4-11. `StatMath.MAX_SPAWN_LIMIT` (12) is a temporary clamp; it should be balanced up, not used to hide ranks. Today the rift's SPAWN_LIMIT nodes (`rift_crowd` 3, `rift_horde` 2, `rift_swarm` 3) give +8 over `BASE_SPAWN_LIMIT` (5), so the last rank bought does nothing, and P4-5's global spawn limit nodes add more on top.
   - Raise `MAX_SPAWN_LIMIT` (or remove the clamp) so that every SPAWN_LIMIT rank a player can own at once, in any area (ALL nodes plus that area's AREA nodes), raises the limit. Re-check that enough tiles stay free at the new maximum (`ArenaDecor.max_blocked`, P2-11), and tune the node ranks if the board can't hold it.
   - Add a test over `Content.skills`: for every area, the sum of all SPAWN_LIMIT ranks that apply there stays within `MAX_SPAWN_LIMIT - BASE_SPAWN_LIMIT`.
+  - Done in P4-14: the spawn limit is global only, `MAX_SPAWN_LIMIT` is 20 and the tree's SPAWN_LIMIT ranks add up to exactly +15 (`tests/test_skill_arms.gd`). P4-7 keeps these caps.
+- **P4-14 (designer, 2026-12-21):** the skill tree's structure, effect types and caps; no pacing. The rules are in DESIGN.md, Skill tree (radial and mirror symmetry, price order, boost chains, spawn limit, rainbow, rarity, rift drop), Team (slot placement), Areas (spawn mix, rift drop base chances), Creatures (rainbow cap), Saving (no versioning) and Balance targets (for P4-7). `tests/test_skill_arms.gd` checks the tree against those rules. Costs and boost values are placeholders that only follow the ordering rules; P4-7 tunes them.
 
 ## Phase 5: Polish and release
 

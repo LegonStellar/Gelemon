@@ -8,16 +8,15 @@ script = ExtResource("1_eff")
 kind = 1
 scope = 2
 tier = 2
-value_per_rank = 1
+value_per_rank = 0.75
 
 [resource]
 script = ExtResource("2_def")
 id = &"rift_rare_lore"
 display_name = "Rare Lore"
-description = "+100% XP from defeats for rare creatures per rank."
-tree_position = Vector2i(-3, -5)
-prerequisites = Array[StringName]([&"rift_uncommon_lore"])
+description = "+75% XP from defeating rare creatures."
+tree_position = Vector2i(-2, -5)
+prerequisites = Array[StringName]([&"rift_wisdom"])
 cost_material = &"prism_shard"
-base_cost = 2
-max_rank = 3
+base_cost = 6
 effects = Array[ExtResource("1_eff")]([SubResource("Resource_e0")])

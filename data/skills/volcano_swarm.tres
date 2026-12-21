@@ -3,20 +3,20 @@
 [ext_resource type="Script" path="res://scripts/data/skill_effect.gd" id="1_eff"]
 [ext_resource type="Script" path="res://scripts/data/skill_node_def.gd" id="2_def"]
 
-[sub_resource type="Resource" id="Resource_eff"]
+[sub_resource type="Resource" id="Resource_e0"]
 script = ExtResource("1_eff")
 kind = 4
 scope = 1
 scope_id = &"volcano"
+value_per_rank = 0.08
 
 [resource]
 script = ExtResource("2_def")
 id = &"volcano_swarm"
 display_name = "Cinder Swarm"
-description = "+5% spawn rate in Cinder Crater only per rank."
-tree_position = Vector2i(5, -7)
-prerequisites = Array[StringName]([&"volcano_g_edge"])
-cost_material = &"obsidian_shard"
-base_cost = 13
-max_rank = 8
-effects = Array[ExtResource("1_eff")]([SubResource("Resource_eff")])
+description = "Enemies spawn 8% faster in Cinder Crater."
+tree_position = Vector2i(11, -12)
+prerequisites = Array[StringName]([&"volcano_glimmer"])
+cost_material = &"magma_core"
+base_cost = 8
+effects = Array[ExtResource("1_eff")]([SubResource("Resource_e0")])

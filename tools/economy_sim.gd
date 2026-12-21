@@ -14,8 +14,6 @@ extends RefCounted
 ## Most enemies on the field at once before SPAWN_LIMIT skills. Model assumption; the
 ## SPAWN_LIMIT ranks bought (Stats.spawn_limit above StatMath.BASE_SPAWN_LIMIT) add to it.
 const SPAWN_CAP := 10
-## Relative spawn weight of each tier (common, uncommon, rare), shared by the creatures of that tier.
-const TIER_WEIGHTS: Array[float] = [70.0, 25.0, 5.0]
 ## Seconds the team needs to reach the next target at REFERENCE_MOVE_SPEED.
 const SEEK_SECONDS := 1.0
 const REFERENCE_MOVE_SPEED := 120.0
@@ -362,13 +360,16 @@ func _sorted_pool(area_id: StringName) -> Array[CreatureDef]:
 	return pool
 
 
+## Spawn weight of each creature in `pool`: its tier's weight from Stats.spawn_tier_weights()
+## (the game's weights, moved by RARITY_SHIFT skills, P4-14), shared by the creatures of that tier.
 func _weights_for(pool: Array[CreatureDef]) -> Array[float]:
+	var tier_weights := Stats.spawn_tier_weights()
 	var per_tier: Array[int] = [0, 0, 0]
 	for def in pool:
 		per_tier[def.tier] += 1
 	var weights: Array[float] = []
 	for def in pool:
-		weights.append(TIER_WEIGHTS[def.tier] / per_tier[def.tier])
+		weights.append(tier_weights[def.tier] / per_tier[def.tier])
 	return weights
 
 
@@ -381,6 +382,7 @@ func _connect_signals() -> void:
 	EventBus.area_unlocked.connect(_on_area_unlocked)
 	EventBus.area_changed.connect(_on_area_changed)
 	EventBus.game_completed.connect(_on_game_completed)
+	EventBus.skill_bought.connect(_on_skill_bought)
 
 
 func _disconnect_signals() -> void:
@@ -390,6 +392,7 @@ func _disconnect_signals() -> void:
 	EventBus.area_unlocked.disconnect(_on_area_unlocked)
 	EventBus.area_changed.disconnect(_on_area_changed)
 	EventBus.game_completed.disconnect(_on_game_completed)
+	EventBus.skill_bought.disconnect(_on_skill_bought)
 
 
 func _on_creature_unlocked(creature_id: StringName) -> void:
@@ -421,6 +424,17 @@ func _on_area_changed(area_id: StringName) -> void:
 	_pool = _sorted_pool(area_id)
 	_pool_weights = _weights_for(_pool)
 	_fill_field()
+
+
+## A RARITY_SHIFT rank changes the spawn mix (P4-14): refresh the cached pool weights.
+func _on_skill_bought(skill_id: StringName, _rank: int) -> void:
+	var def := Content.skill(skill_id)
+	if def == null:
+		return
+	for effect in def.effects:
+		if effect.kind == SkillEffect.Kind.RARITY_SHIFT:
+			_pool_weights = _weights_for(_pool)
+			return
 
 
 func _on_game_completed() -> void:
@@ -518,7 +532,7 @@ func format_report() -> String:
 		seed_value, clock(minutes_played * 60.0), clock(time),
 		" (100 % reached)" if completed_at >= 0.0 else ""])
 	lines.append("Model: spawn every %.2f s, cap %d, tier weights %s, seek %.1f s. Kills: %d. Completion: %.1f %%." % [
-		StatMath.BASE_SPAWN_INTERVAL, SPAWN_CAP, "/".join(PackedStringArray(TIER_WEIGHTS.map(func(w: float) -> String: return str(int(w))))),
+		StatMath.BASE_SPAWN_INTERVAL, SPAWN_CAP, "/".join(PackedStringArray(Stats.spawn_tier_weights().map(func(w: float) -> String: return str(roundi(w))))),
 		SEEK_SECONDS, kills, d.completion * 100.0])
 	lines.append("")
 	lines.append("Skill purchases")

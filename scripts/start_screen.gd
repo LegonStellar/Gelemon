@@ -61,7 +61,7 @@ func _ready() -> void:
 	# No automatic saves until the player starts or continues a game.
 	SaveManager.session_active = false
 	set_anchors_preset(Control.PRESET_FULL_RECT)
-	Settings.apply_volume(Settings.load_volume(settings_path))
+	Settings.apply_all(settings_path)
 
 	var bg := ColorRect.new()
 	bg.color = Palette.UI_BG

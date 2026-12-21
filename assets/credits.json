@@ -15,5 +15,102 @@
 			"note": "Test framework in addons/gdUnit4, editor-only, excluded from exports."
 		}
 	],
-	"assets": []
+	"assets": [
+		{
+			"file": "assets/third_party/kenney_interface_sounds/drop_002.ogg",
+			"title": "Interface Sounds: Drop 2 (enemy defeated)",
+			"author": "Kenney (kenney.nl)",
+			"source": "https://opengameart.org/content/interface-sounds",
+			"license": "CC0 1.0",
+			"changes": "none"
+		},
+		{
+			"file": "assets/third_party/kenney_interface_sounds/pluck_001.ogg",
+			"title": "Interface Sounds: Pluck 1 (material pickup)",
+			"author": "Kenney (kenney.nl)",
+			"source": "https://opengameart.org/content/interface-sounds",
+			"license": "CC0 1.0",
+			"changes": "none"
+		},
+		{
+			"file": "assets/third_party/kenney_interface_sounds/confirmation_002.ogg",
+			"title": "Interface Sounds: Confirmation 2 (creature unlocked)",
+			"author": "Kenney (kenney.nl)",
+			"source": "https://opengameart.org/content/interface-sounds",
+			"license": "CC0 1.0",
+			"changes": "none"
+		},
+		{
+			"file": "assets/third_party/kenney_interface_sounds/maximize_006.ogg",
+			"title": "Interface Sounds: Maximize 6 (rainbow creature)",
+			"author": "Kenney (kenney.nl)",
+			"source": "https://opengameart.org/content/interface-sounds",
+			"license": "CC0 1.0",
+			"changes": "none"
+		},
+		{
+			"file": "assets/third_party/kenney_interface_sounds/confirmation_004.ogg",
+			"title": "Interface Sounds: Confirmation 4 (level up)",
+			"author": "Kenney (kenney.nl)",
+			"source": "https://opengameart.org/content/interface-sounds",
+			"license": "CC0 1.0",
+			"changes": "none"
+		},
+		{
+			"file": "assets/third_party/kenney_interface_sounds/bong_001.ogg",
+			"title": "Interface Sounds: Bong 1 (skill bought)",
+			"author": "Kenney (kenney.nl)",
+			"source": "https://opengameart.org/content/interface-sounds",
+			"license": "CC0 1.0",
+			"changes": "none"
+		},
+		{
+			"file": "assets/third_party/kenney_interface_sounds/switch_003.ogg",
+			"title": "Interface Sounds: Switch 3 (team change)",
+			"author": "Kenney (kenney.nl)",
+			"source": "https://opengameart.org/content/interface-sounds",
+			"license": "CC0 1.0",
+			"changes": "none"
+		},
+		{
+			"file": "assets/third_party/kenney_interface_sounds/open_002.ogg",
+			"title": "Interface Sounds: Open 2 (area unlocked)",
+			"author": "Kenney (kenney.nl)",
+			"source": "https://opengameart.org/content/interface-sounds",
+			"license": "CC0 1.0",
+			"changes": "none"
+		},
+		{
+			"file": "assets/third_party/kenney_interface_sounds/maximize_009.ogg",
+			"title": "Interface Sounds: Maximize 9 (game completed)",
+			"author": "Kenney (kenney.nl)",
+			"source": "https://opengameart.org/content/interface-sounds",
+			"license": "CC0 1.0",
+			"changes": "none"
+		},
+		{
+			"file": "assets/third_party/kenney_interface_sounds/tick_001.ogg",
+			"title": "Interface Sounds: Tick 1 (enemy hit)",
+			"author": "Kenney (kenney.nl)",
+			"source": "https://opengameart.org/content/interface-sounds",
+			"license": "CC0 1.0",
+			"changes": "none"
+		},
+		{
+			"file": "assets/third_party/kenney_interface_sounds/click_003.ogg",
+			"title": "Interface Sounds: Click 3 (button click)",
+			"author": "Kenney (kenney.nl)",
+			"source": "https://opengameart.org/content/interface-sounds",
+			"license": "CC0 1.0",
+			"changes": "none"
+		},
+		{
+			"file": "assets/third_party/cleytonkauffman_snow_theme/BGM_Snow_Theme_Loop.ogg",
+			"title": "Snow Theme (BGM_Snow_Theme_Loop)",
+			"author": "Cleyton Kauffman",
+			"source": "https://opengameart.org/content/snow-theme",
+			"license": "CC0 1.0",
+			"changes": "none"
+		}
+	]
 }

@@ -16,12 +16,18 @@ const GAP := 10
 const TITLE_FONT_SIZE := 22
 ## Slider step for the volume, as a fraction of full volume.
 const VOLUME_STEP := 0.05
+## Width of the slider names, so the three sliders line up.
+const NAME_WIDTH := 110.0
 
 ## Settings file for the volume. Tests point it at a scratch file. Set before adding the panel.
 var settings_path: String = Settings.SETTINGS_PATH
 
 var _volume_slider: HSlider
 var _volume_label: Label
+var _music_slider: HSlider
+var _sfx_slider: HSlider
+## Percentage label of each slider, by bus name.
+var _labels: Dictionary = {}
 var _close_button: Button
 var _return_button: Button
 var _error_label: Label
@@ -63,22 +69,10 @@ func _ready() -> void:
 	_close_button.pressed.connect(func() -> void: closed.emit())
 	header.add_child(_close_button)
 
-	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", GAP)
-	box.add_child(row)
-	row.add_child(_label("Volume", Palette.UI_TEXT))
-	_volume_slider = HSlider.new()
-	_volume_slider.min_value = 0.0
-	_volume_slider.max_value = 1.0
-	_volume_slider.step = VOLUME_STEP
-	_volume_slider.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_volume_slider.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	row.add_child(_volume_slider)
-	_volume_label = _label("", Palette.UI_TEXT)
-	row.add_child(_volume_label)
-	_volume_slider.set_value_no_signal(Settings.load_volume(settings_path))
-	_update_volume_label()
-	_volume_slider.value_changed.connect(set_volume)
+	_volume_slider = _add_volume_row(box, "Volume", Settings.MASTER_NAME)
+	_volume_label = _labels[Settings.MASTER_NAME]
+	_music_slider = _add_volume_row(box, "Music", Settings.MUSIC_BUS_NAME)
+	_sfx_slider = _add_volume_row(box, "Sound effects", Settings.SFX_BUS_NAME)
 
 	_return_button = Button.new()
 	_return_button.text = "Save and return to main menu"
@@ -93,11 +87,68 @@ func _ready() -> void:
 
 ## Sets, applies and stores the master volume (0 to 1).
 func set_volume(volume: float) -> void:
+	_set_bus_volume(Settings.MASTER_NAME, volume)
+
+
+## Sets, applies and stores the music volume (0 to 1).
+func set_music_volume(volume: float) -> void:
+	_set_bus_volume(Settings.MUSIC_BUS_NAME, volume)
+
+
+## Sets, applies and stores the sound effects volume (0 to 1).
+func set_sfx_volume(volume: float) -> void:
+	_set_bus_volume(Settings.SFX_BUS_NAME, volume)
+
+
+## The music volume the slider shows (0 to 1).
+func music_volume() -> float:
+	return _music_slider.value
+
+
+## The sound effects volume the slider shows (0 to 1).
+func sfx_volume() -> float:
+	return _sfx_slider.value
+
+
+func _add_volume_row(box: VBoxContainer, title: String, bus: StringName) -> HSlider:
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", GAP)
+	box.add_child(row)
+	var name_label := _label(title, Palette.UI_TEXT)
+	name_label.custom_minimum_size.x = NAME_WIDTH
+	row.add_child(name_label)
+	var slider := HSlider.new()
+	slider.min_value = 0.0
+	slider.max_value = 1.0
+	slider.step = VOLUME_STEP
+	slider.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	slider.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	row.add_child(slider)
+	var percent := _label("", Palette.UI_TEXT)
+	row.add_child(percent)
+	_labels[bus] = percent
+	slider.set_value_no_signal(Settings.load_bus_volume(bus, settings_path))
+	_update_label(bus, slider)
+	slider.value_changed.connect(func(v: float) -> void: _set_bus_volume(bus, v))
+	return slider
+
+
+func _slider_for(bus: StringName) -> HSlider:
+	match bus:
+		Settings.MUSIC_BUS_NAME:
+			return _music_slider
+		Settings.SFX_BUS_NAME:
+			return _sfx_slider
+	return _volume_slider
+
+
+func _set_bus_volume(bus: StringName, volume: float) -> void:
 	var v := clampf(volume, 0.0, 1.0)
-	Settings.apply_volume(v)
-	Settings.save_volume(v, settings_path)
-	_volume_slider.set_value_no_signal(v)
-	_update_volume_label()
+	Settings.apply_bus_volume(bus, v)
+	Settings.save_bus_volume(bus, v, settings_path)
+	var slider := _slider_for(bus)
+	slider.set_value_no_signal(v)
+	_update_label(bus, slider)
 
 
 ## Shows a problem (e.g. the game could not be saved) at the bottom of the panel.
@@ -119,6 +170,8 @@ func volume() -> float:
 ## Saves the settings and asks the owner to return to the main menu.
 func save_and_return() -> void:
 	Settings.save_volume(volume(), settings_path)
+	Settings.save_bus_volume(Settings.MUSIC_BUS_NAME, music_volume(), settings_path)
+	Settings.save_bus_volume(Settings.SFX_BUS_NAME, sfx_volume(), settings_path)
 	return_to_menu_requested.emit()
 
 
@@ -128,8 +181,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 
 
-func _update_volume_label() -> void:
-	_volume_label.text = "%d %%" % roundi(_volume_slider.value * 100.0)
+func _update_label(bus: StringName, slider: HSlider) -> void:
+	(_labels[bus] as Label).text = "%d %%" % roundi(slider.value * 100.0)
 
 
 func _label(text: String, color: Color) -> Label:

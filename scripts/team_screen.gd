@@ -11,8 +11,14 @@ signal close_requested
 const MARGIN := 24
 const GAP := 8
 const TITLE_FONT_SIZE := 24
-## P5-9: size of the hover stats pane (fixed, so the layout never jumps as it fills and empties).
-const STATS_PANE_SIZE := Vector2(260, 230)
+## P5-9: the hover stats pane is as wide as this many collection cards (with their gaps).
+const STATS_PANE_CARDS := 6
+## Height of the pane's contents, sized for the fullest case (a BUFF creature: name, three
+## info lines, a heading and its boosts; or a rainbow attacker on the team). Contents beyond
+## it are clipped, so the pane never grows.
+const STATS_CONTENT_HEIGHT := 210.0
+## Inner padding of the pane.
+const STATS_PADDING := 10.0
 const STATS_NAME_FONT_SIZE := 18
 ## Row labels of the stats pane, one per Stats.TEAM_STATS entry.
 const STAT_LABELS: Dictionary[StringName, String] = {
@@ -34,6 +40,12 @@ var _stats_pane: PanelContainer
 var _stats_name: Label
 var _stats_info: Label
 var _stats_values: Label
+## Square on the pane's left with the big view of the hovered creature.
+var _stats_portrait: Control
+var _stats_view: CreatureView
+## True while the portrait shows the "?" face of an undiscovered creature.
+var _stats_unknown: bool = false
+var _scroll: ScrollContainer
 ## Card under the mouse, or null.
 var _hovered_card: TeamCard
 
@@ -110,6 +122,9 @@ func _ready() -> void:
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	scroll.mouse_filter = Control.MOUSE_FILTER_PASS
 	_collection_panel.add_child(scroll)
+	_scroll = scroll
+	# P5-9: the wheel scrolls cards under a still cursor without any enter/exit event.
+	scroll.get_v_scroll_bar().value_changed.connect(func(_v: float) -> void: recheck_hover())
 	_grid = HFlowContainer.new()
 	_grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_grid.add_theme_constant_override("h_separation", GAP)
@@ -165,13 +180,23 @@ func refresh() -> void:
 	show_stats(_hovered_card)
 
 
+## Size of the hover stats pane: STATS_PANE_CARDS cards wide, fixed height.
+static func stats_pane_size() -> Vector2:
+	var width := STATS_PANE_CARDS * TeamCard.SIZE + (STATS_PANE_CARDS - 1) * GAP
+	return Vector2(width, STATS_CONTENT_HEIGHT + 2.0 * STATS_PADDING)
+
+
 ## Fills the stats pane for `card`'s creature, or empties it for null, an empty slot or a
-## locked slot. An undiscovered creature shows the card's tooltip ("Not discovered yet").
-## Every number comes from Stats.
+## locked slot. An undiscovered creature shows the card's tooltip ("Not discovered yet") and a
+## "?" portrait. Every number comes from Stats.
 func show_stats(card: TeamCard) -> void:
 	_stats_name.text = ""
 	_stats_info.text = ""
 	_stats_values.text = ""
+	_stats_view.creature = null
+	_stats_view.visible = false
+	_stats_unknown = false
+	_stats_portrait.queue_redraw()
 	if card == null or card.locked_slot:
 		return
 	var id := card.creature_id
@@ -180,7 +205,9 @@ func show_stats(card: TeamCard) -> void:
 		return
 	if not GameState.is_unlocked(id):
 		_stats_info.text = card.tooltip_for()
+		_stats_unknown = true
 		return
+	_show_portrait(def)
 	_stats_name.text = def.display_name
 	var level := "Lv %d / %d" % [GameState.level_of(id), StatMath.MAX_LEVEL]
 	if GameState.is_rainbow(id):
@@ -196,7 +223,8 @@ func show_stats(card: TeamCard) -> void:
 
 
 ## Stat rows of the pane for creature `id`: an attacker's final team stats (Stats.team_stat),
-## a BUFF creature's boost per stat (Stats.buff_multiplier_of for it alone).
+## a BUFF creature's boost per stat (Stats.buff_multiplier_of for it alone). Fire rate and
+## multipliers keep two decimals (NumberFormat.precise / multiplier).
 func stat_lines(id: StringName) -> Array[String]:
 	var def := Content.creature(id)
 	var lines: Array[String] = []
@@ -207,32 +235,97 @@ func stat_lines(id: StringName) -> Array[String]:
 		for stat in Stats.TEAM_STATS:
 			if def.buffs.has(stat):
 				var members: Array[StringName] = [id]
-				lines.append("%s  x%s" % [STAT_LABELS[stat], NumberFormat.short(Stats.buff_multiplier_of(members, stat))])
+				lines.append("%s  %s" % [STAT_LABELS[stat], NumberFormat.multiplier(Stats.buff_multiplier_of(members, stat))])
 		return lines
 	for stat in Stats.TEAM_STATS:
-		lines.append("%s  %s" % [STAT_LABELS[stat], NumberFormat.short(Stats.team_stat(id, stat))])
+		lines.append("%s  %s" % [STAT_LABELS[stat], stat_text(stat, Stats.team_stat(id, stat))])
 	return lines
 
 
+## One stat value as the pane shows it: fire rate with two decimals, the rest short.
+static func stat_text(stat: StringName, value: float) -> String:
+	return NumberFormat.precise(value) if stat == &"fire_rate" else NumberFormat.short(value)
+
+
+## Re-finds the card under the cursor (after the collection scrolls under a still cursor).
+func recheck_hover() -> void:
+	recheck_hover_at(get_global_mouse_position())
+
+
+## Makes the card under global `point` the hovered one (null if none) and refreshes the pane.
+func recheck_hover_at(point: Vector2) -> void:
+	var found: TeamCard = null
+	for card in _slots:
+		if card.is_visible_in_tree() and card.get_global_rect().has_point(point):
+			found = card
+	if found == null and _scroll.get_global_rect().has_point(point):
+		for id in _cards:
+			var card := _cards[id]
+			if card.is_visible_in_tree() and card.get_global_rect().has_point(point):
+				found = card
+	if found != _hovered_card:
+		_hovered_card = found
+		show_stats(found)
+
+
+func _show_portrait(def: CreatureDef) -> void:
+	_stats_view.creature = def
+	_stats_view.rainbow = GameState.is_rainbow(def.id)
+	_stats_view.visible = true
+	if def.recipe != null:
+		var fit := PartySlot.fit_in(Rect2(Vector2.ZERO, _stats_portrait.custom_minimum_size), def.recipe.size)
+		_stats_view.position = fit.position
+		_stats_view.scale = Vector2(fit.scale, fit.scale)
+
+
+func _draw_portrait() -> void:
+	if _stats_unknown:
+		TeamCard.draw_card_face(_stats_portrait, Rect2(Vector2.ZERO, _stats_portrait.custom_minimum_size), TeamCard.LOCKED_TEXT, true)
+
+
 func _build_stats_pane() -> void:
+	var pane_size := stats_pane_size()
+	var content := pane_size - Vector2.ONE * 2.0 * STATS_PADDING
 	_stats_pane = PanelContainer.new()
-	_stats_pane.custom_minimum_size = STATS_PANE_SIZE
+	_stats_pane.custom_minimum_size = pane_size
 	_stats_pane.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 	_stats_pane.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_stats_pane.clip_contents = true
 	var style := StyleBoxFlat.new()
 	style.bg_color = Palette.UI_PANEL
 	style.border_color = Palette.OUTLINE
 	style.set_border_width_all(int(Palette.OUTLINE_WIDTH))
-	style.set_content_margin_all(GAP + 2)
+	style.set_content_margin_all(STATS_PADDING)
 	_stats_pane.add_theme_stylebox_override("panel", style)
+	# A plain Control holds the contents: it does not grow with them, and clips them.
+	var holder := Control.new()
+	holder.custom_minimum_size = content
+	holder.clip_contents = true
+	holder.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_stats_pane.add_child(holder)
+	_stats_portrait = Control.new()
+	_stats_portrait.custom_minimum_size = Vector2.ONE * content.y
+	_stats_portrait.size = _stats_portrait.custom_minimum_size
+	_stats_portrait.clip_contents = true
+	_stats_portrait.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_stats_portrait.draw.connect(_draw_portrait)
+	holder.add_child(_stats_portrait)
+	_stats_view = CreatureView.new()
+	# A single big view: drawn live, not from the small shared baked frames.
+	_stats_view.live = true
+	_stats_view.visible = false
+	_stats_portrait.add_child(_stats_view)
 	var box := VBoxContainer.new()
 	box.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_stats_pane.add_child(box)
+	box.position = Vector2(content.y + GAP * 2, 0)
+	box.size = Vector2(content.x - content.y - GAP * 2, content.y)
+	holder.add_child(box)
 	_stats_name = _label("", STATS_NAME_FONT_SIZE, Palette.UI_ACCENT)
 	_stats_info = _label("", 0, Palette.UI_TEXT_DIM)
 	_stats_values = _label("", 0, Palette.UI_TEXT)
 	for label: Label in [_stats_name, _stats_info, _stats_values]:
 		label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		label.clip_text = true
 		box.add_child(label)
 
 

@@ -59,8 +59,12 @@ static func portrait_region() -> Rect2:
 ## drawn extent (CreatureView.EXTENT_* plus the outline stroke) fills portrait_region() without leaving it.
 ## Returns the view position, its scale, and the extent rectangle in square coordinates.
 static func portrait_fit(recipe_size: float) -> Dictionary:
+	return fit_in(portrait_region(), recipe_size)
+
+
+## portrait_fit() for any `region` (P5-9: the team screen's big hover portrait).
+static func fit_in(region: Rect2, recipe_size: float) -> Dictionary:
 	var r := CreatureView.BASE_RADIUS * recipe_size
-	var region := portrait_region()
 	# The outline stroke is drawn in the view's scaled space and sticks out half its width
 	# beyond the geometry on every side, so it is part of the extent.
 	var stroke := Palette.OUTLINE_WIDTH / 2.0

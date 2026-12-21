@@ -19,3 +19,18 @@ func test_rounding_moves_up_a_tier() -> void:
 
 func test_negative() -> void:
 	assert_str(NumberFormat.short(-1500)).is_equal("-1.50K")
+
+
+
+func test_precise_keeps_two_decimals() -> void:
+	assert_str(NumberFormat.precise(1.12)).is_equal("1.12")
+	assert_str(NumberFormat.precise(1.15)).is_not_equal(NumberFormat.precise(1.12))
+	assert_str(NumberFormat.precise(0.5)).is_equal("0.50")
+	assert_str(NumberFormat.precise(2)).is_equal("2.00")
+	assert_str(NumberFormat.precise(1.234, 1)).is_equal("1.2")
+	assert_str(NumberFormat.precise(1234)).is_equal(NumberFormat.short(1234))
+
+
+func test_multiplier() -> void:
+	assert_str(NumberFormat.multiplier(1.12)).is_equal("x1.12")
+	assert_str(NumberFormat.multiplier(1.0)).is_equal("x1.00")

@@ -71,7 +71,7 @@ func _ready() -> void:
 
 	_wall = CreatureWall.new()
 	_wall.set_anchors_preset(Control.PRESET_FULL_RECT)
-	_wall.modulate.a = BACKGROUND_ALPHA
+	_wall.opacity = BACKGROUND_ALPHA
 	add_child(_wall)
 
 	_hero_area = Control.new()

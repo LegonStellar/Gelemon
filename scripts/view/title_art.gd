@@ -3,6 +3,8 @@ extends Control
 ## The "Gelemon" title (P3-5), drawn in code in the creature style (ART.md): every letter is a
 ## thick rounded stroke with the standard outline, a shadow shade, a base shade shifted toward
 ## the light and a highlight line, all from one Palette ramp. No font is used.
+## The strokes are many draw calls, so they are drawn once into a texture (DrawingBake, P5-6)
+## and the control shows that texture; it is drawn again when the size or the window changes.
 ##
 ## Letters are strokes in glyph units: x from 0 to the glyph width, y from 0 (cap top) to 1
 ## (baseline); lowercase letters sit between X_HEIGHT and 1.
@@ -13,7 +15,10 @@ extends Control
 		letter_height = value
 		_update_size()
 ## Palette ramp of the letters.
-@export var ramp: StringName = &"forest"
+@export var ramp: StringName = &"forest":
+	set(value):
+		ramp = value
+		_update_size()
 
 const TEXT := "Gelemon"
 ## Stroke thickness as a share of the letter height.
@@ -38,9 +43,31 @@ const SHADE_BASE := 1
 const SHADE_HIGHLIGHT := 3
 
 
+var _bake: DrawingBake
+var _painter: Node2D
+
+
 func _init() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	# Shown 1:1 with screen pixels: keep the baked pixels as they are.
+	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	material = DrawingBake.premultiplied_material()
+	_bake = DrawingBake.new()
+	add_child(_bake)
+	_painter = Node2D.new()
+	_painter.draw.connect(func() -> void: paint(_painter))
+	_bake.add_drawing(_painter)
 	_update_size()
+
+
+func _ready() -> void:
+	get_viewport().size_changed.connect(_update_size)
+	_update_size()
+
+
+## The texture the title is baked into.
+func bake() -> DrawingBake:
+	return _bake
 
 
 ## Width of a glyph in glyph units.
@@ -115,23 +142,28 @@ func title_size() -> Vector2:
 
 
 func _draw() -> void:
+	draw_texture_rect(_bake.get_texture(), Rect2(Vector2.ZERO, _bake.texture_logical_size()), false)
+
+
+## Draws the title strokes onto `canvas` (the baked painter), from its origin.
+func paint(canvas: CanvasItem) -> void:
 	var strokes := title_strokes()
 	var w := letter_height * STROKE
 	var light := Palette.LIGHT_DIR
 	# Each pass covers every letter before the next, so outlines never cut into a neighbour.
-	_pass(strokes, Vector2.ZERO, w + Palette.OUTLINE_WIDTH * OUTLINE_SCALE * 2.0, Palette.OUTLINE)
-	_pass(strokes, Vector2.ZERO, w, Palette.shade(ramp, SHADE_SHADOW))
-	_pass(strokes, light * w * BASE_SHIFT, w * BASE_WIDTH, Palette.shade(ramp, SHADE_BASE))
-	_pass(strokes, light * w * HIGHLIGHT_SHIFT, w * HIGHLIGHT_WIDTH, Palette.shade(ramp, SHADE_HIGHLIGHT))
+	_pass(canvas, strokes, Vector2.ZERO, w + Palette.OUTLINE_WIDTH * OUTLINE_SCALE * 2.0, Palette.OUTLINE)
+	_pass(canvas, strokes, Vector2.ZERO, w, Palette.shade(ramp, SHADE_SHADOW))
+	_pass(canvas, strokes, light * w * BASE_SHIFT, w * BASE_WIDTH, Palette.shade(ramp, SHADE_BASE))
+	_pass(canvas, strokes, light * w * HIGHLIGHT_SHIFT, w * HIGHLIGHT_WIDTH, Palette.shade(ramp, SHADE_HIGHLIGHT))
 
 
 ## Draws every stroke as a chain of round-capped segments.
-func _pass(strokes: Array[PackedVector2Array], shift: Vector2, width: float, color: Color) -> void:
+func _pass(canvas: CanvasItem, strokes: Array[PackedVector2Array], shift: Vector2, width: float, color: Color) -> void:
 	for stroke in strokes:
 		for i in stroke.size():
-			draw_circle(stroke[i] + shift, width / 2.0, color)
+			canvas.draw_circle(stroke[i] + shift, width / 2.0, color)
 			if i > 0:
-				draw_line(stroke[i - 1] + shift, stroke[i] + shift, color, width, true)
+				canvas.draw_line(stroke[i - 1] + shift, stroke[i] + shift, color, width, true)
 
 
 func _pad() -> float:
@@ -139,7 +171,11 @@ func _pad() -> float:
 
 
 func _update_size() -> void:
+	if _bake == null:
+		return  # Setters run before _init when the scene sets exported values.
 	custom_minimum_size = title_size()
+	_bake.setup(title_size(), DrawingBake.screen_density(self))
+	_painter.queue_redraw()
 	queue_redraw()
 
 

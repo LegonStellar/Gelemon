@@ -35,8 +35,11 @@ const SHADOW_SQUASH := 0.3
 const SHADOW_POINTS := 24
 ## Name of the node anchor_on_ground() puts between a creature node and its view.
 const FOOTING_NAME := &"Footing"
-## Animation time used by measure() (not blinking).
+## Animation time used by measure() and hold_pose() (not blinking).
 const PROBE_TIME := 1.0
+## Squash-and-stretch wobble: height change as a share of the body, and default speed.
+const WOBBLE_AMOUNT := 0.06
+const WOBBLE_SPEED := 3.0
 
 ## Fixed outlines in body radii (x, y; y grows downward, the flat bottom is at 0.8).
 ## QUAD: the legs, left side up to the top; the arched back is added in _body_points().
@@ -80,7 +83,7 @@ const SPINE_XS := [0.2, 0.35, 0.5, 0.65, 0.8]
 		rainbow = value
 		_apply_material()
 ## Squash-and-stretch wobble speed; 0 turns it off.
-@export var wobble_speed: float = 3.0
+@export var wobble_speed: float = WOBBLE_SPEED
 
 var _time := randf() * 10.0
 var _material: ShaderMaterial
@@ -90,6 +93,8 @@ var _hit_squash: float = 0.0
 var _last_flash_msec: int = -100000
 var _defeated: bool = false
 var _rest_scale: Vector2 = Vector2.ONE
+## hold_pose(): no animation, the view is drawn once in its rest pose.
+var _held: bool = false
 ## measure() mode: the draw helpers only grow _bounds_min/_bounds_max instead of drawing.
 var _probing: bool = false
 var _bounds_min: Vector2 = Vector2(INF, INF)
@@ -98,6 +103,18 @@ var _bounds_max: Vector2 = Vector2(-INF, -INF)
 
 func _ready() -> void:
 	_ensure_material()
+	if _held:
+		set_process(false)
+
+
+## Stops the animation and holds the rest pose (no wobble, eyes open), so the view is only drawn
+## when it changes. For drawings that are drawn once into a texture (DrawingBake).
+func hold_pose() -> void:
+	_held = true
+	_time = PROBE_TIME
+	wobble_speed = 0.0
+	set_process(false)
+	queue_redraw()
 
 
 ## Body radius in pixels (BASE_RADIUS * recipe.size; 1 when the recipe is missing).
@@ -270,7 +287,7 @@ func _paint() -> void:
 		return
 	var recipe := creature.recipe
 	var r := BASE_RADIUS * recipe.size
-	var squash := 1.0 + 0.06 * sin(_time * wobble_speed) + _hit_squash
+	var squash := 1.0 + WOBBLE_AMOUNT * sin(_time * wobble_speed) + _hit_squash
 	var scale_v := Vector2(1.0 / squash, squash)
 	var ramp := recipe.ramp
 	var base := Palette.shade(ramp, 1)
